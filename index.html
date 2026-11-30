@@ -43,8 +43,20 @@ nav button:hover{color:#fff}
 #nameTag{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);pointer-events:auto;text-align:center}
 #nameTag input{font-family:Bungee;font-size:22px;text-align:center;width:260px;background:var(--panel2);color:#fff;border:2px solid #ffffff33;border-radius:12px;padding:8px}
 #nameTag div{font-size:12px;color:#d4dbff;margin-top:6px;letter-spacing:2px}
-.lockerGrid{position:absolute;left:24px;top:24px;width:380px;display:flex;flex-direction:column;gap:14px}
-.lockerGrid h4{font-size:13px;letter-spacing:2px;color:#c8d0f5;margin-bottom:8px;text-transform:uppercase}
+#lockerCard,#editCard,#editGliderCard{position:absolute;left:24px;top:24px;width:440px;max-height:calc(100% - 48px);overflow:auto}
+#lockerCard h4,#editCard h4,#editGliderCard h4{font-size:13px;letter-spacing:2px;color:#c8d0f5;margin:14px 0 8px;text-transform:uppercase}
+#lockerGrid,#gliderGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#lockerGrid .oc,#gliderGrid .oc{position:relative}
+.lhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ltabs{display:flex;gap:6px;margin-left:auto;background:#00000033;padding:4px;border-radius:12px}
+.ltabs button{background:transparent;color:#c9d2ff;font-weight:800;font-size:13px;padding:7px 14px;border-radius:9px;text-transform:uppercase;letter-spacing:1px}
+.ltabs button:hover{color:#fff;background:#ffffff14}
+.ltabs button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shadow:0 2px 0 #b87400}
+.sw.big{gap:12px;margin-top:12px}.sw.big i{width:52px;height:52px;border-radius:12px}
+.editBtn{position:absolute;top:6px;right:6px;background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;font-weight:800;font-size:11px;padding:4px 10px;border-radius:7px;box-shadow:0 2px 0 #b87400;text-transform:uppercase;letter-spacing:1px}
+.editBtn:hover{transform:translateY(-1px)}
+.oc.more{background:#ffffff0c;border:2px dashed #ffffff40}
+.oc .pv.plus{display:flex;align-items:center;justify-content:center;font-family:Bungee;font-size:34px;color:#ffffffaa;background:#ffffff0c}
 .sw{display:flex;flex-wrap:wrap;gap:8px}
 .sw i{width:34px;height:34px;border-radius:10px;cursor:pointer;border:3px solid transparent;box-shadow:0 2px 6px #0006}
 .sw i.on{border-color:#fff}
@@ -151,6 +163,7 @@ nav button:hover{color:#fff}
 .oc:hover{transform:translateY(-2px)}
 .oc.sel{border-color:#fff;box-shadow:0 0 0 2px #ffffff55}
 .oc .pv{height:64px;border-radius:8px;margin-bottom:6px}
+.oc .pv.gpv{background:radial-gradient(ellipse at 50% 30%,#3b4c8a,#141a3a);padding:6px 4px}
 .oc b{display:block;font-size:13px}
 .oc span{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;margin-top:3px}
 .oc.own span{color:#b9f5c6}
@@ -239,19 +252,47 @@ nav button:hover{color:#fff}
   </div>
 
   <div class="pane hidden" id="tab-locker">
-    <div class="lockerGrid">
-      <div class="card"><h4>Suit</h4><div class="sw" data-key="suit"></div></div>
-      <div class="card"><h4>Accent</h4><div class="sw" data-key="accent"></div></div>
-      <div class="card"><h4>Skin</h4><div class="sw" data-key="skin"></div></div>
-      <div class="card"><h4>Glider</h4><div class="sw" data-key="glider"></div></div>
-      <p class="sub" style="padding:0 6px">Suit and accent colours are used by the Skydiver outfit. Get more outfits in the Shop.</p>
+    <!-- your outfits: click to wear; the Skydiver card has an Edit button for its colours -->
+    <div id="lockerCard" class="card">
+      <div class="lhead">
+        <h3 class="title">Locker</h3>
+        <div class="ltabs"><button data-lt="outfits" class="on">Outfits</button><button data-lt="glider">Glider</button><button data-lt="skin">Skin</button></div>
+      </div>
+      <div id="lt-outfits">
+        <p class="sub">Your outfits. Click one to wear it.</p>
+        <div id="lockerGrid"></div>
+      </div>
+      <div id="lt-glider" class="hidden">
+        <p class="sub">Your gliders. Click one to use it.</p>
+        <div id="gliderGrid" class="lgrid"></div>
+      </div>
+      <div id="lt-skin" class="hidden">
+        <p class="sub">Pick your skin tone. It goes with every outfit.</p>
+        <div class="sw big" data-key="skin"></div>
+      </div>
+    </div>
+    <div id="editCard" class="card hidden">
+      <h3 class="title">Edit Skydiver</h3>
+      <p class="sub">Pick your colours. Your character updates right away.</p>
+      <h4>Suit</h4><div class="sw" data-key="suit"></div>
+      <h4>Accent</h4><div class="sw" data-key="accent"></div>
+      <button class="btn y" id="editDone" style="margin:18px 0 0">Done</button>
+    </div>
+    <div id="editGliderCard" class="card hidden">
+      <h3 class="title">Edit Hang Glider</h3>
+      <p class="sub">Pick its colour. Your glider updates right away.</p>
+      <h4>Colour</h4><div class="sw big" data-key="glider"></div>
+      <button class="btn y" id="editGliderDone" style="margin:18px 0 0">Done</button>
     </div>
   </div>
 
   <div class="pane hidden" id="tab-shop">
     <div id="shopCard" class="card">
-      <h3 class="title">Item Shop</h3>
-      <p class="sub">Click an outfit to try it on. Earn coins from quests and matches.</p>
+      <div class="lhead">
+        <h3 class="title">Item Shop</h3>
+        <div class="ltabs" id="shopTabs"><button data-st="outfits" class="on">Outfits</button><button data-st="gliders">Gliders</button></div>
+      </div>
+      <p class="sub">Click something to try it on. Earn coins from quests and matches.</p>
       <div id="shopGrid"></div>
     </div>
     <div id="shopInfo" class="card">
@@ -612,6 +653,9 @@ makeTex('flames',256,(g,S,r)=>{g.fillStyle=gray(150);g.fillRect(0,0,S,S);g.fillS
 makeTex('stars',256,(g,S,r)=>{g.fillStyle=gray(205);g.fillRect(0,0,S,S);g.fillStyle=gray(255);
   const star=(x,y,R)=>{g.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr=k%2?R*0.45:R;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();};
   for(let i=0;i<22;i++){const x=r()*S,y=r()*S,R=6+r()*12;wrapDraw(S,x,y,(X,Y)=>star(X,Y,R));}});
+makeTex('starsDark',256,(g,S,r)=>{g.fillStyle='#000';g.fillRect(0,0,S,S);g.fillStyle='#fff';
+  const star=(x,y,R)=>{g.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr=k%2?R*0.45:R;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();};
+  for(let i=0;i<26;i++){const x=r()*S,y=r()*S,R=5+r()*10;wrapDraw(S,x,y,(X,Y)=>star(X,Y,R));}speckle(g,S,r,300,200,255,0.9,2);});
 makeTex('fabric',128,(g,S,r)=>{g.fillStyle=gray(230);g.fillRect(0,0,S,S);for(let i=0;i<S;i+=2){g.fillStyle=gray(200,0.4);g.fillRect(i,0,1,S);g.fillRect(0,i,S,1);}});
 // MeshStandardMaterial + world-space texture: "tri-planar" mapping projects the texture from the side and
 // from above using world coordinates, so scaled boxes, instanced rocks and terrain never look stretched.
@@ -1162,6 +1206,85 @@ const OUTFITS=[
   {id:'dawn',name:'Dawnbringer',price:800,rar:4,suit:'#fff4d6',accent:'#d8b45a',pattern:'stars',acc:'halo',accCol:'#ffd86a',glow:'#ffd86a',desc:'Radiant gold suit with a floating halo'},
 ];
 const findOutfit=id=>OUTFITS.find(o=>o.id===id)||OUTFITS[0];
+// gliders: the basic one takes the colour you pick in the Locker; shop gliders have their own shape and colours
+const GLIDERS=[
+  {id:'default',name:'Hang Glider',price:0,rar:0,shape:'classic',desc:'The classic. Pick its colour with Edit'},
+  {id:'sunbird',name:'Sunbird',price:140,rar:1,shape:'delta',col:'#ff9a2e',acc:'#ffd23f',desc:'A swift orange delta wing'},
+  {id:'cloudhop',name:'Cloud Hopper',price:180,rar:1,shape:'foil',col:'#ffffff',acc:'#5ec8ff',desc:'A striped canopy that floats like a cloud'},
+  {id:'skykite',name:'Sky Kite',price:200,rar:2,shape:'kite',col:'#ff4f7b',acc:'#ffd23f',desc:'A diamond kite with a ribbon tail'},
+  {id:'maple',name:'Maple Drifter',price:240,rar:2,shape:'leaf',col:'#e8732c',acc:'#9c3a17',desc:'Ride down on a giant autumn leaf'},
+  {id:'nightbat',name:'Night Bat',price:300,rar:3,shape:'bat',col:'#3a2d5c',acc:'#120c24',desc:'Scalloped wings for night flights'},
+  {id:'prism',name:'Prism Wing',price:350,rar:3,shape:'rainbow',col:'#ffffff',acc:'#ffffff',desc:'Every colour at once'},
+  {id:'emberwing',name:'Ember Wings',price:450,rar:4,shape:'bat',col:'#ff5a1f',acc:'#ffb347',glow:'#ff6a2a',desc:'Glowing wings of living flame'},
+  {id:'starfoil',name:'Starfoil',price:600,rar:4,shape:'foil',col:'#1b2350',acc:'#2e3a7a',stars:true,glow:'#ffe27a',desc:'A night-sky canopy full of glowing stars'},
+];
+const findGlider=id=>GLIDERS.find(g=>g.id===id)||GLIDERS[0];
+const RAINBOW=['#ff4d4d','#ff9a3d','#ffe14d','#5be37a','#3fa9ff','#9b6bff'];
+const GGEO={};const gcache=(k,make)=>GGEO[k]||(GGEO[k]=make());
+function triGeo(pts){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));g.computeVertexNormals();return g;}
+function shapeGeo(draw){const s=new THREE.Shape();draw(s);const g=new THREE.ShapeGeometry(s,12);g.rotateX(-Math.PI/2);return g;}
+// the glider model: about 3.6 wide, centred on its own origin; the rider's hands are ~0.65 below it
+function buildGlider(def,color,accent){
+  const gr=new THREE.Group(),dark=M('#1c2233',{flatShading:false});
+  const col=def.id==='default'?color:def.col,acc=def.id==='default'?accent:def.acc;
+  const mat=(c,glow)=>M(c,{side:THREE.DoubleSide,flatShading:false,roughness:0.6,emissive:glow||'#000000',emissiveIntensity:glow?0.75:0});
+  const add=(geo,m,x=0,y=0,z=0,sx=1,sy=1,sz=1,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(0,ry,rz);o.castShadow=true;gr.add(o);return o;};
+  const struts=()=>{for(const sx of [-0.5,0.5])add(GEO.box,dark,sx,-0.7,0,0.04,1.3,0.04,0,sx*0.4);};
+  const lines=pts=>{for(const f of pts){const to=new V3(Math.sign(f.x)*0.25,-0.65,0),d=to.clone().sub(f),len=d.length();
+    const m=new THREE.Mesh(GEO.cyl,dark);m.scale.set(0.012,len,0.012);m.position.copy(f).addScaledVector(d,0.5);m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());gr.add(m);}};
+  switch(def.shape){
+    case 'delta':
+      add(gcache('delta',()=>triGeo([0,0,-1.5,-2.1,0,1.0,2.1,0,1.0])),mat(col,def.glow));
+      add(gcache('deltaIn',()=>triGeo([0,0,-0.4,-1.1,0,1.0,1.1,0,1.0])),mat(acc),0,0.015,0);
+      add(GEO.box,dark,0,0.03,-0.25,0.06,0.08,2.5);struts();break;
+    case 'foil':{ // a curved parafoil canopy made of cells, hanging on lines
+      const cm=def.stars?(matCache['starfoil']||(matCache['starfoil']=new THREE.MeshStandardMaterial({color:col,emissive:def.glow,emissiveMap:TEX.starsDark(),side:THREE.DoubleSide,roughness:0.7}))):null;
+      for(let i=0;i<6;i++)add(gcache('foil'+i,()=>{const g=new THREE.CylinderGeometry(2.4,2.4,1.3,3,1,true,-0.9+i*0.3,0.3);g.rotateX(-Math.PI/2);return g;}),cm||mat(i%2?acc:col),0,-1.65,0);
+      lines([new V3(-1.85,-0.15,0),new V3(1.85,-0.15,0),new V3(-0.95,0.5,0),new V3(0.95,0.5,0)]);break;}
+    case 'kite':{
+      const T=[0,0,-1.6],R=[1.4,0,-0.3],B=[0,0,1.4],L=[-1.4,0,-0.3],C=[0,0,-0.3];
+      add(gcache('k1',()=>triGeo([...T,...C,...R])),mat(col));add(gcache('k2',()=>triGeo([...R,...C,...B])),mat(acc));
+      add(gcache('k3',()=>triGeo([...B,...C,...L])),mat(col));add(gcache('k4',()=>triGeo([...L,...C,...T])),mat(acc));
+      add(GEO.box,dark,0,0.03,-0.3,2.8,0.04,0.04);add(GEO.box,dark,0,0.03,-0.1,0.04,0.04,3.0);
+      for(let i=0;i<7;i++)add(GEO.box,mat(i%2?acc:col),Math.sin(i*1.3)*0.18,-0.06*i,1.55+i*0.4,0.32,0.02,0.12,i%2?0.5:-0.5);
+      lines([new V3(-0.01,0,-0.3),new V3(0.01,0,-0.3)]);break;}
+    case 'leaf':
+      add(gcache('leaf',()=>shapeGeo(s=>{s.moveTo(-2.0,0);s.quadraticCurveTo(0,1.6,2.0,0);s.quadraticCurveTo(0,-1.6,-2.0,0);})),mat(col));
+      add(GEO.box,mat(acc),0,0.02,0,4.0,0.03,0.06);
+      for(let i=-3;i<=3;i++){if(!i)continue;for(const s of [-1,1])add(GEO.box,mat(acc),i*0.5,0.02,s*0.2,0.6,0.025,0.04,s*(i<0?-0.7:0.7));}
+      add(GEO.cyl,mat(acc),-2.25,0,0,0.04,0.5,0.04,0,Math.PI/2);struts();break;
+    case 'bat':{
+      const g=gcache('bat',()=>shapeGeo(s=>{s.moveTo(0,0.5);s.lineTo(2.3,0.75);s.lineTo(2.1,-0.3);s.quadraticCurveTo(1.75,-0.05,1.45,-0.45);s.quadraticCurveTo(1.05,-0.15,0.75,-0.55);s.quadraticCurveTo(0.4,-0.25,0,-0.6);s.lineTo(0,0.5);}));
+      add(g,mat(col,def.glow));add(g,mat(col,def.glow),0,0,0,-1,1,1);
+      // wing ribs fanning out from the middle
+      for(const s of [-1,1])for(const [x,z,ry,len] of [[1.15,-0.4,0.27,2.3],[0.75,0.18,-0.36,1.55],[0.4,0.23,-0.75,1.05]])add(GEO.box,mat(acc,def.glow?acc:null),s*x,0.03,z,len,0.03,0.04,s*ry);
+      struts();break;}
+    case 'rainbow':
+      RAINBOW.forEach((c,i)=>add(GEO.box,mat(c),0,0,-0.7+0.117+i*0.233,3.6,0.07,0.233));
+      add(GEO.box,mat(RAINBOW[0]),-2.1,-0.25,0.15,1.2,0.07,1.1,0,0.35);add(GEO.box,mat(RAINBOW[5]),2.1,-0.25,0.15,1.2,0.07,1.1,0,-0.35);struts();break;
+    default: // classic hang glider
+      add(GEO.box,mat(col),0,0,0,3.6,0.07,1.4);add(GEO.box,mat(col),-2.1,-0.25,0.15,1.2,0.07,1.1,0,0.35);add(GEO.box,mat(col),2.1,-0.25,0.15,1.2,0.07,1.1,0,-0.35);
+      add(GEO.box,M(acc),0,0,-0.5,3.62,0.08,0.25);struts();
+  }
+  return gr;
+}
+// little picture of a glider for the shop/locker cards
+function gliderIcon(def){
+  const c=def.id==='default'?S.glider:def.col,a=def.id==='default'?S.accent:def.acc,k='stroke="#1c2233" stroke-width="1.5" fill="none"';
+  let s='';
+  if(def.shape==='delta')s=`<polygon points="50,6 94,40 6,40" fill="${c}"/><polygon points="50,20 74,40 26,40" fill="${a}"/>`;
+  else if(def.shape==='foil'){for(let i=0;i<6;i++){const a0=-1+i/3,a1=a0+1/3,p=(r,an)=>`${(50+r*Math.sin(an)).toFixed(1)},${(52-r*Math.cos(an)).toFixed(1)}`;
+      s+=`<polygon points="${p(46,a0)} ${p(46,a1)} ${p(38,a1)} ${p(38,a0)}" fill="${i%2?a:c}"/>`;}
+    if(def.stars)for(const [x,y] of [[22,24],[38,12],[55,10],[70,15],[82,26]])s+=`<circle cx="${x}" cy="${y}" r="1.6" fill="${def.glow}"/>`;
+    s+=`<path d="M11 33 L46 48 M89 33 L54 48 M30 15 L47 48 M70 15 L53 48" stroke="#ffffff99" stroke-width="0.7"/>`;}
+  else if(def.shape==='kite')s=`<polygon points="50,3 72,20 50,40 28,20" fill="${c}"/><polygon points="50,3 72,20 50,20" fill="${a}"/><polygon points="28,20 50,20 50,40" fill="${a}"/><path d="M50 40 Q57 43 50 46 Q43 49 51 52" stroke="${a}" stroke-width="2" fill="none"/>`;
+  else if(def.shape==='leaf')s=`<path d="M6 25 Q50 -3 94 25 Q50 53 6 25Z" fill="${c}"/><path d="M6 25 L94 25 M30 25 L38 15 M30 25 L38 35 M50 25 L58 12 M50 25 L58 38 M70 25 L77 16 M70 25 L77 34" stroke="${a}" stroke-width="1.6"/>`;
+  else if(def.shape==='bat')s=`<path d="M50 14 L94 9 L86 30 L76 24 L68 33 L59 26 L50 36 L41 26 L32 33 L24 24 L14 30 L6 9Z" fill="${c}"/><path d="M50 14 L90 11 M50 14 L74 25 M50 14 L26 25 M50 14 L10 11" stroke="${a}" stroke-width="1.3"/>`;
+  else if(def.shape==='rainbow'){s=RAINBOW.map((rc,i)=>`<rect x="14" y="${16+i*2}" width="72" height="2.2" fill="${rc}"/>`).join('')+`<polygon points="14,16 4,24 14,28" fill="${RAINBOW[0]}"/><polygon points="86,16 96,24 86,28" fill="${RAINBOW[5]}"/>`;}
+  else s=`<polygon points="14,17 86,17 96,24 86,24 14,24 4,24" fill="${c}"/><rect x="14" y="17" width="72" height="2.5" fill="${a}"/>`;
+  if(!['foil','kite'].includes(def.shape))s+=`<path d="M43 24 L38 44 M57 24 L62 44" ${k}/>`;
+  return `<svg viewBox="0 0 100 50" width="100%" height="100%" style="${def.glow?`filter:drop-shadow(0 0 4px ${def.glow})`:''}">${s}</svg>`;
+}
 // accessories ride on the head bone (head centre is ~0.13 above it, top of the head ~0.24)
 function addAccessory(head,type,col){
   const m=M(col,{flatShading:false,roughness:0.6});
@@ -1206,13 +1329,7 @@ function makeCharacter(c){
   for(const sx of [-0.036,0.036]){const e=new THREE.Mesh(GEO.sphere,eyeM);e.scale.set(0.016,0.021,0.01);e.position.set(sx,0.135,-0.104);head.add(e);
     const gl=new THREE.Mesh(GEO.sphere,glint);gl.scale.set(0.005,0.005,0.004);gl.position.set(sx+0.005,0.141,-0.112);head.add(gl);}
   const hold=new THREE.Group();hold.position.set(0.05,-0.57,0);armR.add(hold);
-  const glider=new THREE.Group();glider.position.y=2.6;glider.visible=false;g.add(glider);
-  const wingM=M(c.glider,{side:THREE.DoubleSide}),dark=M('#1c2233');
-  const wing=new THREE.Mesh(GEO.box,wingM);wing.scale.set(3.6,0.07,1.4);glider.add(wing);
-  const wl=new THREE.Mesh(GEO.box,wingM);wl.scale.set(1.2,0.07,1.1);wl.position.set(-2.1,-0.25,0.15);wl.rotation.z=0.35;glider.add(wl);
-  const wr=wl.clone();wr.position.x=2.1;wr.rotation.z=-0.35;glider.add(wr);
-  const stripe=new THREE.Mesh(GEO.box,M(c.accent));stripe.scale.set(3.62,0.08,0.25);stripe.position.z=-0.5;glider.add(stripe);
-  for(const sx of [-0.5,0.5]){const st=new THREE.Mesh(GEO.box,dark);st.scale.set(0.04,1.3,0.04);st.position.set(sx,-0.7,0);st.rotation.z=sx*0.4;glider.add(st);}
+  const glider=buildGlider(findGlider(c.gliderType),c.glider,c.accent);glider.position.y=2.6;glider.visible=false;g.add(glider);
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol);
   return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,outfit:o?o.id:'default'};
 }
@@ -1702,7 +1819,7 @@ function startMatch(opts={}){
     busMesh=busModel();scene.add(busMesh);busMesh.rotation.y=Math.atan2(-dir.x,-dir.z);
     G.bus={start,end,dir,len,t:0,speed:26,pos:start.clone()};
     // fighters
-    const pl=makeFighter(myName(),true,{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit});
+    const pl=makeFighter(myName(),true,{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip});
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;G.fighters.push(pl);
     const used=new Set([pl.name]);
     if(online){
@@ -1712,7 +1829,7 @@ function startMatch(opts={}){
       let n;do{n=pick(NA)+pick(NB)+(Math.random()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=Math.random();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      const b=makeFighter(n,false,{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.slice(1)).id:'default'});
+      const b=makeFighter(n,false,{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.slice(1)).id:'default',gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'});
       b.ai=makeBotAI();G.fighters.push(b);planBotDrop(b);
     }
     $('loading').classList.add('hidden');
@@ -2282,6 +2399,8 @@ function prog(){
   if(typeof p.coins!=='number'||!(p.coins>=0))p.coins=0;
   if(!p.owned||typeof p.owned!=='object')p.owned={};p.owned.default=true;
   if(!OUTFITS.some(o=>o.id===p.outfit)||!p.owned[p.outfit])p.outfit='default';
+  if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};p.gOwned.default=true;   // gliders you own
+  if(!GLIDERS.some(g=>g.id===p.gEquip)||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
   if(!p.miles||typeof p.miles!=='object')p.miles={};
   const day=todayKey();if(!p.daily||p.daily.day!==day||!Array.isArray(p.daily.list))p.daily=newDaily(day);
   return p;
@@ -2302,28 +2421,41 @@ function questEvent(type,amt=1){
     saveProg();
   }else persist();
 }
-function shopAction(id){
-  initAudio();const o=OUTFITS.find(x=>x.id===id),p=prog();if(!o)return;
-  if(p.owned[id]){p.outfit=id;sfx('pickup',0.6);}
-  else if(p.coins>=o.price){p.coins-=o.price;p.owned[id]=true;p.outfit=id;sfx('open',0.8);}
+// shop + locker helpers work for both kinds of item: 'outfit' and 'glider'
+const DEFS=kind=>kind==='glider'?GLIDERS:OUTFITS;
+const ownedOf=(p,kind)=>kind==='glider'?p.gOwned:p.owned;
+const equippedOf=(p,kind)=>kind==='glider'?p.gEquip:p.outfit;
+function equipItem(p,kind,id){if(kind==='glider')p.gEquip=id;else p.outfit=id;}
+function shopAction(kind,id){
+  initAudio();const p=prog(),o=DEFS(kind).find(x=>x.id===id);if(!o)return;const own=ownedOf(p,kind);
+  if(own[id]){equipItem(p,kind,id);sfx('pickup',0.6);}
+  else if(p.coins>=o.price){p.coins-=o.price;own[id]=true;equipItem(p,kind,id);sfx('open',0.8);}
   else{const b=$('siBtn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('click');return;}
   saveProg();shopPreview=null;refreshLobby();
 }
-let shopPreview=null;
+let shopPreview=null,shopView='outfits'; // shopPreview = {kind,id} being tried on; shopView = which Shop button is selected
+const shopKind=()=>shopView==='gliders'?'glider':'outfit';
+function shopSelected(){const k=shopKind();return shopPreview&&shopPreview.kind===k?shopPreview:{kind:k,id:equippedOf(prog(),k)};}
 function outfitSwatch(o){
   const suit=o.id==='default'?S.suit:o.suit,acc=o.id==='default'?S.accent:o.accent;
   const pat={stripes:'repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 6px,transparent 6px 14px),',camo:'radial-gradient(circle at 30% 40%,rgba(0,0,0,.3) 0 14px,transparent 15px),radial-gradient(circle at 70% 65%,rgba(255,255,255,.18) 0 12px,transparent 13px),',
     checker:'conic-gradient(rgba(0,0,0,.35) 25%,transparent 0 50%,rgba(0,0,0,.35) 0 75%,transparent 0) 0 0/16px 16px,',flames:'linear-gradient(0deg,rgba(255,190,40,.7),transparent 65%),',stars:'radial-gradient(circle,#fff 1.5px,transparent 2.5px) 0 0/14px 14px,'}[o.pattern]||'';
   return `background:${pat}linear-gradient(135deg,${suit} 0 58%,${acc} 58% 100%)`+(o.glow?`;box-shadow:0 0 14px ${o.glow}`:'');
 }
+// one card in a shop or locker grid
+function itemCard(kind,o,state,sel,own,extra=''){
+  const pv=kind==='glider'?`<div class="pv gpv">${gliderIcon(o)}</div>`:`<div class="pv" style="${outfitSwatch(o)}"></div>`;
+  return `<div class="oc r${o.rar}${sel?' sel':''}${own?' own':''}" data-id="${o.id}">${pv}<b>${esc(o.name)}</b><span>${state}</span>${extra}</div>`;
+}
 function renderShop(){
-  const p=prog();$('coinN').textContent=p.coins;
-  $('shopGrid').innerHTML=OUTFITS.map(o=>{const own=p.owned[o.id],eq=p.outfit===o.id,sel=(shopPreview||p.outfit)===o.id;
-    return `<div class="oc r${o.rar}${sel?' sel':''}${own?' own':''}" data-id="${o.id}"><div class="pv" style="${outfitSwatch(o)}"></div><b>${esc(o.name)}</b><span>${eq?'EQUIPPED':own?'OWNED':'<i class="coin"></i>'+o.price}</span></div>`;}).join('');
-  const o=findOutfit(shopPreview||p.outfit),own=p.owned[o.id],eq=p.outfit===o.id;
-  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
-  const b=$('siBtn');b.disabled=eq;b.innerHTML=eq?'Equipped':own?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
-  b.classList.toggle('y',!eq&&(own||p.coins>=o.price));
+  const p=prog(),k=shopKind(),own=ownedOf(p,k),eq=equippedOf(p,k),sel=shopSelected();
+  $('coinN').textContent=p.coins;
+  document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===shopView));
+  $('shopGrid').innerHTML=DEFS(k).map(o=>itemCard(k,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.id===o.id,own[o.id])).join('');
+  const o=DEFS(k).find(x=>x.id===sel.id)||DEFS(k)[0],isOwn=own[o.id],isEq=eq===o.id;
+  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+(k==='glider'?' glider':' outfit');$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
+  const b=$('siBtn');b.disabled=isEq;b.innerHTML=isEq?'Equipped':isOwn?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
+  b.classList.toggle('y',!isEq&&(isOwn||p.coins>=o.price));
 }
 function renderQuests(){
   const p=prog();
@@ -2332,6 +2464,31 @@ function renderQuests(){
   $('mileList').innerHTML=MILESTONES.map(m=>{const st=p.miles[m.id]||{prog:0,done:false};return row(m.text,st.prog||0,m.n,m.coins,st.done);}).join('');
   const now=new Date(),mid=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),mins=Math.ceil((mid-now)/60000);
   $('qReset').textContent=`New daily quests in ${Math.floor(mins/60)}h ${mins%60}m · you also earn coins from every match`;
+}
+
+// Locker: the outfits and gliders you own; the basic ones (Skydiver, Hang Glider) have an Edit button for their colours
+let lobbyLookY=1.0;
+let lockerEditing=false,lockerView='outfits'; // lockerEditing: false | 'outfit' | 'glider'; lockerView: outfits / glider / skin
+const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&shopView==='gliders');
+function lockerGridHTML(kind){
+  const p=prog(),list=DEFS(kind).filter(o=>ownedOf(p,kind)[o.id]),eq=equippedOf(p,kind),word=kind==='glider'?['USING','Use']:['WEARING','Wear'];
+  return list.map(o=>itemCard(kind,o,eq===o.id?word[0]:word[1],eq===o.id,false,o.id==='default'?`<button class="editBtn" data-edit="1" title="Change its colours">Edit</button>`:'')).join('')
+    +(list.length<DEFS(kind).length?'<div class="oc more" data-shop="1"><div class="pv plus">+</div><b>Get more</b><span>Shop</span></div>':'');
+}
+function renderLocker(){
+  $('lockerGrid').innerHTML=lockerGridHTML('outfit');$('gliderGrid').innerHTML=lockerGridHTML('glider');
+  $('lockerCard').classList.toggle('hidden',!!lockerEditing);
+  $('editCard').classList.toggle('hidden',lockerEditing!=='outfit');$('editGliderCard').classList.toggle('hidden',lockerEditing!=='glider');
+  for(const v of ['outfits','glider','skin'])$('lt-'+v).classList.toggle('hidden',lockerView!==v);
+  document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===lockerView));
+  if(lobbyChar)lobbyChar.glider.visible=gliderShown();
+}
+function useItem(kind,id){const p=prog();if(!ownedOf(p,kind)[id]||equippedOf(p,kind)===id)return;equipItem(p,kind,id);initAudio();sfx('pickup',0.6);saveProg();refreshLobby();}
+// clicks in either locker grid: Edit opens the colour editor (and equips the basic item), "Get more" jumps to the Shop
+function lockerClick(e,kind){
+  if(e.target.closest('[data-edit]')){const p=prog();if(equippedOf(p,kind)!=='default'){equipItem(p,kind,'default');saveProg();}lockerEditing=kind;refreshLobby();return;}
+  if(e.target.closest('[data-shop]')){shopView=kind==='glider'?'gliders':'outfits';shopPreview=null;document.querySelector('nav button[data-tab="shop"]').click();return;}
+  const c=e.target.closest('.oc');if(c)useItem(kind,c.dataset.id);
 }
 
 /* ================= LOBBY ================= */
@@ -2360,14 +2517,22 @@ const lobbyFx=[];
 function updateLobbyFx(dt,t){for(const f of lobbyFx){if(f.type==='isle'){f.o.position.y=f.y+Math.sin(t*0.6+f.ph)*0.25;f.o.rotation.y+=dt*0.08;}
   else{f.o.position.y+=f.v*dt;f.o.position.x+=Math.sin(t+f.ph)*dt*0.1;f.o.material.opacity=0.35+Math.sin(t*3+f.ph)*0.3;if(f.o.position.y>5.5)f.o.position.y=-1;}}}
 let lobbyChar=null,lobbySpin=0.4,dragX=null;
-function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview||prog().outfit});const pk=pickaxeMesh(S.accent);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=lobbyTab==='locker';lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
+function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
 let lobbyTab='play';
 canvas.addEventListener('mousedown',e=>{if(mode==='lobby')dragX=e.clientX;});
 addEventListener('mousemove',e=>{if(mode==='lobby'&&dragX!==null){lobbySpin+=(e.clientX-dragX)*0.01;dragX=e.clientX;}});
 addEventListener('mouseup',()=>dragX=null);
-function updateLobby(dt){if(!lobbyChar)return;if(dragX===null)lobbySpin+=dt*0.35;
+function updateLobby(dt){if(!lobbyChar)return;
+  if(gliderShown()){
+    // Glider page: stop spinning, stand at a three-quarter angle and tilt the wing toward the camera
+    if(dragX===null){const target=Math.round((lobbySpin-0.5)/(Math.PI*2))*Math.PI*2+0.5;lobbySpin=lerp(lobbySpin,target,Math.min(1,dt*5));}
+    lobbyChar.glider.rotation.x=lerp(lobbyChar.glider.rotation.x,0.6,Math.min(1,dt*5));
+  }else{if(dragX===null)lobbySpin+=dt*0.35;lobbyChar.glider.rotation.x=0;}
   // on menu tabs (shop, locker...) slide the view so the character stands to the right of the panel
-  const camX=lobbyTab==='play'?0:-1.4;lobbyCam.position.x=lerp(lobbyCam.position.x,camX,Math.min(1,dt*6));lobbyCam.lookAt(lobbyCam.position.x,1.0,0);lobbyChar.group.rotation.y=lobbySpin;const t=performance.now()/1000;const m=lobbyChar;
+  // ...and on the Locker's Glider page, tilt up so the glider over their head is in view
+  const gl=gliderShown(),camX=lobbyTab==='play'?0:gl?-0.9:-1.4,k=Math.min(1,dt*6);
+  lobbyCam.position.x=lerp(lobbyCam.position.x,camX,k);lobbyCam.position.y=lerp(lobbyCam.position.y,gl?4.2:1.5,k);lobbyCam.position.z=lerp(lobbyCam.position.z,gl?9.8:7.2,k);
+  lobbyLookY=lerp(lobbyLookY,gl?2.0:1.0,k);lobbyCam.lookAt(lobbyCam.position.x,lobbyLookY,0);lobbyChar.group.rotation.y=lobbySpin;const t=performance.now()/1000;const m=lobbyChar;
   // idle for 6s, dance for 4s, repeat
   if(t%10>6){m.hold.visible=false;danceFrame(m,t);}
   else{m.hold.visible=true;m.body.position.y=1+Math.sin(t*2)*0.012;m.body.rotation.set(0,0,0);m.head.rotation.set(Math.sin(t*0.7)*0.08,Math.sin(t*0.5)*0.3,0);
@@ -2377,7 +2542,7 @@ function refreshLobby(){
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
   $('nameTag').querySelector('div').textContent=NET.user?'SIGNED IN · DRAG TO SPIN':'GUEST · DRAG TO SPIN';
   $('acctName').textContent=NET.user?NET.user.name:'Guest';$('acctBtn').textContent=NET.user?'Log out':'Log in';
-  renderShop();renderQuests();
+  renderShop();renderQuests();renderLocker();
   const online=S.mode==='online';
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':'bots')));
   $('modeTitle').textContent=online?'ONLINE · UP TO 30 PLAYERS':'BOT LOBBY · 30 PLAYERS';
@@ -2391,10 +2556,17 @@ function refreshLobby(){
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','locker','shop','quests','career','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
   if(lobbyTab!=='shop'&&shopPreview){shopPreview=null;buildLobbyChar();}
+  if(lockerEditing&&lobbyTab!=='locker'){lockerEditing=false;renderLocker();}
   if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();
-  if(lobbyChar)lobbyChar.glider.visible=lobbyTab==='locker';});
-$('shopGrid').addEventListener('click',e=>{const c=e.target.closest('.oc');if(!c)return;shopPreview=c.dataset.id===prog().outfit?null:c.dataset.id;buildLobbyChar();renderShop();});
-$('siBtn').onclick=()=>shopAction(shopPreview||prog().outfit);
+  if(lobbyChar)lobbyChar.glider.visible=gliderShown();});
+document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.onclick=()=>{lockerView=b.dataset.lt;renderLocker();});
+document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{shopView=b.dataset.st;shopPreview=null;buildLobbyChar();renderShop();});
+$('shopGrid').addEventListener('click',e=>{const c=e.target.closest('.oc');if(!c)return;const k=shopKind();shopPreview=c.dataset.id===equippedOf(prog(),k)?null:{kind:k,id:c.dataset.id};buildLobbyChar();renderShop();});
+$('siBtn').onclick=()=>{const s=shopSelected();shopAction(s.kind,s.id);};
+$('lockerGrid').addEventListener('click',e=>lockerClick(e,'outfit'));
+$('gliderGrid').addEventListener('click',e=>lockerClick(e,'glider'));
+$('editDone').onclick=()=>{lockerEditing=false;renderLocker();};
+$('editGliderDone').onclick=()=>{lockerEditing=false;renderLocker();};
 document.querySelectorAll('.sw').forEach(el=>el.addEventListener('click',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;S[el.dataset.key]=c;persist();refreshLobby();}));
 $('nameInput').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0,16)||'Player';persist();});
 $('sSens').oninput=e=>{S.sens=+e.target.value;$('oSens').textContent=S.sens.toFixed(2);persist();};
@@ -2406,7 +2578,7 @@ $('playBtn').onclick=async()=>{
   if(S.mode!=='online')return startMatch();
   if(!NET.be)return alert(NET.why);
   if(!NET.user)return showAuth('Log in or sign up to play online');
-  netSend({t:'queue',colors:{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit}});
+  netSend({t:'queue',colors:{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip}});
   updateMM({players:[myName()],host:myName(),countdown:null});
 };
 renderer.setClearColor(0x000000,0);
