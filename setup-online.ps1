@@ -141,6 +141,8 @@ if ($LASTEXITCODE -ne 0) { Quit "Publishing to GitHub failed (see above). Run th
 $repo = (Get-Content 'publish-target.txt' -Raw).Trim()
 $owner = $repo.Split('/')[0].ToLower(); $name = $repo.Split('/')[1]
 $site = "https://$owner.github.io/$name/"
+# once a custom domain is connected (Connect Domain.bat), GitHub serves the game there instead
+if (Test-Path 'CNAME') { $site = "http://$((Get-Content 'CNAME' -Raw).Trim())/" }
 
 function Test-Site { try { $r = Invoke-WebRequest -Uri $site -UseBasicParsing -TimeoutSec 15; return $r.StatusCode -eq 200 -and $r.Content -match 'Skyfall' } catch { return $false } }
 if (-not (Test-Site)) {

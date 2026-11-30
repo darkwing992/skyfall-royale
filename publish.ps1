@@ -36,4 +36,5 @@ if ($LASTEXITCODE -ne 0) { Write-Host "Push failed. Check the repository address
 $owner = $repo.Split('/')[0]; $name = $repo.Split('/')[1]
 Write-Host ""
 Write-Host "Done! Your game website (after turning on GitHub Pages once):" -ForegroundColor Green
-Write-Host "  https://$($owner.ToLower()).github.io/$name/" -ForegroundColor Green
+if (Test-Path 'CNAME') { Write-Host "  https://$((Get-Content 'CNAME' -Raw).Trim())/   (your own domain)" -ForegroundColor Green }
+else { Write-Host "  https://$($owner.ToLower()).github.io/$name/" -ForegroundColor Green }

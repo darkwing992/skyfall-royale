@@ -26,6 +26,19 @@ EASY WAY: double-click "Set Up Online.bat"
 
   Needs: Node.js (for the Firebase tool) and Git (for GitHub). The bat tells you if either is missing.
 
+YOUR OWN DOMAIN (SQUARESPACE): double-click "Connect Domain.bat"
+  It asks for your domain and whether the game should live on a sub-address like
+  play.yourdomain.com (recommended - a Squarespace website on the domain keeps working) or on
+  the whole domain. Then it:
+   1. tells GitHub about the address (writes a CNAME file and publishes it),
+   2. shows the exact DNS records to add in Squarespace (Domains > your domain > DNS > DNS Settings)
+      and copies the value for you - Squarespace has no way for programs to add them,
+   3. waits until the internet sees the new records,
+   4. opens Firebase so you can allow logins on the new address,
+   5. checks the game loads there and opens GitHub so you can tick "Enforce HTTPS" (the padlock).
+  The old github.io link forwards to your domain automatically. Run it again any time.
+  Note: guest progress is saved per web address, so log in to keep your coins on the new address.
+
 UPDATING THE GAME LATER
   Run "Publish to GitHub.bat" - the website updates a minute later.
 
