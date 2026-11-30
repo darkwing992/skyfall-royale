@@ -1745,7 +1745,9 @@ function updateGame(dt){
 /* ================= ONLINE (Google Firebase: free, always on, no PC needed) ================= */
 const NET={be:null,user:null,authWait:null,ready:false,why:''};
 (function initNet(){
-  const cfg=window.FIREBASE_CONFIG;
+  // accept either window.FIREBASE_CONFIG or the "const firebaseConfig = {...}" block Firebase shows you
+  let cfg=window.FIREBASE_CONFIG||(typeof firebaseConfig!=='undefined'?firebaseConfig:null);
+  if(cfg&&cfg.projectId&&!cfg.databaseURL)cfg=Object.assign({},cfg,{databaseURL:'https://'+cfg.projectId+'-default-rtdb.firebaseio.com'});
   if(!cfg||!cfg.apiKey){NET.why='Online play isn\'t set up yet — follow SETUP-ONLINE.txt.';return;}
   if(location.protocol==='file:'){NET.why='Online play works from the game\'s website link (GitHub Pages), not the file on your PC.';return;}
   if(!window.firebase||!window.createFirebaseNet){NET.why='Could not load the online service — check your internet connection.';return;}
