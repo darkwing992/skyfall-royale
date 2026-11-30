@@ -39,7 +39,7 @@
     auth.onAuthStateChanged(async u => {
       user = u;
       if (u) {
-        try { profile = await loadProfile(u); onNet({ t: 'auth', ok: true, auto: true, user: { name: profile.name, stats: profile.stats } }); }
+        try { profile = await loadProfile(u); onNet({ t: 'auth', ok: true, auto: true, user: { name: profile.name, stats: profile.stats, progress: profile.progress || null } }); }
         catch (e) { onNet({ t: 'auth', ok: false, auto: true, err: errText(e) }); }
       } else { profile = null; onNet({ t: 'auth', ok: false, auto: true, signedOut: true }); }
     });
@@ -176,6 +176,9 @@
             return;
           case 'leave': return leaveMatch();
           case 'result': return await saveResult(m);
+          case 'progress': // coins, owned outfits and quest progress
+            if (user && m.data && typeof m.data === 'object') { const d = JSON.parse(JSON.stringify(m.data)); if (JSON.stringify(d).length < 20000) await db.ref('users/' + user.uid + '/progress').set(d); }
+            return;
         }
       } catch (e) {
         pendingName = null;
