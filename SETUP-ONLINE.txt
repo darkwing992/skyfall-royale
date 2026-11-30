@@ -1,0 +1,68 @@
+SKYFALL ROYALE — FREE, ALWAYS-ONLINE SETUP
+==========================================
+
+Online play uses two free services, so it runs 24/7 without your PC:
+  * GitHub Pages  -> hosts the game website (like BlockCraft's GitHub)
+  * Google Firebase (free "Spark" plan, no credit card) -> accounts, matchmaking and match traffic
+
+You only do this once. It takes about 15 minutes.
+
+
+PART 1 — FIREBASE (accounts + online matches)
+
+ 1. Go to https://console.firebase.google.com and sign in with a Google account.
+    Click "Create a project", name it "skyfall-royale". Google Analytics: turn it OFF. Create.
+
+ 2. Accounts: left menu > Build > Authentication > Get started.
+    Under "Sign-in method" pick "Email/Password", switch the first toggle ON, Save.
+    (Players only ever type a username — the game turns it into a hidden email by itself.)
+
+ 3. Database: left menu > Build > Realtime Database > Create database.
+    Pick a location near you, choose "Start in locked mode", Enable.
+    Open the "Rules" tab, delete everything there, paste in the whole contents of
+    database.rules.json (from this folder), and click Publish.
+
+ 4. Connect the game: click the gear icon (top left) > Project settings.
+    Scroll to "Your apps", click the </> (Web) button, nickname "skyfall", Register app
+    (do NOT tick Firebase Hosting). You'll see a block that starts with
+      const firebaseConfig = {
+    Copy the part between { and } into firebase-config.js, so it reads:
+      window.FIREBASE_CONFIG = {
+        apiKey: "...",
+        authDomain: "...",
+        databaseURL: "...",      <- make sure this line is there (it appears after step 3)
+        projectId: "...",
+        ...
+      };
+    Save the file.
+
+
+PART 2 — GITHUB PAGES (the game website)
+
+ 5. On https://github.com create a new EMPTY public repository called "skyfall-royale"
+    (don't add a README).
+
+ 6. Double-click "Publish to GitHub.bat" in this folder and paste the repository address.
+    Git asks you to sign in to GitHub the first time.
+
+ 7. On the repository page: Settings > Pages. Under "Build and deployment" choose
+    "Deploy from a branch", branch "main", folder "/ (root)", Save.
+    After a minute the page shows your game's address, like
+        https://YOURNAME.github.io/skyfall-royale/
+
+ 8. Back in Firebase: Authentication > Settings > Authorized domains > Add domain,
+    and add  YOURNAME.github.io
+
+
+PLAYING
+  Everyone opens https://YOURNAME.github.io/skyfall-royale/ in Chrome or Edge, signs up, picks
+  ONLINE and presses Play. When 2+ players are waiting the match starts after 25 seconds
+  (the first player in the lobby can press "Start now").
+  Opening index.html straight from this folder still works for bot lobbies (offline).
+  After changing the game, run "Publish to GitHub.bat" again to update the website.
+
+FREE LIMITS (plenty for playing with friends)
+  Firebase Spark plan: 100 players connected at the same time, 1 GB stored,
+  10 GB downloaded per month (roughly 300+ matches of 4 players). Finished matches are
+  deleted automatically so storage never fills up. If you ever go over, Firebase just pauses
+  online play until next month — it never charges you on the free plan.

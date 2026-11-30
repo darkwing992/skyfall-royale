@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "queue": {
+      ".read": "auth != null",
+      ".indexOn": ["t"],
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        "match": { ".write": "auth != null" }
+      }
+    },
+    "lobbyStart": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "matches": {
+      ".read": "auth != null",
+      ".indexOn": ["created"],
+      "$match": { ".write": "auth != null" }
+    }
+  }
+}
