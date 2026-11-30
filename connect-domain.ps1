@@ -1,10 +1,18 @@
-# Connects your own domain (for example one bought on Squarespace) to the Skyfall Royale website on GitHub Pages.
-# Run it with "Connect Domain.bat". Safe to run again: it remembers your answers and skips finished steps.
+# Connects your own domain (for example one bought on Squarespace) to a website on GitHub Pages.
+# Run it with "Connect Domain.bat" (for the game), or "Publish Games Page.bat" uses it for the games page.
+# Safe to run again: it remembers your answers and skips finished steps.
 #   GitHub side : writes a CNAME file and publishes it, so GitHub answers on your address
 #   Squarespace : shows the exact DNS records to add (Squarespace has no way for programs to add them), then waits for them
-#   Checks      : the game loads on your address, and helps you switch on HTTPS (the padlock)
+#   Checks      : the site loads on your address, and helps you switch on HTTPS (the padlock)
+param(
+  [string]$Site = '',            # folder of the website to connect (default: this script's folder)
+  [string]$Expect = 'Skyfall',   # text that proves the right site is loading
+  [string]$DefaultSub = 'play',  # suggested word in front of the domain
+  [string]$What = 'game'         # what we're connecting, for the messages
+)
 $ErrorActionPreference = 'Continue'
-Set-Location $PSScriptRoot
+if (-not $Site) { $Site = $PSScriptRoot }
+Set-Location $Site
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 function Step($n, $t) { Write-Host ""; Write-Host "[$n/6] $t" -ForegroundColor Cyan }
@@ -21,7 +29,7 @@ function Clean-Domain($d) { return (("" + $d).Trim().ToLower() -replace '^[a-z]+
 
 # GitHub Pages' published addresses for a whole (apex) domain
 $GITHUB_IPS = @('185.199.108.153', '185.199.109.153', '185.199.110.153', '185.199.111.153')
-$SAVE = Join-Path $PSScriptRoot 'custom-domain.json'
+$SAVE = Join-Path $Site 'custom-domain.json'
 
 # DNS lookups go to public DNS servers, so a stale answer cached on this PC doesn't fool the check
 function Get-Cname($name) {
@@ -38,19 +46,20 @@ function Get-ARecords($name) {
   }
   return @()
 }
-function Test-Url($u) { try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 15; return ($r.StatusCode -eq 200 -and $r.Content -match 'Skyfall') } catch { return $false } }
+function Test-Url($u) { try { $r = Invoke-WebRequest -Uri $u -UseBasicParsing -TimeoutSec 15; return ($r.StatusCode -eq 200 -and $r.Content -match $Expect) } catch { return $false } }
 
 Write-Host ""
-Write-Host "  SKYFALL ROYALE - CONNECT YOUR DOMAIN" -ForegroundColor Yellow
-Write-Host "  Puts your game on your own web address (for example play.yourname.com)."
+Write-Host "  CONNECT YOUR DOMAIN - $($What.ToUpper())" -ForegroundColor Yellow
+Write-Host "  Puts your $What on your own web address (for example $DefaultSub.yourname.com)."
 
 # ---------------------------------------------------------------- 1. the GitHub website
-Step 1 "Finding your game website on GitHub"
-if (-not (Test-Path 'publish-target.txt')) { Quit "Your game isn't on GitHub yet. Run 'Set Up Online.bat' first, then run this again." }
+Step 1 "Finding your $What on GitHub"
+if (-not (Test-Path 'publish-target.txt')) { Quit "Your $What isn't on GitHub yet. Publish it first, then run this again." }
 $repo = (Get-Content 'publish-target.txt' -Raw).Trim()
 $owner = $repo.Split('/')[0].ToLower(); $repoName = $repo.Split('/')[1]
 $pagesHost = "$owner.github.io"
-Ok "Game website right now: https://$pagesHost/$repoName/"
+$pagesUrl = if ($repoName.ToLower() -eq $pagesHost) { "https://$pagesHost/" } else { "https://$pagesHost/$repoName/" }
+Ok "Right now it's at: $pagesUrl"
 
 # ---------------------------------------------------------------- 2. which address
 Step 2 "Choosing the address"
@@ -58,19 +67,19 @@ $saved = $null; if (Test-Path $SAVE) { try { $saved = Get-Content $SAVE -Raw | C
 $domain = Clean-Domain (Ask "Your domain from Squarespace (like mygame.com)" $(if ($saved) { $saved.domain } else { '' }))
 if ($domain -notmatch '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$') { Quit "'$domain' doesn't look like a domain name. Type just the name, like mygame.com" }
 Write-Host ""
-Info "How should players reach the game?"
-Info "  1) play.$domain    (recommended - anything else on your domain, like a Squarespace website, keeps working)"
-Info "  2) $domain    (the whole domain goes to the game - this replaces a Squarespace website on it)"
+Info "How should people reach your $What?"
+Info "  1) $DefaultSub.$domain    (recommended - anything else on your domain, like a Squarespace website, keeps working)"
+Info "  2) $domain    (the whole domain goes here - this replaces a Squarespace website on it)"
 $mode = Ask "Type 1 or 2" $(if ($saved) { "" + $saved.mode } else { '1' })
 if ($mode -ne '1' -and $mode -ne '2') { Quit "Please run it again and type 1 or 2." }
 $sub = ''
 if ($mode -eq '1') {
-  $sub = (Ask "Word in front of your domain (like play, game or royale)" $(if ($saved -and $saved.sub) { $saved.sub } else { 'play' })).ToLower()
+  $sub = (Ask "Word in front of your domain (like $DefaultSub)" $(if ($saved -and $saved.sub) { $saved.sub } else { $DefaultSub })).ToLower()
   if ($sub -notmatch '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$') { Quit "Use only letters, numbers and dashes for that part." }
   $siteHost = "$sub.$domain"
 } else { $siteHost = $domain }
 @{ domain = $domain; mode = $mode; sub = $sub } | ConvertTo-Json | Set-Content -Encoding ascii $SAVE
-Ok "Game address: $siteHost"
+Ok "Address: $siteHost"
 
 function Test-Dns {
   if ($mode -eq '1') { return ((Get-Cname $siteHost) -eq $pagesHost) }
@@ -81,13 +90,13 @@ function Test-Dns {
 # ---------------------------------------------------------------- 3. GitHub side
 Step 3 "Telling GitHub to answer on $siteHost"
 # GitHub Pages reads the address from a file called CNAME in the website
-[IO.File]::WriteAllText((Join-Path $PSScriptRoot 'CNAME'), "$siteHost`n")
-& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'publish.ps1')
+[IO.File]::WriteAllText((Join-Path $Site 'CNAME'), "$siteHost`n")
+& powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Site 'publish.ps1')
 if ($LASTEXITCODE -ne 0) { Quit "Publishing to GitHub failed (see above). Run this again." }
 Ok "GitHub knows about $siteHost."
 
 # ---------------------------------------------------------------- 4. Squarespace DNS
-Step 4 "Pointing $domain at GitHub (in Squarespace)"
+Step 4 "Pointing $siteHost at GitHub (in Squarespace)"
 if (Test-Dns) { Ok "Already done - $siteHost points at GitHub." }
 else {
   Info "Squarespace doesn't let programs change DNS, so add these records yourself (about 1 minute):"
@@ -116,7 +125,7 @@ else {
   if (-not (Test-Dns)) {
     if ($mode -eq '1') { $c = Get-Cname $siteHost; if ($c) { Warn "$siteHost points at '$c' instead of '$pagesHost' - check the Data box." } }
     else { $ips = @(Get-ARecords $domain); if ($ips.Count) { Warn "$domain still points at: $($ips -join ', ')"; Warn "Anything that isn't one of the four GitHub numbers must be deleted (Squarespace Defaults)." } }
-    Quit "The new records aren't visible yet - that can take up to a few hours. Run 'Connect Domain.bat' again later; it picks up where it left off."
+    Quit "The new records aren't visible yet - that can take up to a few hours. Run this again later; it picks up where it left off."
   }
   Ok "$siteHost now points at GitHub."
 }
@@ -131,14 +140,14 @@ if ($projectId) {
   Info "($siteHost is copied - paste it with Ctrl+V)"
   Start-Process "https://console.firebase.google.com/project/$projectId/authentication/settings"
   Wait-User "Add $siteHost as an authorized domain"
-} else { Info "Online play isn't set up yet, so there's nothing to do here." }
+} else { Ok "No logins on this $What - nothing to do here." }
 
 # ---------------------------------------------------------------- 6. check the website + HTTPS
-Step 6 "Checking the game loads on $siteHost"
+Step 6 "Checking your $What loads on $siteHost"
 $deadline = (Get-Date).AddMinutes(8)
 while (-not (Test-Url "http://$siteHost/") -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 15; Write-Host "." -NoNewline }
 Write-Host ""
-if (Test-Url "http://$siteHost/") { Ok "Your game loads at $siteHost" }
+if (Test-Url "http://$siteHost/") { Ok "Your $What loads at $siteHost" }
 else { Warn "GitHub hasn't switched over yet - it can take a little while after the DNS change. Try the address again in a few minutes." }
 if (Test-Url "https://$siteHost/") {
   Ok "The secure https:// address works too."
@@ -150,7 +159,7 @@ if (Test-Url "https://$siteHost/") {
 Start-Process "https://github.com/$repo/settings/pages"
 
 Write-Host ""
-Write-Host "  ALL SET! Your game's address: http://$siteHost/" -ForegroundColor Green
+Write-Host "  ALL SET! Your $What's address: http://$siteHost/" -ForegroundColor Green
 Write-Host "  (it becomes https:// once GitHub finishes the padlock). The old github.io link forwards there automatically."
 Start-Process "http://$siteHost/"
 Read-Host "Press Enter to close" | Out-Null

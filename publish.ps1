@@ -37,4 +37,5 @@ $owner = $repo.Split('/')[0]; $name = $repo.Split('/')[1]
 Write-Host ""
 Write-Host "Done! Your game website (after turning on GitHub Pages once):" -ForegroundColor Green
 if (Test-Path 'CNAME') { Write-Host "  https://$((Get-Content 'CNAME' -Raw).Trim())/   (your own domain)" -ForegroundColor Green }
+elseif ($name.ToLower() -eq "$($owner.ToLower()).github.io") { Write-Host "  https://$($owner.ToLower()).github.io/" -ForegroundColor Green }
 else { Write-Host "  https://$($owner.ToLower()).github.io/$name/" -ForegroundColor Green }
