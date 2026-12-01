@@ -555,6 +555,7 @@ const MATS={wood:{name:'Wood',c:'#c8894d',hp:150},stone:{name:'Stone',c:'#a7adb7
 const MATKEYS=['wood','stone','metal'];
 // bot skill is fixed (no difficulty setting): slow reactions, laggy tracking, wide misses
 const BOT={aimErr:0.1,react:0.85,buildCh:0.35,headCh:0.04,track:2.6,maxRange:0.75};
+const MAX_FIGHTERS=30; // every match has 30 fighters: real players, with bots filling the rest
 const ICON={
   pickaxe:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M6 15c10-9 26-9 36 0l-3 3c-6-4-12-5-17-4l16 26-4 3-16-26c-4 1-7 3-7 3z"/></svg>',
   pistol:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M6 14h34v8H24l-3 14h-9l3-14H6z"/></svg>',
@@ -755,7 +756,7 @@ function damageSolid(s,dmg,by,point){
   if(s.dead)return;s.hp-=dmg;
   const r=s.root;if(r&&!r.userData.pulsing){r.userData.pulsing=true;tweens.push({t:0,dur:0.12,base:r.scale.clone(),obj:r,type:'pulse'});}
   if(by&&by.isPlayer&&point)dmgNumber(point,Math.round(dmg),'#cfd6e6',false,true);
-  if(by&&by.isPlayer&&G.online&&s.netId)netEv({k:'sdmg',s:s.netId,d:Math.round(dmg)});
+  if(sharesFor(by)&&s.netId)netEv(evBy(by,{k:'sdmg',s:s.netId,d:Math.round(dmg)}));
   if(s.hp<=0)destroySolid(s);
 }
 
@@ -1128,7 +1129,7 @@ function spawnItem(item,x,z,y,id){
 function removeItem(it){it.dead=true;scene.remove(it.mesh);}
 function dropItem(item,pos,spread=1.4,by){
   const a=rand(0,6.28),r=rand(0.5,spread);const it=spawnItem(item,pos.x+Math.cos(a)*r,pos.z+Math.sin(a)*r,Math.max(pos.y,getH(pos.x,pos.z)));
-  if(by&&by.isPlayer&&G.online)netEv({k:'spawn',id:it.id,item:it.item,x:it.x,y:it.y,z:it.z});
+  if(sharesFor(by))netEv(evBy(by,{k:'spawn',id:it.id,item:it.item,x:it.x,y:it.y,z:it.z}));
 }
 
 function makeChest(x,z,y,rot){
@@ -1151,8 +1152,8 @@ function openChest(ch,f){
   const made=[];
   for(const it of list){const a=rand(0,6.28),r=rand(0.8,1.6);made.push(spawnItem(it,ch.x+Math.cos(a)*r,ch.z+Math.sin(a)*r,ch.y));}
   if(f&&f.isPlayer)questEvent('chest');
-  if(f&&f.isPlayer&&G.online)netEv({k:'chest',i:ch.idx,items:made.map(m=>({id:m.id,item:m.item,x:m.x,y:m.y,z:m.z}))});
-  if(f&&!f.isPlayer)f.mats.wood+=30,items[items.length-1].dead=true,scene.remove(items[items.length-1].mesh);
+  if(f&&!f.isPlayer){const w=made.pop();f.mats.wood+=30;w.dead=true;scene.remove(w.mesh);}   // bots grab the wood straight away
+  if(sharesFor(f))netEv(evBy(f,{k:'chest',i:ch.idx,items:made.map(m=>({id:m.id,item:m.item,x:m.x,y:m.y,z:m.z}))}));
   if(G&&G.player)sfx('open',0.8/(1+Math.hypot(ch.x-G.player.pos.x,ch.z-G.player.pos.z)/10));
 }
 
@@ -1474,7 +1475,7 @@ function fireWeapon(f,o,dir,spread){
       else puff(hit.point,'#b9a27a');
     }
   }
-  if(f.isPlayer&&G.online){const r2=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];netEv({k:'shot',w:it.id,m:r2(mz),e:ends.slice(0,10).map(r2)});}
+  if(sharesFor(f)){const r2=v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)];netEv(evBy(f,{k:'shot',w:it.id,m:r2(mz),e:ends.slice(0,10).map(r2)}));}
   if(f.isPlayer)sfx('shot',0.7,W.pitch);else if(dp<160)sfx('shot',0.7/(1+dp/18),W.pitch);
   if(f.isPlayer){const ads=isADS();f.pitch=clamp(f.pitch+W.kick*(ads?0.6:1),-1.45,1.45);f.yaw+=(Math.random()-0.5)*W.kick*0.4;}
 }
@@ -1498,9 +1499,9 @@ function applyHeal(f,slot){
 }
 function hurt(t,amt,by,o={}){
   if(!t.alive)return;amt=Math.max(1,Math.round(amt));
-  if(t.isRemote){ // other online players own their own health: tell them, show feedback locally
-    if(by&&by.isPlayer){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':'#ffffff',o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);t.flinchT=0.2;
-      netEv({k:'hit',to:t.netId,d:amt,h:!!o.head,w:o.weapon||'Pickaxe'});}
+  if(t.isRemote){ // fighters run by another player's game own their own health: tell that game, show feedback locally
+    if(by&&by.isPlayer){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':'#ffffff',o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);t.flinchT=0.2;}
+    if(sharesFor(by))netEv(evBy(by,{k:'hit',to:t.netId,d:amt,h:!!o.head,w:o.weapon||'Pickaxe'}));   // you, or a bot this game runs
     return;
   }
   let sp=0;if(!o.storm&&!o.fall&&t.shield>0){sp=Math.min(t.shield,amt);t.shield-=sp;}
@@ -1517,10 +1518,10 @@ function hurt(t,amt,by,o={}){
 function eliminate(t,by,o){
   t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
-  for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos);}t.slots[i]=null;}
+  for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
   if(t.isPlayer)for(const k in t.ammo)if(t.ammo[k]>0)dropItem({kind:'ammo',type:k,count:t.ammo[k]},t.pos,1.4,t);
   for(const k of MATKEYS)if(t.mats[k]>=10)dropItem({kind:'mats',type:k,count:Math.min(t.mats[k],t.isPlayer?999:100)},t.pos,1.4,t);
-  if(t.isPlayer&&G.online)netEv({k:'dead',by:by&&by!==t?by.netId:null,w:o.weapon||null,how:o.storm?'storm':o.fall?'fall':''});
+  if(sharesFor(t))netEv(evBy(t,{k:'dead',by:by&&by!==t&&by.netId?by.netId:null,w:o.weapon||null,how:o.storm?'storm':o.fall?'fall':''}));
   let txt;
   if(by&&by!==t){by.kills++;if(by.ai&&Math.random()<0.35)setTimeout(()=>{if(by.alive&&by.ai.mode!=='fight'&&by.onGround)by.emoteT=3;},900);txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(t.name)}</b> · ${o.weapon||'Pickaxe'}`;
     if(by.isPlayer){showElim(t.name);sfx('elim',0.8);questEvent('kill');}}
@@ -1538,7 +1539,7 @@ function remoteEliminate(f,byId,weapon,how,left){
   if(!f.alive)return;
   f.alive=false;f.hp=0;f.deathT=left?3:0;f.using=null;f.reload=null;f.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==f.hitbox);
-  const by=byId===G.me?G.player:(byId?G.remote.get(byId):null);
+  const by=byId===G.me?G.player:(byId?(G.remote.get(byId)||G.botsById.get(byId)||null):null);
   let txt;
   if(left)txt=`<b>${esc(f.name)}</b> left the match`;
   else if(by){by.kills++;txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(f.name)}</b> · ${esc(weapon||'Pickaxe')}`;if(by.isPlayer){showElim(f.name);sfx('elim',0.8);questEvent('kill');}}
@@ -1587,7 +1588,7 @@ function placeBuild(f,spec,mat,remote){
   mat=mat||f.matSel;if((!remote&&f.mats[mat]<10)||buildKeys.has(spec.key))return false;
   if(!remote)f.mats[mat]-=10;f.buildAnimT=0.2;f.emoteT=0;
   if(f.isPlayer&&!remote)questEvent('build');
-  if(f.isPlayer&&G.online)netEv({k:'build',spec,m:mat});
+  if(!remote&&sharesFor(f))netEv(evBy(f,{k:'build',spec,m:mat}));
   const mesh=new THREE.Mesh(BGEO[spec.g],BMAT[mat]);mesh.add(new THREE.LineSegments(BGEO[spec.g+'E'],BEDGE[mat]));
   mesh.position.set(spec.x,spec.y,spec.z);mesh.rotation.set(spec.rx,0,spec.rz);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
   mesh.scale.setScalar(0.3);tweens.push({t:0,dur:0.2,obj:mesh,type:'grow'});
@@ -1658,6 +1659,8 @@ function botChooseWeapon(b,dist){
   if(best>0&&best!==b.sel&&b.ai.switchCd<=0){selectSlot(b,best);b.ai.switchCd=1.5;b.fireCd=Math.max(b.fireCd,0.3);}
 }
 function botPickups(b){
+  // a bot taking an item: remove it, and online tell the other players' games it's gone
+  const take=it=>{removeItem(it);if(sharesFor(b))netEv(evBy(b,{k:'pick',id:it.id}));};
   for(const it of items){
     if(it.dead)continue;const d=Math.hypot(it.x-b.pos.x,it.z-b.pos.z);if(d>2.4||Math.abs(it.y-b.pos.y)>2.5)continue;
     const item=it.item;
@@ -1665,11 +1668,11 @@ function botPickups(b){
       let empty=-1,worst=-1,ws=1e9;let dup=false;
       for(let i=1;i<6;i++){const s=b.slots[i];if(!s){if(empty<0)empty=i;continue;}if(s.kind==='weapon'){if(s.id===item.id&&wScore(s)>=wScore(item))dup=true;const sc=wScore(s);if(sc<ws){ws=sc;worst=i;}}}
       if(dup)continue;
-      if(empty>0){b.slots[empty]=item;removeItem(it);}
-      else if(worst>0&&ws<wScore(item)-0.3){const old=b.slots[worst];b.slots[worst]=item;removeItem(it);dropItem(old,b.pos,1);if(b.sel===worst)updateHeld(b);}
+      if(empty>0){b.slots[empty]=item;take(it);}
+      else if(worst>0&&ws<wScore(item)-0.3){const old=b.slots[worst];b.slots[worst]=item;take(it);dropItem(old,b.pos,1,b);if(b.sel===worst)updateHeld(b);}
     }else if(item.kind==='heal'){
-      let done=false;for(let i=1;i<6;i++){const s=b.slots[i];if(s&&s.kind==='heal'&&s.id===item.id){s.count=Math.min(HEALS[s.id].max,s.count+item.count);removeItem(it);done=true;break;}}
-      if(!done)for(let i=1;i<6;i++)if(!b.slots[i]){b.slots[i]=item;removeItem(it);break;}
+      let done=false;for(let i=1;i<6;i++){const s=b.slots[i];if(s&&s.kind==='heal'&&s.id===item.id){s.count=Math.min(HEALS[s.id].max,s.count+item.count);take(it);done=true;break;}}
+      if(!done)for(let i=1;i<6;i++)if(!b.slots[i]){b.slots[i]=item;take(it);break;}
     }
   }
 }
@@ -1848,17 +1851,28 @@ function startMatch(opts={}){
     // fighters
     const pl=makeFighter(myName(),true,{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip});
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;G.fighters.push(pl);
-    const used=new Set([pl.name]);
+    const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
     if(online){
       for(const rp of opts.players){if(rp.id===G.me)continue;const f=makeFighter(rp.name,false,rp.colors);f.isRemote=true;f.netId=rp.id;f.netPos=new V3();G.remote.set(rp.id,f);G.fighters.push(f);}
+      // the "bot host" (first player still in the match) runs the bots and shares what they do
+      G.playerIds=opts.players.map(p=>p.id).sort((a,b)=>(+a.slice(1))-(+b.slice(1)));
+      G.gone=new Set();G.botHostId=G.playerIds[0];
     }
-    for(let i=0;i<(online?0:29);i++){
+    G.botsById=new Map();
+    // bots: 29 in a bot lobby; online they fill every empty spot up to 30 fighters.
+    // Names and looks come from the match seed, so every player's game makes exactly the same bots.
+    const botCount=online?Math.max(0,MAX_FIGHTERS-opts.players.length):MAX_FIGHTERS-1;
+    const looks=withSeed(seed^0x0b075,()=>{const L=[];for(let i=0;i<botCount;i++){
       let n;do{n=pick(NA)+pick(NB)+(Math.random()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=Math.random();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      const b=makeFighter(n,false,{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.slice(1)).id:'default',gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'});
-      b.ai=makeBotAI();G.fighters.push(b);planBotDrop(b);
-    }
+      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.slice(1)).id:'default',gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'}});}
+      return L;});
+    looks.forEach((l,i)=>{
+      const b=makeFighter(l.n,false,l.c);b.isBot=true;b.netId='b'+(i+1);G.botsById.set(b.netId,b);G.fighters.push(b);
+      if(!online||G.botHostId===G.me){b.ai=makeBotAI();planBotDrop(b);}   // this game runs the bot
+      else{b.isRemote=true;b.netPos=new V3();}                             // another player's game runs it
+    });
     $('loading').classList.add('hidden');
     mode='game';document.body.classList.remove('lobbyBg');
     $('lobby').classList.add('hidden');$('hud').classList.remove('hidden');
@@ -2272,8 +2286,10 @@ function updateGame(dt){
   updatePlayer(dt);
   for(const f of G.fighters)if(f.ai&&f.alive)updateBot(f,dt);
   if(G.online){
-    for(const f of G.remote.values()){if(!f.alive||!f.gotState)continue;if(f.pos.distanceTo(f.netPos)>10)f.pos.copy(f.netPos);else f.pos.lerp(f.netPos,1-Math.exp(-dt*12));}
+    // smooth movement for players and bots whose games run on someone else's computer
+    for(const f of G.fighters){if(!f.isRemote||!f.alive||!f.gotState)continue;if(f.pos.distanceTo(f.netPos)>10)f.pos.copy(f.netPos);else f.pos.lerp(f.netPos,1-Math.exp(-dt*(f.isBot?8:12)));}
     G.netT-=dt;if(G.netT<=0){G.netT=1/10;sendState();}
+    if(amBotHost()){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.2;sendBots();}}
   }
   for(const f of G.fighters)animateFighter(f,dt);
   updateFX(dt);
@@ -2307,6 +2323,8 @@ function onNet(m){
     case 'st':if(G&&G.online)onRemoteState(m);break;
     case 'ev':if(G&&G.online)onRemoteEvent(m.from,m.e);break;
     case 'left':if(G&&G.online){const f=G.remote.get(m.id);if(f)remoteEliminate(f,null,null,null,true);}break;
+    case 'gone':if(G&&G.online&&G.gone){G.gone.add(m.id);updateBotHost();}break;   // a player closed the match
+    case 'bots':if(G&&G.online&&!amBotHost())applyBots(m.d);break;
     case 'win':if(G&&G.online&&!G.over&&m.id===G.me&&G.player.alive){G.won=true;G.placement=1;setTimeout(()=>endMatch(true),800);}break;
   }
 }
@@ -2316,8 +2334,44 @@ function sendState(){
   netSend({t:'st',p:[r(p.pos.x),r(p.pos.y),r(p.pos.z)],v:[r(p.vel.x),r(p.vel.y),r(p.vel.z)],yw:r(p.yaw),pt:r(p.pitch),s:p.state,og:p.onGround?1:0,hp:Math.ceil(p.hp),sh:Math.ceil(p.shield),
     it:heldDesc(p),bm:p.buildMode?1:0,rl:p.reload?r(p.reload.t/p.reload.total):-1,us:p.using?1:0,em:p.emoteT>0?1:0,sw:p.swingT>0?1:0});
 }
-function onRemoteState(m){
-  const f=G.remote.get(m.id);if(!f||!f.alive||!Array.isArray(m.p))return;
+/* ---- bots in online matches ----
+   Every player's game has the same bots, but only the "bot host" (the first player still in the match) runs them;
+   it shares what they do and everyone else shows them like other players. */
+const amBotHost=()=>!!(G&&G.online&&G.botHostId===G.me);
+// should this game tell the others what fighter f did? (you, or a bot this game runs)
+const sharesFor=f=>!!(f&&G&&G.online&&(f.isPlayer||(f.isBot&&amBotHost())));
+function evBy(f,e){if(f&&f.isBot)e.bot=f.netId;return e;}   // events a bot caused carry the bot's id
+const NET_STATES=['bus','fall','glide','ground'];
+function sendBots(){ // every bot's position and pose in one small message, 5 times a second
+  const r=v=>Math.round(v*100)/100,d=[];
+  for(const b of G.botsById.values()){if(!b.alive)continue;
+    d.push([b.netId,r(b.pos.x),r(b.pos.y),r(b.pos.z),r(b.vel.x),r(b.vel.y),r(b.vel.z),r(b.yaw),r(b.pitch),NET_STATES.indexOf(b.state),b.onGround?1:0,Math.ceil(b.hp),Math.ceil(b.shield),heldDesc(b),
+      (b.buildMode?1:0)|(b.reload?2:0)|(b.using?4:0)|(b.emoteT>0?8:0)|(b.swingT>0?16:0)]);}
+  netSend({t:'bots',d});
+}
+function applyBots(d){
+  if(!Array.isArray(d))return;
+  for(const a of d){if(!Array.isArray(a))continue;const b=G.botsById.get(a[0]);if(!b||!b.alive||!b.isRemote)continue;
+    const fl=+a[14]||0;
+    applyNetState(b,{p:[a[1],a[2],a[3]],v:[a[4],a[5],a[6]],yw:a[7],pt:a[8],s:NET_STATES[a[9]]||'ground',og:a[10],hp:a[11],sh:a[12],it:a[13],bm:fl&1,rl:fl&2?0.5:-1,us:fl&4,em:fl&8,sw:fl&16});}
+}
+// the first player still in the match runs the bots; if they leave, the next player's game takes over
+function updateBotHost(){
+  const h=G.playerIds.find(id=>!G.gone.has(id));if(!h||h===G.botHostId)return;
+  G.botHostId=h;if(h===G.me)takeOverBots();
+}
+function takeOverBots(){
+  for(const b of G.botsById.values()){if(!b.alive||!b.isRemote)continue;
+    b.isRemote=false;b.ai=makeBotAI();b.ai.lp.copy(b.pos);b.mats.wood=Math.max(b.mats.wood,100);
+    const it=b.slots[1];if(it&&it.kind==='weapon'){it.ammoIn=WEAPONS[it.id].mag;b.sel=1;}else b.sel=0;
+    updateHeld(b);
+    if(b.state==='bus')planBotDrop(b);
+    else if(b.state!=='ground'){const a=Math.random()*6.28;b.ai.land.set(b.pos.x+Math.cos(a)*20,0,b.pos.z+Math.sin(a)*20);}
+  }
+}
+function onRemoteState(m){const f=G.remote.get(m.id);if(f)applyNetState(f,m);}
+function applyNetState(f,m){
+  if(!f.alive||!Array.isArray(m.p))return;
   f.netPos.set(+m.p[0]||0,+m.p[1]||0,+m.p[2]||0);if(!f.gotState){f.pos.copy(f.netPos);f.gotState=true;}
   if(Array.isArray(m.v))f.vel.set(+m.v[0]||0,+m.v[1]||0,+m.v[2]||0);
   f.yaw=+m.yw||0;f.pitch=+m.pt||0;f.state=['bus','fall','glide','ground'].includes(m.s)?m.s:'ground';f.onGround=!!m.og;
@@ -2335,10 +2389,15 @@ function validItem(it){if(!it||typeof it!=='object')return false;
   if(it.kind==='ammo')return !!AMMO[it.type]&&it.count>0;if(it.kind==='mats')return !!MATS[it.type]&&it.count>0;return false;}
 const v3a=a=>Array.isArray(a)?new V3(+a[0]||0,+a[1]||0,+a[2]||0):new V3();
 function onRemoteEvent(from,e){
-  const f=G.remote.get(from);if(!e)return;
+  if(!e)return;
+  // who did it: another player, or one of the bots their game runs
+  const f=e.bot?G.botsById.get(e.bot):G.remote.get(from);
   switch(e.k){
     case 'shot':{if(!f)return;f.recoilT=0.12;const mz=v3a(e.m);(e.e||[]).slice(0,10).forEach(p=>addTracer(mz,v3a(p),false));const d=mz.distanceTo(G.player.pos);if(d<160)sfx('shot',0.7/(1+d/18),(WEAPONS[e.w]||WEAPONS.ar).pitch);break;}
-    case 'hit':if(e.to===G.me&&G.player.alive)hurt(G.player,clamp(+e.d||0,0,300),f||null,{head:!!e.h,weapon:String(e.w||'')});break;
+    case 'hit':
+      if(e.to===G.me&&G.player.alive)hurt(G.player,clamp(+e.d||0,0,300),f||null,{head:!!e.h,weapon:String(e.w||'')});
+      else if(amBotHost()){const tb=G.botsById.get(e.to);if(tb&&tb.alive&&!tb.isRemote)hurt(tb,clamp(+e.d||0,0,300),f||null,{head:!!e.h,weapon:String(e.w||'')});} // someone shot a bot this game runs
+      break;
     case 'build':if(f&&e.spec&&BGEO[e.spec.g]&&MATS[e.m])placeBuild(f,e.spec,e.m,true);break;
     case 'sdmg':{const s=G.solidById.get(e.s);if(s)damageSolid(s,clamp(+e.d||0,0,500),null);break;}
     case 'chest':{const ch=chests[e.i];if(ch&&!ch.opened){markChestOpen(ch);sfx('open',0.8/(1+Math.hypot(ch.x-G.player.pos.x,ch.z-G.player.pos.z)/10));}
@@ -2353,7 +2412,8 @@ function onRemoteEvent(from,e){
 function updateMM(m){
   if(mode!=='lobby')return;
   $('mmOverlay').classList.remove('hidden');
-  $('mmInfo').textContent=m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}`:`Waiting for players… (${m.players.length}/30). The match starts 25s after a second player joins.`;
+  const bots=Math.max(0,MAX_FIGHTERS-m.players.length);
+  $('mmInfo').textContent=m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}${bots?` + ${bots} bots`:''}`:`Waiting for players… (${m.players.length}/${MAX_FIGHTERS}). Bots fill any empty spots.`;
   $('mmList').innerHTML=m.players.map(n=>`<span${n===myName()?' class="me"':''}>${esc(n)}${n===m.host?' ★':''}</span>`).join('');
   $('mmStart').classList.toggle('hidden',m.host!==myName());
 }
@@ -2607,7 +2667,7 @@ function refreshLobby(){
   const online=S.mode==='online';
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':'bots')));
   $('modeTitle').textContent=online?'ONLINE · UP TO 30 PLAYERS':'BOT LOBBY · 30 PLAYERS';
-  $('modeSub').textContent=online?(!NET.be?'Not available here yet':NET.user?'Real players · always online':'Log in to play online'):'You vs 29 bots · works offline';
+  $('modeSub').textContent=online?(!NET.be?'Not available here yet':NET.user?'Real players · bots fill empty spots':'Log in to play online'):'You vs 29 bots · works offline';
   const lvl=1+Math.floor(ST.xp/400);$('lvlN').textContent=lvl;$('xpFill').style.width=((ST.xp%400)/4)+'%';
   const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',ST.dmg],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
   $('careerStats').innerHTML=cs.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('');

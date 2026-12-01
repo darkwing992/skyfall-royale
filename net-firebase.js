@@ -66,7 +66,7 @@
       const list = q.list, host = list[0], amHost = !!host && host.uid === user.uid;
       let countdown = null;
       const ls = q.lobbyStart && now() - q.lobbyStart < (COUNTDOWN + 20) * 1000 ? q.lobbyStart : null; // ignore stale timers
-      if (list.length >= 2) {
+      if (list.length >= 1) {   // bots fill the empty spots, so the countdown starts as soon as anyone is waiting
         if (ls) countdown = Math.max(0, Math.ceil(COUNTDOWN - (now() - ls) / 1000));
         else if (amHost) db.ref('lobbyStart').set(SV.TIMESTAMP);
       } else if (amHost && q.lobbyStart) db.ref('lobbyStart').remove();
@@ -105,7 +105,9 @@
       stopQueue();
       const ids = Object.keys(m.players);
       const base = db.ref('matches/' + id);
-      match = { id, me, base, alive: new Set(ids), n: ids.length, won: false, offs: [] };
+      // bots fill every empty spot up to MAX_PLAYERS (ids b1, b2, ...); they count as fighters for the win
+      const botIds = Array.from({ length: Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
+      match = { id, me, base, alive: new Set([...ids, ...botIds]), n: ids.length, total: ids.length + botIds.length, won: false, offs: [] };
       base.child('left/' + me).onDisconnect().set(true);
       base.child('st/' + me).onDisconnect().remove();
       onNet({ t: 'start', seed: m.seed, you: me, players: ids.map(k => ({ id: k, name: m.players[k].name, colors: m.players[k].colors || {} })) });
@@ -115,17 +117,21 @@
       listen(base.child('st'), 'child_changed', onSt);
       listen(base.child('ev'), 'child_added', c => {
         const v = c.val(); if (!v || !v.e || v.from === me || !match) return;
-        if (v.e.k === 'dead') { match.alive.delete(v.from); }
+        if (v.e.k === 'dead') { match.alive.delete(v.e.bot || v.from); }   // a bot's death is sent by the game running it
         onNet({ t: 'ev', from: v.from, e: v.e });
         if (v.e.k === 'dead') checkWin();
       });
+      // all bots' positions, shared by the player whose game runs them
+      listen(base.child('bots'), 'value', s => { const d = s.val(); if (d) onNet({ t: 'bots', d }); });
       listen(base.child('left'), 'child_added', c => {
-        if (!match || c.key === me || !match.alive.has(c.key)) return;
+        if (!match || c.key === me) return;
+        onNet({ t: 'gone', id: c.key });   // closed the match (alive or not) - decides who runs the bots
+        if (!match.alive.has(c.key)) return;
         match.alive.delete(c.key); onNet({ t: 'left', id: c.key }); checkWin();
       });
     }
     function checkWin() {
-      if (!match || match.won || match.n < 2) return;
+      if (!match || match.won || match.total < 2) return;
       if (match.alive.size === 1 && match.alive.has(match.me)) {
         match.won = true; onNet({ t: 'win', id: match.me });
         const base = match.base; setTimeout(() => base.remove(), 20000); // winner cleans up the match data
@@ -172,8 +178,9 @@
           case 'ev':
             if (!match || !m.e) return;
             match.base.child('ev').push({ from: match.me, e: m.e });
-            if (m.e.k === 'dead') match.alive.delete(match.me);
+            if (m.e.k === 'dead') { match.alive.delete(m.e.bot || match.me); checkWin(); }   // e.g. you took out the last bot
             return;
+          case 'bots': if (match) match.base.child('bots').set(m.d || []); return;
           case 'leave': return leaveMatch();
           case 'result': return await saveResult(m);
           case 'progress': // coins, owned outfits and quest progress
