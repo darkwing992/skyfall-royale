@@ -2782,9 +2782,19 @@ refreshLobby();
 
 /* ================= LOOP ================= */
 let last=performance.now();
+// auto quality: slow computers (Chromebooks) draw fewer pixels, then drop shadows, until the game runs smoothly
+const PR_MAX=Math.min(devicePixelRatio,1.5);let pr=PR_MAX,fpsT=0,fpsN=0;
+function autoQuality(raw){
+  if(mode!=='game'||document.hidden||raw>0.5)return;   // only judge real gameplay frames
+  fpsT+=raw;fpsN++;if(fpsT<2)return;
+  const fps=fpsN/fpsT;fpsT=fpsN=0;
+  if(fps<45&&pr>0.5){pr=Math.max(0.5,pr-0.2);renderer.setPixelRatio(pr);}
+  else if(fps<40&&sun&&sun.castShadow)sun.castShadow=false;
+  else if(fps>58&&pr<PR_MAX){pr=Math.min(PR_MAX,pr+0.1);renderer.setPixelRatio(pr);}
+}
 function loop(now){
   requestAnimationFrame(loop);
-  let dt=(now-last)/1000;last=now;if(dt>0.05)dt=0.05;
+  let dt=(now-last)/1000;last=now;autoQuality(dt);if(dt>0.05)dt=0.05;
   if(mode==='lobby'){updateLobby(dt);renderer.render(lobbyScene,lobbyCam);}
   else if(G&&scene){
     if(G.started)updateGame(dt);
