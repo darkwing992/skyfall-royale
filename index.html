@@ -4,6 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skyfall Royale</title>
+<script>
+/* The game's address is https:// (the padlock). Anyone who opens the old http:// address is moved there, and this
+   browser's save comes along: http:// and https:// keep separate saves, so otherwise coins and skins earned on
+   http:// would seem to vanish. Only once https:// really works; your own PC (localhost, a file) is never moved. */
+(function(){
+  var h=location.hostname;
+  if(location.protocol!=='http:'||h==='localhost'||/\.(localhost|test)$/.test(h)||/^[\d.]+$/.test(h)||h.charAt(0)==='[')return;
+  var to='https://'+location.host+location.pathname+location.search,ctl=window.AbortController?new AbortController():null;
+  if(ctl)setTimeout(function(){ctl.abort();},4000);
+  fetch(to,{method:'HEAD',mode:'no-cors',cache:'no-store',signal:ctl?ctl.signal:undefined}).then(function(){
+    var x='';
+    try{var s=localStorage.getItem('skyfall_save'),b=localStorage.getItem('skyfall_save_backup');if(s||b)x='#movesave='+encodeURIComponent(JSON.stringify({s:s,b:b}));}catch(e){}
+    location.replace(to+x);
+  },function(){});   // https:// not ready: keep playing here
+})();
+</script>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--panel:rgba(10,16,38,.58);--panel2:rgba(10,16,38,.78);--gold:#ffcf3f;--hot:#ff6b4a;--shield:#4fc3ff;--hp:#5be37a;--txt:#fff}
@@ -455,7 +471,14 @@ const S=Object.assign({},DEF);
    files — so publishing a new version of the game can't touch them. To be extra safe the save is written twice
    (main + backup); if the main copy is ever damaged or missing, it's recovered from the backup instead of starting over. */
 const SAVE_KEY='skyfall_save',BACKUP_KEY='skyfall_save_backup',SAVE_VERSION=2;
-let saveLoaded=false;
+let saveLoaded=false,saveExisted=false,movedSave=null;
+// a save handed over by the game's old http:// address (see the top of the page); it's used once the game is set up
+(function takeMovedSave(){
+  const m=/^#movesave=(.+)$/.exec(location.hash);if(!m)return;
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}       // tidy the address bar
+  const r=document.referrer;if(r&&r.indexOf('http://'+location.host+'/')!==0)return;    // only from this game's own http:// page
+  try{movedSave=JSON.parse(decodeURIComponent(m[1]));}catch(e){}
+})();
 // how much a progress record is worth: coins + every owned item. Buying only ever raises this (an item is worth
 // more than its price), so when two copies disagree, the one worth more is the one that didn't lose anything.
 function progressWorth(p){if(!p||typeof p!=='object')return 0;return (Number(p.coins)||0)+1000*(Object.keys(p.owned||{}).length+Object.keys(p.gOwned||{}).length);}
@@ -470,6 +493,7 @@ function migrateSave(d){ // older saves: keep everything, just tidy the numbers 
     try{const raw=localStorage.getItem(SAVE_KEY);if(raw)localStorage.setItem('skyfall_save_damaged',raw);}catch(e){} // keep a damaged save for rescue
     data=backup;
   }else if(backup&&progressWorth(backup.progress)>progressWorth(data.progress))data.progress=backup.progress;
+  saveExisted=!!data;
   if(data)Object.assign(S,migrateSave(data));
   saveLoaded=true;
 })();
@@ -2702,6 +2726,55 @@ $('playBtn').onclick=async()=>{
   netSend({t:'queue',colors:{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip}});
   updateMM({players:[myName()],host:myName(),countdown:null});
 };
+/* ---- coins & items brought over from the old http:// address ----
+   http:// and https:// keep separate saves in the browser. When the http:// page moves a player here it hands its save
+   over (see the top of the page). Every field is checked, merging never lowers anything already saved here, and the
+   same save arriving twice changes nothing (so coins can't be doubled). */
+function cleanProgress(p){
+  if(!p||typeof p!=='object')return null;
+  const own=(list,o)=>{const r={default:true};if(o&&typeof o==='object')for(const x of list)if(o[x.id]===true)r[x.id]=true;return r;};
+  const q={coins:Math.floor(clamp(Number(p.coins)||0,0,1e7)),owned:own(OUTFITS,p.owned),gOwned:own(GLIDERS,p.gOwned),miles:{}};
+  q.outfit=OUTFITS.some(o=>o.id===p.outfit)&&q.owned[p.outfit]===true?p.outfit:'default';
+  q.gEquip=GLIDERS.some(g=>g.id===p.gEquip)&&q.gOwned[p.gEquip]===true?p.gEquip:'default';
+  if(p.miles&&typeof p.miles==='object')for(const m of MILESTONES){const s=p.miles[m.id];if(s&&typeof s==='object')q.miles[m.id]={prog:clamp(Number(s.prog)||0,0,m.n),done:s.done===true};}
+  return q;
+}
+function keepBestProgress(into,from){ // the best of both: the bigger coin balance, every item, the furthest milestones
+  into.coins=Math.max(Number(into.coins)||0,from.coins);
+  into.owned=Object.assign({},into.owned||{},from.owned);into.gOwned=Object.assign({},into.gOwned||{},from.gOwned);
+  if(!into.outfit||into.outfit==='default')into.outfit=from.outfit;
+  if(!into.gEquip||into.gEquip==='default')into.gEquip=from.gEquip;
+  into.miles=into.miles&&typeof into.miles==='object'?into.miles:{};
+  for(const id in from.miles){const a=into.miles[id],b=from.miles[id];if(!a||(b.done&&!a.done)||(!a.done&&b.prog>(Number(a.prog)||0)))into.miles[id]=b;}
+  return into;
+}
+const hashStr=s=>{let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193);}return (h>>>0).toString(36);};
+(function applyMovedSave(){
+  const d=movedSave;movedSave=null;if(!d||typeof d!=='object')return;
+  const parse=t=>{try{const o=typeof t==='string'?JSON.parse(t):null;return o&&typeof o==='object'?o:null;}catch(e){return null;}};
+  let src=parse(d.s);const bak=parse(d.b);
+  if(!src)src=bak;else if(bak&&progressWorth(bak.progress)>progressWorth(src.progress))src.progress=bak.progress;
+  if(!src)return;
+  const key=hashStr(String(d.s)+'|'+String(d.b)),seen=Array.isArray(S.movedFrom)?S.movedFrom.filter(x=>typeof x==='string'):[];
+  if(seen.includes(key))return;   // already brought over
+  const before=progressWorth(S.progress);let accounts=0;
+  const p=cleanProgress(src.progress);
+  if(p)S.progress=keepBestProgress(S.progress&&typeof S.progress==='object'?S.progress:{},p);
+  // this computer's safety copies of accounts' progress (accounts themselves are saved online; this only fills gaps)
+  if(src.acct&&typeof src.acct==='object'){S.acct=S.acct&&typeof S.acct==='object'?S.acct:{};
+    for(const n of Object.keys(src.acct).slice(0,20)){if(!/^[a-z0-9_]{3,16}$/.test(n)||S.acct[n])continue;const q=cleanProgress(src.acct[n]);if(q){S.acct[n]=q;accounts++;}}}
+  const num=(v,a,b)=>typeof v==='number'&&isFinite(v)?clamp(v,a,b):null;
+  for(const k of ['wins','kills','matches','top5','bestKills','xp','dmg']){const v=num(src[k],0,1e9);if(v!==null)S[k]=Math.max(Number(S[k])||0,Math.floor(v));}
+  if(!saveExisted){ // first time on https://: bring the look and settings over too
+    for(const k of ['suit','accent','visor','skin','glider'])if(typeof src[k]==='string'&&/^#[0-9a-f]{6}$/i.test(src[k]))S[k]=src[k];
+    if(typeof src.name==='string'&&/^[\p{L}\p{N} _.-]{1,16}$/u.test(src.name.trim()))S.name=src.name.trim();
+    const sens=num(src.sens,0.2,3),fov=num(src.fov,60,100),vol=num(src.vol,0,1);
+    if(sens!==null)S.sens=sens;if(fov!==null)S.fov=fov;if(vol!==null)S.vol=vol;
+    if(src.shadows===0||src.shadows===1)S.shadows=src.shadows;if(src.mode==='online'||src.mode==='bots')S.mode=src.mode;
+  }
+  S.movedFrom=seen.slice(-19).concat(key);persist();
+  if(progressWorth(S.progress)>before||accounts)setTimeout(()=>lobbyToast('Your coins and items from the old http:// address are here'),700);
+})();
 renderer.setClearColor(0x000000,0);
 refreshLobby();
 // Firebase remembers the login by itself: onNet shows the login screen only if nobody is signed in.
