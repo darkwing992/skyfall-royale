@@ -445,6 +445,9 @@ nav button:hover{color:#fff}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="models/human.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/fflate.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <!-- online play: Google Firebase (free). Fill in firebase-config.js — see SETUP-ONLINE.txt -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -505,6 +508,7 @@ function persist(){
 /* ================= RENDERER ================= */
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+{const draw=renderer.render.bind(renderer);renderer.render=(s,c)=>{syncRigs(s);draw(s,c);};} // rigged outfits copy this frame's poses first
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -1220,7 +1224,7 @@ const HUMAN=(()=>{
     const g=new THREE.BoxGeometry(b[0],b[1],b[2]).toNonIndexed();g.translate(b[3],b[4],b[5]);return Array.from(g.attributes.position.array);
   };
   // bone order: 0 torso(root) 1 head 2 armL-pivot 3 armL 4 armR-pivot 5 armR 6 legL 7 legR
-  const order=[['torso',0],['armL',0],['armR',0],['head',1],['legL',2],['legR',2]]; // [part, material group]
+  const order=[['torso',0],['armL',3],['armR',3],['head',1],['legL',2],['legR',2]]; // [part, material group]; 3 = sleeves (suit, or skin for bare arms)
   const pos=[],idx=[],wts=[],groups=[];
   for(const [k,mat] of order){
     const a=partPos(k);const start=pos.length/3;
@@ -1256,8 +1260,60 @@ const OUTFITS=[
   {id:'astro',name:'Star Cadet',price:450,rar:3,suit:'#f2f2f2',accent:'#5c6475',pattern:'stars',acc:'helmet',accCol:'#cfe9ff',desc:'Starry flight suit and a space helmet'},
   {id:'royal',name:'Sky Monarch',price:600,rar:4,suit:'#5a2a8a',accent:'#2a1440',pattern:'stripes',acc:'crown',accCol:'#ffcf3f',desc:'Royal purple and a gold crown'},
   {id:'dawn',name:'Dawnbringer',price:800,rar:4,suit:'#fff4d6',accent:'#d8b45a',pattern:'stars',acc:'halo',accCol:'#ffd86a',glow:'#ffd86a',desc:'Radiant gold suit with a floating halo'},
+  // a full 3D model rigged on Mixamo (models/cloud.js, A-pose, feet at y=-0.217); piv = where its joints are, so the game's pose bones line up
+  {id:'cloud',name:'Cloud Idol',price:700,rar:4,suit:'#b8cce4',accent:'#ffffff',model:'cloud',
+    rig:{cx:-0.008,cz:-0.722,feet:-0.217,piv:{head:[0,1.47,0],armL:[-0.15,1.36,0],armR:[0.15,1.36,0],legL:[-0.08,0.93,0],legR:[0.08,0.93,0]},armRot:0.92,armLen:0.5,
+      skip:['m19mat']},
+    desc:'Plaid skirt and a sky-blue tee. Model "Obj" by ConcreteKoi9718, CC BY 4.0, edited'},
+  // account exclusives: only = the one username (lower case) that gets it; never sold in the shop
+  {id:'shredder',name:'Thunder Shredder',price:0,rar:4,only:'dimebag26',suit:'#151515',accent:'#5d6b3a',legPat:'camo',bareArms:true,acc:'rocker',accCol:'#4a2c17',back:'guitar',
+    desc:'Wild curls, a red goatee and a lightning guitar. Only for dimebag26'},
+  {id:'alien',name:'Zeta Visitor',price:0,rar:4,only:'mich9711',suit:'#4fbf45',accent:'#3fa83a',skin:'#5fd152',bareArms:true,acc:'alien',accCol:'#5fd152',glow:'#7dff5a',
+    desc:'A little green visitor with big black eyes and glowing antennae. Only for mich9711'},
 ];
 const findOutfit=id=>OUTFITS.find(o=>o.id===id)||OUTFITS[0];
+const canWear=(o,name)=>!o.only||String(name||'').toLowerCase()===o.only;
+// full-model outfits: a Mixamo-rigged FBX. The game still animates its own small pose skeleton (walk, run, jump, glide, dance, aim);
+// just before each draw, the model's real bones copy those poses (syncRigs), and knees bend on their own. Until it loads, the outfit shows the normal body.
+const MODELS={},RIGS=new Set();
+function prepModel(root,r){
+  root.traverse(m=>{
+    if(!m.isMesh)return;
+    if(r.skip.includes(m.material.name)){m.visible=false;return;}
+    const old=m.material,map=old.map;if(map)map.encoding=THREE.LinearEncoding; // the game renders without sRGB output, like its own colours
+    m.material=new THREE.MeshStandardMaterial({map,color:old.color,roughness:0.8,side:THREE.DoubleSide,alphaTest:0.5,skinning:true});
+    m.castShadow=true;m.frustumCulled=false;
+  });
+  return {root,piv:r.piv,armRot:r.armRot,armLen:r.armLen,rig:r};
+}
+// game pose bone -> Mixamo bone it drives
+const RIG_MAP=[['head','Head'],['armLi','LeftArm'],['armRi','RightArm'],['legL','LeftUpLeg'],['legR','RightUpLeg']];
+function attachRig(mdl,body,bones){
+  const r=mdl.rig,model=THREE.SkeletonUtils.clone(mdl.root),wrap=new THREE.Group();
+  wrap.rotation.y=Math.PI;wrap.position.set(r.cx,-1-r.feet,r.cz);wrap.add(model);body.add(wrap); // feet to 0, face -z like the game's body
+  const bq=new THREE.Quaternion(),q=new THREE.Quaternion();body.updateMatrixWorld(true);body.getWorldQuaternion(bq);bq.invert();
+  // rest offset: driver and Mixamo bone are both in the model's A-pose here, so offset = driver^-1 * target (in body space)
+  const links=RIG_MAP.map(([d,t])=>{const tb=model.getObjectByName('mixamorig'+t);
+    const dq=bq.clone().multiply(bones[d].getWorldQuaternion(q)).invert(),tq=bq.clone().multiply(tb.getWorldQuaternion(new THREE.Quaternion()));
+    return {d:bones[d],t:tb,off:dq.multiply(tq)};});
+  const knees=[['LeftLeg','legL'],['RightLeg','legR']].map(([t,d])=>{const b=model.getObjectByName('mixamorig'+t);return {b,d:bones[d],rest:b.quaternion.clone()};});
+  const kx=new THREE.Quaternion(),X=new THREE.Vector3(1,0,0),pq=new THREE.Quaternion(),wq=new THREE.Quaternion();
+  const rig={group:null,sync(){
+    for(const l of links){
+      wq.copy(l.d.getWorldQuaternion(wq)).multiply(l.off);       // target world rotation = driver world * rest offset
+      l.t.parent.getWorldQuaternion(pq);l.t.quaternion.copy(pq.invert().multiply(wq));l.t.updateMatrixWorld(true);
+    }
+    // knees: bend more when the leg is behind the body (stride push-off, jump tuck), a little always
+    for(const k of knees)k.b.quaternion.copy(k.rest).multiply(kx.setFromAxisAngle(X,-(0.12+Math.max(0,-k.d.rotation.x)*0.75)));
+  }};
+  RIGS.add(rig);return rig;
+}
+// copy poses onto every rigged character in the scene about to be drawn; forget rigs from old matches
+function syncRigs(s){for(const r of RIGS){const p=r.group&&r.group.parent;if(p===s)r.sync();else if(p!==lobbyScene&&p!==scene)RIGS.delete(r);}}
+// models/<id>.js holds the FBX as base64: a <script> also loads when index.html is opened straight from disk (file://), a fetch does not
+if(THREE.FBXLoader&&THREE.SkeletonUtils)for(const o of OUTFITS)if(o.model){const s=document.createElement('script');s.src='models/'+o.model+'.js';
+  s.onload=()=>{try{MODELS[o.model]=prepModel(new THREE.FBXLoader().parse(Uint8Array.from(atob(window.MODEL_DATA[o.model]),c=>c.charCodeAt(0)).buffer,''),o.rig);buildLobbyChar();}catch(e){console.warn('model',o.model,e);}};
+  document.head.appendChild(s);}
 // gliders: the basic one takes the colour you pick in the Locker; shop gliders have their own shape and colours
 const GLIDERS=[
   {id:'default',name:'Hang Glider',price:0,rar:0,shape:'classic',desc:'The classic. Pick its colour with Edit'},
@@ -1352,7 +1408,35 @@ function addAccessory(head,type,col){
   else if(type==='crown'){add(GEO.cyl,gold,0,0.255,0,0.095,0.05,0.095);
     for(let k=0;k<6;k++){const a=k*Math.PI/3;add(GEO.cone,gold,Math.cos(a)*0.085,0.3,Math.sin(a)*0.085,0.02,0.05,0.02);}
     add(GEO.sphere,M('#ff3b5c',{emissive:'#a0102a'}),0,0.26,-0.098,0.018,0.018,0.01);}
+  else if(type==='rocker'){ // long curly hair down to the shoulders, red goatee, moustache
+    add(GEO.sphere,m,0,0.165,0.02,0.138,0.125,0.142);                       // top of the head
+    add(GEO.sphere,m,0,0.0,0.085,0.16,0.21,0.085);                          // long hair down the back
+    for(const s of [-1,1]){add(GEO.sphere,m,s*0.118,0.03,-0.01,0.05,0.19,0.075);   // curtains framing the face
+      for(let k=0;k<4;k++)add(GEO.sphere,m,s*(0.1+k*0.02),-0.12+k*0.012,0.02+k*0.03,0.055,0.055,0.055);} // curly ends
+    for(let k=0;k<5;k++)add(GEO.sphere,m,-0.08+k*0.04,-0.14,0.1,0.05,0.05,0.05);
+    add(GEO.cone,M('#c42a2a',{flatShading:false,roughness:0.7}),0,0.025,-0.105,0.034,0.075,0.028,Math.PI); // goatee, pointing down
+    add(GEO.box,m,0,0.078,-0.118,0.075,0.016,0.02);}                        // moustache
+  else if(type==='alien'){ // big egg head, huge tilted black eyes, two antennae with glowing tips
+    add(GEO.sphere,m,0,0.19,0.01,0.15,0.17,0.15);
+    const eye=M('#050608',{flatShading:false,roughness:0.08,metalness:0.4});
+    for(const s of [-1,1]){add(GEO.sphere,eye,s*0.052,0.15,-0.126,0.05,0.028,0.02,0,-s*0.45);
+      add(GEO.cyl,m,s*0.055,0.38,0,0.008,0.12,0.008,0,-s*0.35);
+      add(GEO.sphere,M('#b6ff4a',{emissive:'#7dff5a',emissiveIntensity:1.1,flatShading:false}),s*0.077,0.44,0,0.022,0.022,0.022);}}
   else if(type==='halo'){const h=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.014,8,32),M(col,{emissive:col,emissiveIntensity:1.2}));h.rotation.x=Math.PI/2;h.position.y=0.34;head.add(h);head.userData.halo=h;}
+}
+// blue lightning guitar slung across the back (rides on the torso bone)
+let boltTex=null;
+function guitarModel(){
+  if(!boltTex){const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle='#2f6bd8';x.fillRect(0,0,128,128);
+    x.strokeStyle='#e8f4ff';x.lineWidth=3;for(const [sx,sy] of [[10,0],[60,10],[100,0],[30,70]]){x.beginPath();x.moveTo(sx,sy);let px=sx,py=sy;while(py<128){px+=(Math.random()-0.5)*30;py+=12;x.lineTo(px,py);}x.stroke();}
+    boltTex=new THREE.CanvasTexture(cv);}
+  const g=new THREE.Group(),body=new THREE.MeshStandardMaterial({map:boltTex,roughness:0.35,metalness:0.2}),dark=M('#1a1a1a',{flatShading:false});
+  const add=(geo,mat,x,y,z,sx,sy,sz,rz=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.z=rz;o.castShadow=true;g.add(o);};
+  add(GEO.box,body,-0.07,-0.1,0,0.08,0.34,0.035,-0.45);add(GEO.box,body,0.07,-0.1,0,0.08,0.34,0.035,0.45); // the V body
+  add(GEO.box,body,0,0.0,0,0.13,0.12,0.036);
+  add(GEO.box,dark,0,0.3,0,0.035,0.5,0.022);add(GEO.box,body,0.02,0.6,0,0.05,0.13,0.024,-0.3);            // neck and headstock
+  for(let k=0;k<2;k++)add(GEO.box,M('#c9c9c9',{metalness:0.7,roughness:0.3}),0,-0.02+k*0.06,-0.02,0.07,0.015,0.01); // pickups
+  return g;
 }
 function makeCharacter(c){
   const g=new THREE.Group();
@@ -1362,27 +1446,31 @@ function makeCharacter(c){
   const o=c.outfit&&c.outfit!=='default'?OUTFITS.find(x=>x.id===c.outfit):null;
   const suitCol=o?o.suit:c.suit,accCol=o?o.accent:c.accent;
   const fab=(col,r,pat,glow)=>TM(col,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{flatShading:false,roughness:r,skinning:true,emissive:glow||'#000000',emissiveIntensity:glow?0.28:0}});
-  const mats=[fab(suitCol,0.75,o&&o.pattern,o&&o.glow),M(c.skin||'#f1c9a5',{flatShading:false,roughness:0.6,skinning:true}),fab(accCol,0.8)];
+  const mdl=o&&o.model&&MODELS[o.model];
+  const mats=mdl?null:[fab(suitCol,0.75,o&&o.pattern,o&&o.glow),M((o&&o.skin)||c.skin||'#f1c9a5',{flatShading:false,roughness:0.6,skinning:true}),fab(accCol,0.8,o&&o.legPat)];
+  if(mats)mats.push(o&&o.bareArms?mats[1]:mats[0]);
   // skeleton (positions are relative to the body group, which sits at hip height + 0.12)
   const bone=(parent,x,y,z)=>{const b=new THREE.Bone();b.position.set(x,y,z);if(parent)parent.add(b);return b;};
-  const pv=HUMAN.piv;
+  const pv=mdl?mdl.piv:HUMAN.piv;
   const root=bone(null,0,0,0);
   const head=bone(root,pv.head[0],pv.head[1]-1,0);
   const armL=bone(root,pv.armL[0],pv.armL[1]-1,0),armLi=bone(armL,0,0,0);
   const armR=bone(root,pv.armR[0],pv.armR[1]-1,0),armRi=bone(armR,0,0,0);
   const legL=bone(root,pv.legL[0],pv.legL[1]-1,0),legR=bone(root,pv.legR[0],pv.legR[1]-1,0);
-  const mesh=new THREE.SkinnedMesh(HUMAN.geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;
-  body.add(root);body.add(mesh);body.updateMatrixWorld(true);
-  mesh.bind(new THREE.Skeleton([root,head,armL,armLi,armR,armRi,legL,legR]));
-  // the model is in a T-pose: rotate the inner arm bones down so the pivots animate hanging arms
-  armLi.rotation.z=1.47;armRi.rotation.z=-1.47;
-  // eyes (ride on the head bone so they follow head movement)
+  body.add(root);
+  if(mdl)attachRig(mdl,body,{head,armLi,armRi,legL,legR}).group=g; // full model: these bones only pose it (before the arm turn below)
+  else{const mesh=new THREE.SkinnedMesh(HUMAN.geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
+    mesh.bind(new THREE.Skeleton([root,head,armL,armLi,armR,armRi,legL,legR]));}
+  // the model is in a T-pose (A-pose for full models): rotate the inner arm bones down so the pivots animate hanging arms
+  const ar=mdl?mdl.armRot:1.47;armLi.rotation.z=ar;armRi.rotation.z=-ar;
+  // eyes (ride on the head bone so they follow head movement); full models have their own face
   const eyeM=M('#1b1f2a',{flatShading:false,roughness:0.3}),glint=M('#ffffff',{emissive:'#ffffff',flatShading:false});
-  for(const sx of [-0.036,0.036]){const e=new THREE.Mesh(GEO.sphere,eyeM);e.scale.set(0.016,0.021,0.01);e.position.set(sx,0.135,-0.104);head.add(e);
+  if(!mdl)for(const sx of [-0.036,0.036]){const e=new THREE.Mesh(GEO.sphere,eyeM);e.scale.set(0.016,0.021,0.01);e.position.set(sx,0.135,-0.104);head.add(e);
     const gl=new THREE.Mesh(GEO.sphere,glint);gl.scale.set(0.005,0.005,0.004);gl.position.set(sx+0.005,0.141,-0.112);head.add(gl);}
-  const hold=new THREE.Group();hold.position.set(0.05,-0.57,0);armR.add(hold);
+  const hold=new THREE.Group();hold.position.set(0.05,mdl?-mdl.armLen:-0.57,0);armR.add(hold);
   const glider=buildGlider(findGlider(c.gliderType),c.glider,c.accent);glider.position.y=2.6;glider.visible=false;g.add(glider);
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol);
+  if(o&&o.back==='guitar'){const gt=guitarModel();gt.position.set(0,0.12,0.17);gt.rotation.z=0.55;root.add(gt);}
   return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,outfit:o?o.id:'default'};
 }
 /* original celebration dance (V key, and bots after an elimination) */
@@ -1409,6 +1497,8 @@ function busModel(){
 
 /* ================= FIGHTERS ================= */
 function makeFighter(name,isPlayer,colors){
+  const ex=OUTFITS.find(o=>o.id===(colors&&colors.outfit));
+  if(ex&&!canWear(ex,name))colors=Object.assign({},colors,{outfit:'default'}); // someone else's exclusive: show the basic outfit
   const model=makeCharacter(colors);
   const f={isFighter:true,name,isPlayer,model,pos:new V3(),vel:new V3(),yaw:0,pitch:0,hp:100,shield:0,alive:true,state:'bus',onGround:false,groundSolid:null,inWater:false,
     slots:[{kind:'pickaxe'},null,null,null,null,null],sel:0,ammo:{light:0,medium:0,shells:0,heavy:0},mats:{wood:0,stone:0,metal:0},matSel:'wood',
@@ -1890,7 +1980,7 @@ function startMatch(opts={}){
       let n;do{n=pick(NA)+pick(NB)+(Math.random()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=Math.random();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.slice(1)).id:'default',gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'}});}
+      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'}});}
       return L;});
     looks.forEach((l,i)=>{
       const b=makeFighter(l.n,false,l.c);b.isBot=true;b.netId='b'+(i+1);G.botsById.set(b.netId,b);G.fighters.push(b);
@@ -2509,6 +2599,7 @@ function prog(){
   if(!p||typeof p!=='object'){p={};if(NET.user)NET.user.progress=p;else S.progress=p;}
   if(typeof p.coins!=='number'||!(p.coins>=0))p.coins=0;
   if(!p.owned||typeof p.owned!=='object')p.owned={};p.owned.default=true;
+  for(const o of OUTFITS)if(o.only){if(NET.user&&canWear(o,NET.user.name))p.owned[o.id]=true;else delete p.owned[o.id];} // exclusives follow the signed-in name
   if(!OUTFITS.some(o=>o.id===p.outfit)||!p.owned[p.outfit])p.outfit='default';
   if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};p.gOwned.default=true;   // gliders you own
   if(!GLIDERS.some(g=>g.id===p.gEquip)||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
@@ -2596,8 +2687,9 @@ function renderShop(){
   const p=prog(),k=shopKind(),own=ownedOf(p,k),eq=equippedOf(p,k),sel=shopSelected();
   $('coinN').textContent=p.coins;
   document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===shopView));
-  $('shopGrid').innerHTML=DEFS(k).map(o=>itemCard(k,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.id===o.id,own[o.id])).join('');
-  const o=DEFS(k).find(x=>x.id===sel.id)||DEFS(k)[0],isOwn=own[o.id],isEq=eq===o.id;
+  const forSale=DEFS(k).filter(o=>!o.only);
+  $('shopGrid').innerHTML=forSale.map(o=>itemCard(k,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.id===o.id,own[o.id])).join('');
+  const o=forSale.find(x=>x.id===sel.id)||forSale[0],isOwn=own[o.id],isEq=eq===o.id;
   $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+(k==='glider'?' glider':' outfit');$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
   const b=$('siBtn');b.disabled=isEq;b.innerHTML=isEq?'Equipped':isOwn?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
   b.classList.toggle('y',!isEq&&(isOwn||p.coins>=o.price));
