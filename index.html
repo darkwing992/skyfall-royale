@@ -61,7 +61,7 @@ nav button:hover{color:#fff}
 #nameTag div{font-size:12px;color:#d4dbff;margin-top:6px;letter-spacing:2px}
 #lockerCard,#editCard,#editGliderCard{position:absolute;left:24px;top:24px;width:440px;max-height:calc(100% - 48px);overflow:auto}
 #lockerCard h4,#editCard h4,#editGliderCard h4{font-size:13px;letter-spacing:2px;color:#c8d0f5;margin:14px 0 8px;text-transform:uppercase}
-#lockerGrid,#gliderGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#lockerGrid,#gliderGrid,#pickaxeGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 #lockerGrid .oc,#gliderGrid .oc{position:relative}
 .lhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .ltabs{display:flex;gap:6px;margin-left:auto;background:#00000033;padding:4px;border-radius:12px}
@@ -303,7 +303,7 @@ nav button:hover{color:#fff}
     <div id="lockerCard" class="card">
       <div class="lhead">
         <h3 class="title">Locker</h3>
-        <div class="ltabs"><button data-lt="outfits" class="on">Outfits</button><button data-lt="glider">Glider</button><button data-lt="skin">Skin</button></div>
+        <div class="ltabs"><button data-lt="outfits" class="on">Outfits</button><button data-lt="glider">Glider</button><button data-lt="pickaxe">Pickaxe</button><button data-lt="skin">Skin</button></div>
       </div>
       <div id="lt-outfits">
         <p class="sub">Your outfits. Click one to wear it.</p>
@@ -312,6 +312,10 @@ nav button:hover{color:#fff}
       <div id="lt-glider" class="hidden">
         <p class="sub">Your gliders. Click one to use it.</p>
         <div id="gliderGrid" class="lgrid"></div>
+      </div>
+      <div id="lt-pickaxe" class="hidden">
+        <p class="sub">Your pickaxes. Click one to use it.</p>
+        <div id="pickaxeGrid" class="lgrid"></div>
       </div>
       <div id="lt-skin" class="hidden">
         <p class="sub">Pick your skin tone. It goes with every outfit.</p>
@@ -337,7 +341,7 @@ nav button:hover{color:#fff}
     <div id="shopCard" class="card">
       <div class="lhead">
         <h3 class="title">Item Shop</h3>
-        <div class="ltabs" id="shopTabs"><button data-st="outfits" class="on">Outfits</button><button data-st="gliders">Gliders</button></div>
+        <div class="ltabs" id="shopTabs"><button data-st="outfits" class="on">Outfits</button><button data-st="gliders">Gliders</button><button data-st="pickaxes">Pickaxes</button></div>
       </div>
       <p class="sub">Click something to try it on. Earn coins from quests and matches.</p>
       <div id="shopGrid"></div>
@@ -518,7 +522,7 @@ let saveLoaded=false,saveExisted=false,movedSave=null;
 })();
 // how much a progress record is worth: coins + every owned item. Buying only ever raises this (an item is worth
 // more than its price), so when two copies disagree, the one worth more is the one that didn't lose anything.
-function progressWorth(p){if(!p||typeof p!=='object')return 0;return (Number(p.coins)||0)+1000*(Object.keys(p.owned||{}).length+Object.keys(p.gOwned||{}).length);}
+function progressWorth(p){if(!p||typeof p!=='object')return 0;return (Number(p.coins)||0)+1000*(Object.keys(p.owned||{}).length+Object.keys(p.gOwned||{}).length+Object.keys(p.pOwned||{}).length);}
 function migrateSave(d){ // older saves: keep everything, just tidy the numbers (coins/items are never dropped)
   if(d.progress&&typeof d.progress==='object')d.progress.coins=Math.max(0,Math.floor(Number(d.progress.coins)||0));
   d.saveVersion=SAVE_VERSION;return d;
@@ -623,7 +627,7 @@ const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
 // rebindable keys: [action, label, default]. Saved as S.keys = {action: KeyboardEvent.code}
 const KEY_ACTIONS=[['forward','Move forward','KeyW'],['back','Move back','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['jump','Jump / glider','Space'],
   ['interact','Open / pick up / revive','KeyE'],['reload','Reload','KeyR'],['wall','Build wall','KeyQ'],['floor','Build floor','KeyF'],['ramp','Build ramp','KeyC'],['build','Build mode on/off','KeyB'],
-  ['material','Swap material','KeyG'],['map','Map','KeyM'],['emote','Dance emote','KeyV'],
+  ['material','Swap material','KeyG'],['map','Map','KeyM'],['emote','Dance emote','KeyV'],['crouch','Crouch (hold)','ShiftLeft'],
   ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6']];
 const KEY_DEF=Object.fromEntries(KEY_ACTIONS.map(a=>[a[0],a[2]]));
 const KB=a=>(S.keys&&typeof S.keys[a]==='string'&&S.keys[a])||KEY_DEF[a];
@@ -1263,13 +1267,59 @@ function healMesh(id){
   else{const m=new THREE.Mesh(GEO.sphere,M('#2f7dff',{emissive:'#0d3a8a'}));m.scale.set(0.15,0.17,0.15);g.add(m);const n=new THREE.Mesh(GEO.cyl,M('#ddd'));n.scale.set(0.05,0.08,0.05);n.position.y=0.18;g.add(n);}
   return g;
 }
-function pickaxeMesh(accent){
-  const g=new THREE.Group();
-  const h=new THREE.Mesh(GEO.box,M('#5b3b22'));h.scale.set(0.06,0.9,0.06);h.position.y=0.3;g.add(h);
-  const hd=new THREE.Mesh(GEO.box,M('#7ff0e0',{emissive:'#1d8c80',metalness:0.3,roughness:0.3}));hd.scale.set(0.12,0.14,0.75);hd.position.set(0,0.75,-0.05);g.add(hd);
-  const tip=new THREE.Mesh(GEO.cone,M('#7ff0e0',{emissive:'#1d8c80'}));tip.scale.set(0.08,0.25,0.08);tip.rotation.x=-Math.PI/2;tip.position.set(0,0.75,-0.42);g.add(tip);
-  const band=new THREE.Mesh(GEO.box,M(accent));band.scale.set(0.09,0.12,0.09);band.position.y=0.62;g.add(band);
+// pickaxe skins: shape picks the model; col = head, hc = handle, glow = emissive
+const PICKAXES=[
+  {id:'default',name:'Crystal Pick',price:0,rar:0,shape:'pick',col:'#7ff0e0',hc:'#5b3b22',glow:'#1d8c80',desc:'Your trusty pick. The band matches your suit accent'},
+  {id:'lumber',name:'Lumberjack',price:150,rar:1,shape:'axe',col:'#c9ced6',hc:'#8a5a32',desc:'A heavy wood-splitting axe'},
+  {id:'candy',name:'Candy Swirl',price:180,rar:1,shape:'cane',col:'#ffffff',hc:'#e8333a',desc:'A giant striped candy cane'},
+  {id:'plunger',name:'Plunger',price:200,rar:2,shape:'cup',col:'#d8292f',hc:'#a86a3c',desc:'It gets the job done'},
+  {id:'frost',name:'Frostbite',price:260,rar:2,shape:'pick',col:'#bfe9ff',hc:'#3a5f8a',glow:'#4aa8ff',shards:true,desc:'Frozen solid, with ice crystals on the head'},
+  {id:'gold',name:'Golden Pick',price:350,rar:3,shape:'pick',col:'#ffcc33',hc:'#2b1d12',glow:'#a86f00',desc:'Solid gold. Fancy'},
+  {id:'thunder',name:'Thunder Hammer',price:420,rar:3,shape:'hammer',col:'#3b4256',hc:'#1c2233',glow:'#ffe14d',desc:'A stone-cracking hammer crackling with lightning'},
+  {id:'ember',name:'Ember Scythe',price:550,rar:4,shape:'scythe',col:'#ff6a2a',hc:'#241510',glow:'#ff3d00',desc:'A curved blade of living flame'},
+  {id:'galaxy',name:'Galaxy Pick',price:600,rar:4,shape:'pick',col:'#6b3dff',hc:'#120c24',glow:'#ff5ad8',shards:true,desc:'Made from a slice of the night sky'},
+];
+const findPickaxe=id=>PICKAXES.find(x=>x.id===id)||PICKAXES[0];
+function pickaxeMesh(accent,id){
+  const d=findPickaxe(id),g=new THREE.Group(),glow=d.glow?{emissive:d.glow,emissiveIntensity:0.7,metalness:0.3,roughness:0.35}:{metalness:0.4,roughness:0.45};
+  const part=(geo,col,ex,sx,sy,sz,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geo,M(col,ex));m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.rotation.set(rx,0,rz);g.add(m);return m;};
+  if(d.shape==='cane'){   // striped handle with a hook on top
+    for(let i=0;i<8;i++)part(GEO.box,i%2?d.col:d.hc,null,0.075,0.12,0.075,0,-0.1+i*0.12,0);
+    for(let i=0;i<9;i++){const a=i/8*Math.PI;part(GEO.box,(i>>1)%2?d.hc:d.col,null,0.075,0.1,0.075,0,0.78+Math.sin(a)*0.16,-0.16+Math.cos(a)*0.16,a);}
+    return g;
+  }
+  part(GEO.box,d.hc,null,0.06,0.9,0.06,0,0.3,0);
+  if(d.id==='default')part(GEO.box,accent,null,0.09,0.12,0.09,0,0.62,0);else part(GEO.box,d.glow||d.col,d.glow?glow:null,0.085,0.08,0.085,0,0.64,0);
+  if(d.shape==='pick'){
+    part(GEO.box,d.col,glow,0.12,0.14,0.75,0,0.75,-0.05);
+    part(GEO.cone,d.col,glow,0.08,0.25,0.08,0,0.75,-0.42,-Math.PI/2);
+    if(d.id!=='default')part(GEO.cone,d.col,glow,0.07,0.18,0.07,0,0.75,0.33,Math.PI/2);
+    if(d.shards)for(const [z,s] of [[-0.15,0.09],[0.1,0.07],[-0.3,0.06]])part(GEO.ico,d.glow,glow,s,s*1.6,s,0,0.86,z);
+  }else if(d.shape==='axe'){
+    part(GEO.box,'#5c6270',null,0.1,0.14,0.22,0,0.75,0);
+    part(GEO.box,d.col,glow,0.04,0.34,0.3,0,0.72,-0.24);
+  }else if(d.shape==='hammer'){
+    part(GEO.box,d.col,null,0.26,0.26,0.5,0,0.8,0);
+    for(const z of [-0.12,0.12])part(GEO.box,d.glow,glow,0.27,0.05,0.05,0,0.8,z);
+  }else if(d.shape==='cup'){
+    const c=part(GEO.sphere,d.col,{roughness:0.6},0.2,0.13,0.2,0,0.83,0);c.rotation.x=Math.PI;
+  }else if(d.shape==='scythe'){
+    for(let i=0;i<6;i++){const a=i/5;part(GEO.box,d.col,glow,0.04,0.09-a*0.04,0.16,0,0.78-a*a*0.3,-0.06-a*0.5,-a*0.9);}
+  }
   return g;
+}
+// small picture for the shop and locker cards
+function pickaxeIcon(d){
+  const h=d.hc,c=d.id==='default'?'#7ff0e0':d.col,k='stroke="#1c2233" stroke-width="1.5"';
+  let head;
+  if(d.shape==='axe')head=`<path d="M50 8 L74 4 Q80 18 70 30 L50 20 Z" fill="${c}" ${k}/>`;
+  else if(d.shape==='hammer')head=`<rect x="34" y="4" width="32" height="18" rx="3" fill="${c}" ${k}/><rect x="34" y="11" width="32" height="4" fill="${d.glow}"/>`;
+  else if(d.shape==='cup')head=`<path d="M36 18 Q50 -4 64 18 Z" fill="${c}" ${k}/>`;
+  else if(d.shape==='scythe')head=`<path d="M50 10 Q70 2 90 22 Q70 12 52 18 Z" fill="${c}" ${k}/>`;
+  else if(d.shape==='cane')head=`<path d="M50 46 L50 16 Q50 4 62 4 Q74 4 74 16" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M50 46 L50 16 Q50 4 62 4 Q74 4 74 16" fill="none" stroke="${h}" stroke-width="7" stroke-dasharray="5 6"/>`;
+  else head=`<path d="M18 22 Q50 2 82 22 Q50 12 18 22 Z" fill="${c}" ${k}/>`;
+  const handle=d.shape==='cane'?'':`<line x1="50" y1="12" x2="50" y2="48" stroke="${h}" stroke-width="6" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 100 50" style="${d.glow&&d.id!=='default'?`filter:drop-shadow(0 0 4px ${d.glow})`:''}">${handle}${head}</svg>`;
 }
 /* ---- character model: models/human.js, skinned to a small skeleton so joints bend smoothly ---- */
 const HUMAN=(()=>{
@@ -1529,7 +1579,7 @@ function makeCharacter(c){
   const glider=buildGlider(findGlider(c.gliderType),c.glider,c.accent);glider.position.y=2.6;glider.visible=false;g.add(glider);
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol);
   if(o&&o.back==='guitar'){const gt=guitarModel();gt.position.set(0,0.12,0.17);gt.rotation.z=0.55;root.add(gt);}
-  return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,outfit:o?o.id:'default'};
+  return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default'};
 }
 /* original celebration dance (V key, and bots after an elimination) */
 function danceFrame(m,t){
@@ -1571,7 +1621,7 @@ function updateHeld(f){
   const k=heldKey(f);const m=f.model;if(m.heldKey===k)return;m.heldKey=k;
   while(m.hold.children.length)m.hold.remove(m.hold.children[0]);
   const it=f.slots[f.sel];if(k==='none')return;
-  if(it.kind==='pickaxe'){const pk=pickaxeMesh(m.accent);pk.position.y=-0.08;m.hold.add(pk);}
+  if(it.kind==='pickaxe'){const pk=pickaxeMesh(m.accent,m.pickaxe);pk.position.y=-0.08;m.hold.add(pk);}
   else if(it.kind==='weapon'){
     // put the weapon's pistol grip in the palm: grip sits ~0.1 below the barrel line at GRIP_Z
     const GRIP_Z={pistol:0.02,smg:0.08,ar:0.05,shotgun:0.02,sniper:0.08};
@@ -2104,7 +2154,7 @@ function startMatch(opts={}){
       let n;do{n=pick(NA)+pick(NB)+(Math.random()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=Math.random();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'}});}
+      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default',pickaxe:Math.random()<0.3?pick(PICKAXES.slice(1)).id:'default'}});}
       return L;});
     const botTeams=teamPlan(online?opts.players.map(p=>p.team):[0],G.teamSize,botCount);
     looks.forEach((l,i)=>{
@@ -2204,7 +2254,8 @@ function updatePlayer(dt){
   const mx=(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),mz=(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0);
   let wx=fwd.x*mz+right.x*mx,wz=fwd.z*mz+right.z*mx;const wl=Math.hypot(wx,wz);if(wl>0){wx/=wl;wz/=wl;}
   if(p.state==='fall'||p.state==='glide'){skydive(p,dt,{x:wx,z:wz},pressed[KB('jump')]);return;}
-  if(p.down){if(p.onGround){p.vel.x=wx*1.6;p.vel.z=wz*1.6;}p.vel.y-=22*dt;physics(p,dt);return;}   // knocked: crawl only
+  if(p.down){p.crouch=false;if(p.onGround){p.vel.x=wx*1.6;p.vel.z=wz*1.6;}p.vel.y-=22*dt;physics(p,dt);return;}   // knocked: crawl only
+  p.crouch=!!keys[KB('crouch')]&&p.onGround;   // slower, steadier aim and a smaller target
   const rv=p.onGround?reviveTarget(p):null;
   if(rv&&keys[KB('interact')]){if(!p.reviving||p.reviving.f!==rv)p.reviving={f:rv,t:0,total:REVIVE_T};p.reviving.t+=dt;wx=wz=0;
     if(p.reviving.t>=REVIVE_T){reviveFighter(rv,p);p.reviving=null;}}
@@ -2219,7 +2270,7 @@ function updatePlayer(dt){
   if(pressed[KB('interact')]&&!rv){const t=findInteract(p);if(t){if(t.type==='chest')openChest(t.c,p);else pickupItem(p,t.it);}}
   tickReloadUse(p,dt);
   const ads=isADS();
-  const speed=7*(p.using?0.45:1)*(ads?0.65:1)*(p.inWater?0.6:1);
+  const speed=7*(p.using?0.45:1)*(ads?0.65:1)*(p.inWater?0.6:1)*(p.crouch?0.5:1);
   if(p.onGround){p.vel.x=wx*speed;p.vel.z=wz*speed;if(pressed[KB('jump')]){p.vel.y=8.4;sfx('jump',0.25);}}
   else{const k=Math.min(1,dt*4);p.vel.x=lerp(p.vel.x,wx*speed,k);p.vel.z=lerp(p.vel.z,wz*speed,k);}
   p.vel.y-=22*dt;const vy=p.vel.y;physics(p,dt);landDamage(p,vy);
@@ -2248,7 +2299,7 @@ function updatePlayer(dt){
       if(want&&!p.reload&&!p.using&&p.fireCd<=0){
         if(it.ammoIn>0){
           const moving=Math.hypot(p.vel.x,p.vel.z)>1;
-          let sp=(ads?W.ads:W.spread)*(1+p.bloom*0.55)*(moving?1.35:1)*(p.onGround?1:1.8);
+          let sp=(ads?W.ads:W.spread)*(1+p.bloom*0.55)*(moving?1.35:1)*(p.onGround?1:1.8)*(p.crouch?0.7:1);
           if(W.id==='sniper'&&!ads)sp=0.12;
           fireWeapon(p,camera.position.clone(),camForward(),sp);
         }else startReload(p);
@@ -2277,7 +2328,7 @@ function updateCamera(dt){
     const dist=ads?1.9:(tg.state==='glide'||tg.state==='fall')?6.5:(!p.alive?6:3.6),sh=ads?0.72:0.85;
     const yaw=p.yaw,pitch=p.pitch;
     const f3=new V3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)),rt=new V3(Math.cos(yaw),0,-Math.sin(yaw));
-    const head=new V3(tg.pos.x,tg.pos.y+1.55,tg.pos.z);const piv=head.clone().addScaledVector(rt,sh);
+    const head=new V3(tg.pos.x,tg.pos.y+1.55-0.45*(tg.crK||0),tg.pos.z);const piv=head.clone().addScaledVector(rt,sh);
     const back=f3.clone().negate();
     const hit=castRay(piv,back,dist,tg,0.15,true);let d=dist;if(hit)d=Math.max(0.35,hit.dist-0.25);
     const cp=piv.clone().addScaledVector(back,d);cp.y=Math.max(cp.y,getH(cp.x,cp.z)+0.35);
@@ -2337,6 +2388,8 @@ function animateFighter(f,dt){
   const m=f.model,g=m.group,B=m.body;
   if(f.state==='bus'){g.visible=false;return;}
   f.animT=(f.animT||0)+dt;const t=f.animT;
+  const crk=f.crK=lerp(f.crK||0,f.crouch&&f.alive&&!f.down&&f.state==='ground'?1:0,Math.min(1,dt*12));   // 0 standing .. 1 crouched
+  f.hitbox.scale.y=1.85-0.6*crk;f.hitbox.position.y=f.hitbox.scale.y/2;
   if(f.down&&f.alive&&f!==G.player&&f.team===G.player.team){
     if(!f.ring){f.ring=new THREE.Mesh(RING_GEO,new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,side:THREE.DoubleSide,depthWrite:false}));f.ring.rotation.x=-Math.PI/2;f.ring.position.y=0.25;g.add(f.ring);disposables.push(f.ring.material);}
     const helped=(G.player.reviving&&G.player.reviving.f===f)||G.fighters.some(b=>b.ai&&b.ai.revive===f&&b.ai.revT>0);
@@ -2376,11 +2429,11 @@ function animateFighter(f,dt){
   // body: breathing when idle, bob + forward lean when running, lean into strafes, squash on landing, flinch when hit
   const rx=Math.cos(f.yaw),rz=-Math.sin(f.yaw),lateral=hs>0.5?(f.vel.x*rx+f.vel.z*rz)/hs:0;
   const land=f.landT>0?f.landT/0.22:0,flinch=f.flinchT>0?f.flinchT/0.2:0;
-  B.position.y=1+(f.onGround?(run>0.05?sw2*0.06*run-0.02*run:Math.sin(t*2)*0.012):0)-land*0.16;
+  B.position.y=1+(f.onGround?(run>0.05?sw2*0.06*run-0.02*run:Math.sin(t*2)*0.012):0)-land*0.16-crk*0.36;
   sk(B,-0.14*run+flinch*0.22+land*0.25+(f.recoilT>0?f.recoilT*0.6:0),0,-lateral*0.12*run);
   sk(m.head,clamp(f.pitch*0.55,-0.5,0.6)-flinch*0.3,0,0);
   // legs: stride while running, tuck while airborne, bend on landing
-  if(f.onGround){const a=0.85*run;sk(m.legL,sw*a+land*0.5,0,-0.04);sk(m.legR,-sw*a+land*0.5,0,0.04);}
+  if(f.onGround){const a=0.85*run*(1-crk*0.5);sk(m.legL,sw*a+land*0.5-crk*0.9,0,-0.04);sk(m.legR,-sw*a+land*0.5+crk*0.75,0,0.04);}   // crouched: a low lunge
   else{sk(m.legL,-0.7,0,-0.08);sk(m.legR,0.35,0,0.08);}
   // arms depend on what is in hand
   const it=curItem(f);updateHeld(f);
@@ -2483,7 +2536,7 @@ function updateHUD(dt){
   const ads=isADS();const sniperScope=ads&&it.id==='sniper';hud.scope.style.opacity=sniperScope?1:0;
   // crosshair
   const showCH=p.alive&&p.state==='ground';hud.crosshair.style.display=showCH?'block':'none';
-  if(showCH){let gap=6;if(it&&it.kind==='weapon'&&!p.buildMode){const W=WEAPONS[it.id];const moving=Math.hypot(p.vel.x,p.vel.z)>1;let sp=(ads?W.ads:W.spread)*(1+p.bloom*0.55)*(moving?1.35:1)*(p.onGround?1:1.8);if(W.id==='sniper'&&!ads)sp=0.12;gap=4+sp*innerHeight/(2*Math.tan(camera.fov*Math.PI/360));gap=Math.min(gap,120);}
+  if(showCH){let gap=6;if(it&&it.kind==='weapon'&&!p.buildMode){const W=WEAPONS[it.id];const moving=Math.hypot(p.vel.x,p.vel.z)>1;let sp=(ads?W.ads:W.spread)*(1+p.bloom*0.55)*(moving?1.35:1)*(p.onGround?1:1.8)*(p.crouch?0.7:1);if(W.id==='sniper'&&!ads)sp=0.12;gap=4+sp*innerHeight/(2*Math.tan(camera.fov*Math.PI/360));gap=Math.min(gap,120);}
     const c=hud.crosshair.children;c[0].style.top=(-gap-9)+'px';c[1].style.top=gap+'px';c[2].style.left=(-gap-9)+'px';c[3].style.left=gap+'px';for(let i=0;i<4;i++)c[i].style.display=sniperScope?'none':'block';}
   hitT-=dt;hud.hitmark.style.opacity=hitT>0?1:0;
   // damage numbers
@@ -2615,7 +2668,7 @@ function onNet(m){
 function heldDesc(p){const it=curItem(p);if(p.buildMode||!it)return 'none';if(it.kind==='pickaxe')return 'pick';if(it.kind==='weapon')return 'w:'+it.id+':'+it.rarity;return 'h:'+it.id+':0';}
 function sendState(){
   const p=G.player;if(!p.alive)return;const r=v=>Math.round(v*100)/100;
-  netSend({t:'st',p:[r(p.pos.x),r(p.pos.y),r(p.pos.z)],v:[r(p.vel.x),r(p.vel.y),r(p.vel.z)],yw:r(p.yaw),pt:r(p.pitch),s:p.state,og:p.onGround?1:0,hp:Math.ceil(p.down?p.downHp:p.hp),sh:Math.ceil(p.shield),dn:p.down?1:0,
+  netSend({t:'st',p:[r(p.pos.x),r(p.pos.y),r(p.pos.z)],v:[r(p.vel.x),r(p.vel.y),r(p.vel.z)],yw:r(p.yaw),pt:r(p.pitch),s:p.state,og:p.onGround?1:0,hp:Math.ceil(p.down?p.downHp:p.hp),sh:Math.ceil(p.shield),dn:p.down?1:0,cr:p.crouch?1:0,
     it:heldDesc(p),bm:p.buildMode?1:0,rl:p.reload?r(p.reload.t/p.reload.total):-1,us:p.using?1:0,em:p.emoteT>0?1:0,sw:p.swingT>0?1:0});
 }
 /* ---- bots in online matches ----
@@ -2661,7 +2714,7 @@ function applyNetState(f,m){
   f.yaw=+m.yw||0;f.pitch=+m.pt||0;f.state=['bus','fall','glide','ground'].includes(m.s)?m.s:'ground';f.onGround=!!m.og;
   f.hp=+m.hp||0;f.shield=+m.sh||0;f.buildMode=!!m.bm;f.reload=m.rl>=0?{t:+m.rl,total:1}:null;f.using=m.us?{t:0,total:1,slot:1}:null;
   f.emoteT=m.em?0.3:0;if(m.sw&&!(f.swingT>0))f.swingT=0.3;
-  f.down=!!m.dn;if(f.down){f.downHp=f.hp;f.hp=1;}   // while down, the health number is the bleed-out meter
+  f.down=!!m.dn;f.crouch=!!m.cr;if(f.down){f.downHp=f.hp;f.hp=1;}   // while down, the health number is the bleed-out meter
   if(f.heldDesc!==m.it){f.heldDesc=m.it;const d=String(m.it||'none').split(':');
     if(d[0]==='pick')f.sel=0;
     else if(d[0]==='w'&&WEAPONS[d[1]]){f.slots[1]={kind:'weapon',id:d[1],rarity:clamp(+d[2]|0,0,4),ammoIn:1};f.sel=1;}
@@ -2776,6 +2829,8 @@ function prog(){
   if(!OUTFITS.some(o=>o.id===p.outfit)||!p.owned[p.outfit])p.outfit='default';
   if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};p.gOwned.default=true;   // gliders you own
   if(!GLIDERS.some(g=>g.id===p.gEquip)||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
+  if(!p.pOwned||typeof p.pOwned!=='object')p.pOwned={};p.pOwned.default=true;   // pickaxes you own
+  if(!PICKAXES.some(x=>x.id===p.pEquip)||!p.pOwned[p.pEquip])p.pEquip='default';
   if(!p.miles||typeof p.miles!=='object')p.miles={};
   const day=todayKey();if(!p.daily||p.daily.day!==day||!Array.isArray(p.daily.list))p.daily=newDaily(day);
   return p;
@@ -2787,11 +2842,13 @@ function saveProg(){
   if(NET.user)netSend({t:'progress',data:prog()});
 }
 const extraItems=o=>Object.keys(o||{}).filter(k=>k!=='default').length;
-const isEmptyProgress=p=>!p||((Number(p.coins)||0)<=0&&!extraItems(p.owned)&&!extraItems(p.gOwned));
+const isEmptyProgress=p=>!p||((Number(p.coins)||0)<=0&&!extraItems(p.owned)&&!extraItems(p.gOwned)&&!extraItems(p.pOwned));
 function mergeProgress(into,from){ // add another wallet's coins and items into this one
   into.coins=(Number(into.coins)||0)+(Number(from.coins)||0);
   into.owned=Object.assign({},into.owned||{},from.owned||{});
   into.gOwned=Object.assign({},into.gOwned||{},from.gOwned||{});
+  into.pOwned=Object.assign({},into.pOwned||{},from.pOwned||{});
+  if((!into.pEquip||into.pEquip==='default')&&from.pEquip)into.pEquip=from.pEquip;
   if((!into.outfit||into.outfit==='default')&&from.outfit)into.outfit=from.outfit;
   if((!into.gEquip||into.gEquip==='default')&&from.gEquip)into.gEquip=from.gEquip;
   into.miles=Object.assign({},from.miles||{},into.miles||{});
@@ -2808,7 +2865,7 @@ function onLoggedIn(){
   u.progress=p||{};
   // 2) coins and items earned as a guest move into the account, once (the guest wallet is emptied)
   let moved=0,movedItems=0;
-  if(!isEmptyProgress(S.progress)){moved=Number(S.progress.coins)||0;movedItems=extraItems(S.progress.owned)+extraItems(S.progress.gOwned);mergeProgress(u.progress,S.progress);S.progress={};}
+  if(!isEmptyProgress(S.progress)){moved=Number(S.progress.coins)||0;movedItems=extraItems(S.progress.owned)+extraItems(S.progress.gOwned)+extraItems(S.progress.pOwned);mergeProgress(u.progress,S.progress);S.progress={};}
   saveProg();
   if(moved||movedItems)lobbyToast(`Your guest progress was added to your account: +${moved} coins${movedItems?` and ${movedItems} item${movedItems>1?'s':''}`:''}`);
   else if(restored)lobbyToast('Restored your coins and items from this computer’s backup');
@@ -2831,10 +2888,10 @@ function questEvent(type,amt=1){
   }else persist();
 }
 // shop + locker helpers work for both kinds of item: 'outfit' and 'glider'
-const DEFS=kind=>kind==='glider'?GLIDERS:OUTFITS;
-const ownedOf=(p,kind)=>kind==='glider'?p.gOwned:p.owned;
-const equippedOf=(p,kind)=>kind==='glider'?p.gEquip:p.outfit;
-function equipItem(p,kind,id){if(kind==='glider')p.gEquip=id;else p.outfit=id;}
+const DEFS=kind=>kind==='glider'?GLIDERS:kind==='pickaxe'?PICKAXES:OUTFITS;
+const ownedOf=(p,kind)=>kind==='glider'?p.gOwned:kind==='pickaxe'?p.pOwned:p.owned;
+const equippedOf=(p,kind)=>kind==='glider'?p.gEquip:kind==='pickaxe'?p.pEquip:p.outfit;
+function equipItem(p,kind,id){if(kind==='glider')p.gEquip=id;else if(kind==='pickaxe')p.pEquip=id;else p.outfit=id;}
 function shopAction(kind,id){
   initAudio();const p=prog(),o=DEFS(kind).find(x=>x.id===id);if(!o)return;const own=ownedOf(p,kind);
   if(own[id]){equipItem(p,kind,id);sfx('pickup',0.6);}
@@ -2843,7 +2900,7 @@ function shopAction(kind,id){
   saveProg();shopPreview=null;refreshLobby();
 }
 let shopPreview=null,shopView='outfits'; // shopPreview = {kind,id} being tried on; shopView = which Shop button is selected
-const shopKind=()=>shopView==='gliders'?'glider':'outfit';
+const shopKind=()=>shopView==='gliders'?'glider':shopView==='pickaxes'?'pickaxe':'outfit';
 function shopSelected(){const k=shopKind();return shopPreview&&shopPreview.kind===k?shopPreview:{kind:k,id:equippedOf(prog(),k)};}
 function outfitSwatch(o){
   const suit=o.id==='default'?S.suit:o.suit,acc=o.id==='default'?S.accent:o.accent;
@@ -2853,7 +2910,7 @@ function outfitSwatch(o){
 }
 // one card in a shop or locker grid
 function itemCard(kind,o,state,sel,own,extra=''){
-  const pv=kind==='glider'?`<div class="pv gpv">${gliderIcon(o)}</div>`:`<div class="pv" style="${outfitSwatch(o)}"></div>`;
+  const pv=kind==='glider'?`<div class="pv gpv">${gliderIcon(o)}</div>`:kind==='pickaxe'?`<div class="pv gpv">${pickaxeIcon(o)}</div>`:`<div class="pv" style="${outfitSwatch(o)}"></div>`;
   return `<div class="oc r${o.rar}${sel?' sel':''}${own?' own':''}" data-id="${o.id}">${pv}<b>${esc(o.name)}</b><span>${state}</span>${extra}</div>`;
 }
 function renderShop(){
@@ -2863,7 +2920,7 @@ function renderShop(){
   const forSale=DEFS(k).filter(o=>!o.only);
   $('shopGrid').innerHTML=forSale.map(o=>itemCard(k,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.id===o.id,own[o.id])).join('');
   const o=forSale.find(x=>x.id===sel.id)||forSale[0],isOwn=own[o.id],isEq=eq===o.id;
-  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+(k==='glider'?' glider':' outfit');$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
+  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+' '+k;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
   const b=$('siBtn');b.disabled=isEq;b.innerHTML=isEq?'Equipped':isOwn?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
   b.classList.toggle('y',!isEq&&(isOwn||p.coins>=o.price));
 }
@@ -2881,15 +2938,15 @@ let lobbyLookY=1.0;
 let lockerEditing=false,lockerView='outfits'; // lockerEditing: false | 'outfit' | 'glider'; lockerView: outfits / glider / skin
 const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&shopView==='gliders');
 function lockerGridHTML(kind){
-  const p=prog(),list=DEFS(kind).filter(o=>ownedOf(p,kind)[o.id]),eq=equippedOf(p,kind),word=kind==='glider'?['USING','Use']:['WEARING','Wear'];
-  return list.map(o=>itemCard(kind,o,eq===o.id?word[0]:word[1],eq===o.id,false,o.id==='default'?`<button class="editBtn" data-edit="1" title="Change its colours">Edit</button>`:'')).join('')
+  const p=prog(),list=DEFS(kind).filter(o=>ownedOf(p,kind)[o.id]),eq=equippedOf(p,kind),word=kind==='outfit'?['WEARING','Wear']:['USING','Use'];
+  return list.map(o=>itemCard(kind,o,eq===o.id?word[0]:word[1],eq===o.id,false,o.id==='default'&&kind!=='pickaxe'?`<button class="editBtn" data-edit="1" title="Change its colours">Edit</button>`:'')).join('')
     +(list.length<DEFS(kind).length?'<div class="oc more" data-shop="1"><div class="pv plus">+</div><b>Get more</b><span>Shop</span></div>':'');
 }
 function renderLocker(){
-  $('lockerGrid').innerHTML=lockerGridHTML('outfit');$('gliderGrid').innerHTML=lockerGridHTML('glider');
+  $('lockerGrid').innerHTML=lockerGridHTML('outfit');$('gliderGrid').innerHTML=lockerGridHTML('glider');$('pickaxeGrid').innerHTML=lockerGridHTML('pickaxe');
   $('lockerCard').classList.toggle('hidden',!!lockerEditing);
   $('editCard').classList.toggle('hidden',lockerEditing!=='outfit');$('editGliderCard').classList.toggle('hidden',lockerEditing!=='glider');
-  for(const v of ['outfits','glider','skin'])$('lt-'+v).classList.toggle('hidden',lockerView!==v);
+  for(const v of ['outfits','glider','pickaxe','skin'])$('lt-'+v).classList.toggle('hidden',lockerView!==v);
   document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.lt===lockerView));
   if(lobbyChar)lobbyChar.glider.visible=gliderShown();
 }
@@ -2897,7 +2954,7 @@ function useItem(kind,id){const p=prog();if(!ownedOf(p,kind)[id]||equippedOf(p,k
 // clicks in either locker grid: Edit opens the colour editor (and equips the basic item), "Get more" jumps to the Shop
 function lockerClick(e,kind){
   if(e.target.closest('[data-edit]')){const p=prog();if(equippedOf(p,kind)!=='default'){equipItem(p,kind,'default');saveProg();}lockerEditing=kind;refreshLobby();return;}
-  if(e.target.closest('[data-shop]')){shopView=kind==='glider'?'gliders':'outfits';shopPreview=null;document.querySelector('nav button[data-tab="shop"]').click();return;}
+  if(e.target.closest('[data-shop]')){shopView=kind==='glider'?'gliders':kind==='pickaxe'?'pickaxes':'outfits';shopPreview=null;document.querySelector('nav button[data-tab="shop"]').click();return;}
   const c=e.target.closest('.oc');if(c)useItem(kind,c.dataset.id);
 }
 
@@ -2927,7 +2984,7 @@ const lobbyFx=[];
 function updateLobbyFx(dt,t){for(const f of lobbyFx){if(f.type==='isle'){f.o.position.y=f.y+Math.sin(t*0.6+f.ph)*0.25;f.o.rotation.y+=dt*0.08;}
   else{f.o.position.y+=f.v*dt;f.o.position.x+=Math.sin(t+f.ph)*dt*0.1;f.o.material.opacity=0.35+Math.sin(t*3+f.ph)*0.3;if(f.o.position.y>5.5)f.o.position.y=-1;}}}
 let lobbyChar=null,lobbySpin=0.4,dragX=null;
-function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
+function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
 let lobbyTab='play';
 canvas.addEventListener('mousedown',e=>{if(mode==='lobby')dragX=e.clientX;});
 addEventListener('mousemove',e=>{if(mode==='lobby'&&dragX!==null){lobbySpin+=(e.clientX-dragX)*0.01;dragX=e.clientX;}});
@@ -2947,7 +3004,7 @@ function updateLobby(dt){if(!lobbyChar)return;
   if(t%10>6){m.hold.visible=false;danceFrame(m,t);}
   else{m.hold.visible=true;m.body.position.y=1+Math.sin(t*2)*0.012;m.body.rotation.set(0,0,0);m.head.rotation.set(Math.sin(t*0.7)*0.08,Math.sin(t*0.5)*0.3,0);
     m.armR.rotation.set(0.35,0,-0.1);m.armL.rotation.set(Math.sin(t*1.6)*0.06,0,0.12);m.legL.rotation.set(0,0,-0.04);m.legR.rotation.set(0,0,0.04);}pring.material.color.setHSL(0.12+Math.sin(t)*0.03,1,0.6);updateLobbyFx(dt,t);}
-const lookColors=()=>({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip});
+const lookColors=()=>({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip});
 /* ---- friends & party (the data lives in net-firebase.js) ---- */
 function onSocial(m){
   const old=NET.social;NET.social=m;
@@ -3050,6 +3107,7 @@ $('shopGrid').addEventListener('click',e=>{const c=e.target.closest('.oc');if(!c
 $('siBtn').onclick=()=>{const s=shopSelected();shopAction(s.kind,s.id);};
 $('lockerGrid').addEventListener('click',e=>lockerClick(e,'outfit'));
 $('gliderGrid').addEventListener('click',e=>lockerClick(e,'glider'));
+$('pickaxeGrid').addEventListener('click',e=>lockerClick(e,'pickaxe'));
 $('editDone').onclick=()=>{lockerEditing=false;renderLocker();};
 $('editGliderDone').onclick=()=>{lockerEditing=false;renderLocker();};
 document.querySelectorAll('.sw').forEach(el=>el.addEventListener('click',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c)return;S[el.dataset.key]=c;persist();refreshLobby();}));
