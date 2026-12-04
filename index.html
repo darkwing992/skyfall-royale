@@ -378,7 +378,7 @@ nav button:hover{color:#fff}
       <div class="set">Mouse sensitivity <span><input type="range" id="sSens" min="0.2" max="3" step="0.05"> <output id="oSens"></output></span></div>
       <div class="set">Field of view <span><input type="range" id="sFov" min="60" max="100" step="1"> <output id="oFov"></output></span></div>
       <div class="set">Volume <span><input type="range" id="sVol" min="0" max="1" step="0.05"> <output id="oVol"></output></span></div>
-      <div class="set">Shadows <select id="sShadow"><option value="1">On</option><option value="0">Off (faster)</option></select></div>
+      <div class="set">Graphics <select id="sGfx"><option value="auto">Auto</option><option value="low">Low (Chromebook)</option><option value="medium">Medium</option><option value="high">High</option></select></div>
       <h3 class="title" style="margin-top:6px">Controls</h3>
       <p class="hint" style="margin:-8px 0 0">Click a key, then press the new key. Esc cancels.</p>
       <div id="keyList"></div>
@@ -506,7 +506,7 @@ const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 
 /* ================= SAVE ================= */
-const DEF={team:1,name:'Player',suit:'#ff7a45',accent:'#283350',visor:'#5ff2ff',skin:'#f1c9a5',glider:'#ffd23f',sens:1,fov:78,shadows:1,vol:0.6,diff:1,wins:0,kills:0,matches:0,top5:0,bestKills:0,xp:0,dmg:0};
+const DEF={gfx:'auto',team:1,name:'Player',suit:'#ff7a45',accent:'#283350',visor:'#5ff2ff',skin:'#f1c9a5',glider:'#ffd23f',sens:1,fov:78,shadows:1,vol:0.6,diff:1,wins:0,kills:0,matches:0,top5:0,bestKills:0,xp:0,dmg:0};
 const S=Object.assign({},DEF);
 /* Saving: your coins and items live in this browser (guest) or in your account (logged in) — never in the game
    files — so publishing a new version of the game can't touch them. To be extra safe the save is written twice
@@ -545,9 +545,13 @@ function persist(){
 
 /* ================= RENDERER ================= */
 const canvas=$('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+// graphics quality. Low: fewer pixels, no shadows or smoothing, shorter view distance, thinner grass (best for Chromebooks)
+const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,aa:false},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,aa:true},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,aa:true}};
+const autoGfx=()=>/CrOS/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high';
+const gfx=()=>GFX[S.gfx in GFX?S.gfx:autoGfx()];
+const renderer=new THREE.WebGLRenderer({canvas,antialias:gfx().aa,alpha:true});   // smoothing can only be chosen here: changing it needs a refresh
 {const draw=renderer.render.bind(renderer);renderer.render=(s,c)=>{syncRigs(s);draw(s,c);};} // rigged outfits copy this frame's poses first
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr));
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const camera=new THREE.PerspectiveCamera(S.fov,innerWidth/innerHeight,0.1,1600);
@@ -976,7 +980,7 @@ function buildGrass(){
     // blades are lighter at the tips
   };
   disposables.push(mat);
-  const N=26000,im=new THREE.InstancedMesh(geo,mat,N);im.frustumCulled=false;im.receiveShadow=true;
+  const N=Math.round(26000*gfx().grass),im=new THREE.InstancedMesh(geo,mat,N);im.frustumCulled=false;im.receiveShadow=true;
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
   const greens=['#6fbf45','#5aa83c','#86cf55','#4f9a36','#9bd65e'];
   let n=0;
@@ -1008,11 +1012,11 @@ function buildSky(){
     vertexShader:'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
     fragmentShader:'uniform vec3 top;uniform vec3 mid;uniform vec3 bot;varying vec3 vp;void main(){float h=vp.y;vec3 c=h>0.0?mix(mid,top,smoothstep(0.0,0.6,h)):mix(mid,bot,smoothstep(0.0,-0.3,h));gl_FragColor=vec4(c,1.0);}'});
   skyDome=new THREE.Mesh(g,m);skyDome.renderOrder=-1;scene.add(skyDome);
-  scene.fog=new THREE.Fog('#a9d8ff',180,720);
+  scene.fog=new THREE.Fog('#a9d8ff',Math.min(180,gfx().view*0.45),gfx().view);camera.far=gfx().view+40;camera.updateProjectionMatrix();skyDome.scale.setScalar(Math.min(1,(camera.far-30)/1000));   // nothing past the fog is drawn; the sky shrinks to stay inside
   scene.add(new THREE.HemisphereLight('#cfe9ff','#4a6a32',0.56));
   scene.add(new THREE.AmbientLight('#ffffff',0.12));
-  sun=new THREE.DirectionalLight('#fff1d6',1.05);sun.castShadow=!!S.shadows;
-  sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-75;sc.right=75;sc.top=75;sc.bottom=-75;sc.near=1;sc.far=420;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;
+  sun=new THREE.DirectionalLight('#fff1d6',1.05);sun.castShadow=gfx().shadows;
+  sun.shadow.mapSize.set(gfx().shadowSize,gfx().shadowSize);const sc=sun.shadow.camera;sc.left=-75;sc.right=75;sc.top=75;sc.bottom=-75;sc.near=1;sc.far=420;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;
   scene.add(sun);scene.add(sun.target);
   const wg=new THREE.PlaneGeometry(3200,3200);wg.rotateX(-Math.PI/2);disposables.push(wg);
   // water: rippling normal map that scrolls every frame, so the sun glints off moving waves
@@ -1378,7 +1382,8 @@ const HUMAN=(()=>{
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(idx,4));
   geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(wts,4));
-  for(const [s,c,m] of groups)geo.addGroup(s,c,m);
+  // neighbouring parts with the same material become one group: both arms, both legs (fewer draw calls per character)
+  for(const [s,c,m] of groups){const L=geo.groups[geo.groups.length-1];if(L&&L.materialIndex===m&&L.start+L.count===s)L.count+=c;else geo.addGroup(s,c,m);}
   geo.computeVertexNormals();
   return {geo,piv};
 })();
@@ -2473,7 +2478,7 @@ function animateFighter(f,dt){
     m.armL.rotation.x=lerp(m.armL.rotation.x,2.4,k);m.armL.rotation.z=lerp(m.armL.rotation.z,-1.0,k);m.armR.rotation.x=lerp(m.armR.rotation.x,2.2,k);m.armR.rotation.z=lerp(m.armR.rotation.z,1.1,k);
     m.legL.rotation.x=lerp(m.legL.rotation.x,-0.3,k);m.legR.rotation.x=lerp(m.legR.rotation.x,0.25,k);m.head.rotation.x=lerp(m.head.rotation.x,0.5,k);
     m.glider.visible=false;if(f.deathT>2)g.position.y-=dt*1.2;return;}
-  if(!f.isPlayer&&f.pos.distanceTo(camera.position)>300){g.visible=false;return;}
+  if(!f.isPlayer&&f.pos.distanceTo(camera.position)>Math.min(300,gfx().view*0.6)){g.visible=false;return;}
   g.visible=!(f.isPlayer&&isADS()&&curItem(f).id==='sniper');
   g.position.copy(f.pos);g.rotation.y=f.yaw;
   m.glider.visible=f.state==='glide';
@@ -2602,7 +2607,7 @@ function updateHUD(dt){
   // vignette / storm tint
   vigA=Math.max(0,vigA-dt*1.6);const low=p.alive&&p.hp<30?0.25+Math.sin(G.time*6)*0.1:0;hud.vignette.style.opacity=Math.max(vigA,low);
   const inStorm=p.alive&&p.state!=='bus'&&Math.hypot(p.pos.x-st.cx,p.pos.z-st.cz)>st.r;hud.stormTint.style.opacity=inStorm?1:0;
-  if(scene.fog){scene.fog.color.set(inStorm?'#d9684a':'#a9d8ff');scene.fog.near=inStorm?20:180;scene.fog.far=inStorm?160:720;}
+  if(scene.fog){scene.fog.color.set(inStorm?'#d9684a':'#a9d8ff');scene.fog.near=inStorm?20:Math.min(180,gfx().view*0.45);scene.fog.far=inStorm?160:gfx().view;}
   const ads=isADS();const sniperScope=ads&&it.id==='sniper';hud.scope.style.opacity=sniperScope?1:0;
   // crosshair
   const showCH=p.alive&&p.state==='ground';hud.crosshair.style.display=showCH?'block':'none';
@@ -2699,6 +2704,9 @@ function updateGame(dt){
     if(amBotHost()){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.25;sendBots();}/* 4 a second: 99 bots is a lot of online traffic */}
   }
   for(const f of G.fighters)animateFighter(f,dt);
+  // far-away fighters skip the small stuff (held item, hats, eyes): you can't see it, and it costs draw calls
+  for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model,far=f.pos.distanceTo(camera.position)>55;
+    if(far)m.hold.visible=false;if(f.lodFar!==far){f.lodFar=far;for(const c of m.head.children)c.visible=!far;}}
   updateFX(dt);
 }
 
@@ -3163,7 +3171,7 @@ function refreshLobby(){
   $('careerStats').innerHTML=cs.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('');
   document.querySelectorAll('.sw').forEach(el=>{const key=el.dataset.key;el.innerHTML=SWATCH[key].map(c=>`<i data-c="${c}" style="background:${c}" class="${S[key]===c?'on':''}"></i>`).join('');});
   renderKeys();
-  $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);$('sShadow').value=S.shadows?'1':'0';
+  $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);$('sGfx').value=S.gfx in GFX?S.gfx:'auto';
   buildLobbyChar();
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','locker','shop','quests','friends','career','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
@@ -3185,7 +3193,7 @@ $('nameInput').addEventListener('input',e=>{S.name=e.target.value.trim().slice(0
 $('sSens').oninput=e=>{S.sens=+e.target.value;$('oSens').textContent=S.sens.toFixed(2);persist();};
 $('sFov').oninput=e=>{S.fov=+e.target.value;$('oFov').textContent=S.fov;persist();};
 $('sVol').oninput=e=>{S.vol=+e.target.value;$('oVol').textContent=Math.round(S.vol*100);if(master)master.gain.value=S.vol;persist();};
-$('sShadow').onchange=e=>{S.shadows=+e.target.value;persist();};
+$('sGfx').onchange=e=>{S.gfx=e.target.value;persist();PR_MAX=Math.min(devicePixelRatio,gfx().pr);pr=PR_MAX;renderer.setPixelRatio(pr);};   // the rest applies from the next match
 $('playBtn').onclick=async()=>{
   $('nameInput').blur();
   const P=NET.social.party;
@@ -3253,7 +3261,7 @@ refreshLobby();
 /* ================= LOOP ================= */
 let last=performance.now();
 // auto quality: slow computers (Chromebooks) draw fewer pixels, then drop shadows, until the game runs smoothly
-const PR_MAX=Math.min(devicePixelRatio,1.5);let pr=PR_MAX,fpsT=0,fpsN=0;
+let PR_MAX=Math.min(devicePixelRatio,gfx().pr),pr=PR_MAX,fpsT=0,fpsN=0;
 function autoQuality(raw){
   if(mode!=='game'||document.hidden||raw>0.5)return;   // only judge real gameplay frames
   fpsT+=raw;fpsN++;if(fpsT<2)return;
