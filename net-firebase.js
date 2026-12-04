@@ -8,7 +8,7 @@
   'use strict';
   const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
   const EMAIL_DOMAIN = '@players.skyfall-royale.game'; // usernames become hidden emails for Firebase Auth
-  const COUNTDOWN = 25, MAX_PLAYERS = 30;
+  const COUNTDOWN = 25, MAX_PLAYERS = 100;
   const newStats = () => ({ matches: 0, wins: 0, kills: 0, top5: 0, bestKills: 0, xp: 0, dmg: 0 });
   const toEmail = u => String(u).toLowerCase() + EMAIL_DOMAIN;
   function errText(e) {
@@ -163,7 +163,7 @@
     }
     async function saveResult(r) {
       if (!user) return;
-      const k = Math.max(0, Math.min(99, r.kills | 0)), pl = Math.max(1, Math.min(30, r.placement | 0));
+      const k = Math.max(0, Math.min(99, r.kills | 0)), pl = Math.max(1, Math.min(100, r.placement | 0));
       const res = await db.ref('users/' + user.uid + '/stats').transaction(s => {
         s = Object.assign(newStats(), s || {});
         s.matches++; s.kills += k; s.dmg += Math.max(0, Math.min(5000, r.dmg | 0)); s.xp += Math.max(0, Math.min(5000, r.xp | 0));
