@@ -1277,6 +1277,13 @@ const PICKAXES=[
   {id:'gold',name:'Golden Pick',price:350,rar:3,shape:'pick',col:'#ffcc33',hc:'#2b1d12',glow:'#a86f00',desc:'Solid gold. Fancy'},
   {id:'thunder',name:'Thunder Hammer',price:420,rar:3,shape:'hammer',col:'#3b4256',hc:'#1c2233',glow:'#ffe14d',desc:'A stone-cracking hammer crackling with lightning'},
   {id:'ember',name:'Ember Scythe',price:550,rar:4,shape:'scythe',col:'#ff6a2a',hc:'#241510',glow:'#ff3d00',desc:'A curved blade of living flame'},
+  {id:'wrench',name:'Big Wrench',price:160,rar:1,shape:'wrench',col:'#aab3c2',hc:'#e8333a',desc:'Fixes anything. Breaks everything else'},
+  {id:'fish',name:'Wet Fish',price:170,rar:1,shape:'fish',col:'#5fb4e8',hc:'#8a5a32',desc:'A slap from this hurts your pride'},
+  {id:'lolly',name:'Lollipop',price:220,rar:2,shape:'lolly',col:'#ff5ab4',hc:'#ffffff',desc:'A giant swirly lollipop'},
+  {id:'sakura',name:'Sakura Pick',price:240,rar:2,shape:'pick',col:'#ffb3d1',hc:'#5a2b1e',glow:'#ff6fae',desc:'Cherry-blossom pink with a soft glow'},
+  {id:'toxicaxe',name:'Toxic Axe',price:380,rar:3,shape:'axe',col:'#7dff5a',hc:'#1b1b1b',glow:'#3fd61a',desc:'A glowing green axe head'},
+  {id:'sword',name:'Crystal Blade',price:420,rar:3,shape:'sword',col:'#9fe8ff',hc:'#2b2f45',glow:'#3fb8ff',desc:'A glowing crystal sword'},
+  {id:'magma',name:'Magma Hammer',price:580,rar:4,shape:'hammer',col:'#1d1414',hc:'#2a1a14',glow:'#ff5a1f',desc:'Black rock cracked with glowing lava'},
   {id:'galaxy',name:'Galaxy Pick',price:600,rar:4,shape:'pick',col:'#6b3dff',hc:'#120c24',glow:'#ff5ad8',shards:true,desc:'Made from a slice of the night sky'},
 ];
 const findPickaxe=id=>PICKAXES.find(x=>x.id===id)||PICKAXES[0];
@@ -1303,6 +1310,19 @@ function pickaxeMesh(accent,id){
     for(const z of [-0.12,0.12])part(GEO.box,d.glow,glow,0.27,0.05,0.05,0,0.8,z);
   }else if(d.shape==='cup'){
     const c=part(GEO.sphere,d.col,{roughness:0.6},0.2,0.13,0.2,0,0.83,0);c.rotation.x=Math.PI;
+  }else if(d.shape==='wrench'){
+    part(GEO.box,d.col,glow,0.08,0.3,0.08,0,0.82,0);
+    for(const z of [-0.09,0.09])part(GEO.box,d.col,glow,0.08,0.16,0.06,0,1.02,z);
+  }else if(d.shape==='fish'){
+    const f=part(GEO.sphere,d.col,{roughness:0.3,metalness:0.2,flatShading:false},0.07,0.24,0.12,0,0.92,0);
+    part(GEO.cone,d.col,null,0.1,0.14,0.04,0,1.2,0,Math.PI);
+    for(const x of [-1,1])part(GEO.sphere,'#111111',null,0.02,0.02,0.02,x*0.06,0.78,-0.06);
+  }else if(d.shape==='lolly'){
+    for(let r=0;r<4;r++)part(GEO.cyl,r%2?d.hc:d.col,null,0.26-r*0.06,0.05+r*0.004,0.26-r*0.06,0,0.98,0,Math.PI/2);
+  }else if(d.shape==='sword'){
+    part(GEO.box,d.hc,null,0.08,0.06,0.3,0,0.68,0);
+    part(GEO.box,d.col,glow,0.03,0.6,0.1,0,1.02,0);
+    part(GEO.cone,d.col,glow,0.05,0.14,0.05,0,1.39,0);
   }else if(d.shape==='scythe'){
     for(let i=0;i<6;i++){const a=i/5;part(GEO.box,d.col,glow,0.04,0.09-a*0.04,0.16,0,0.78-a*a*0.3,-0.06-a*0.5,-a*0.9);}
   }
@@ -1315,6 +1335,10 @@ function pickaxeIcon(d){
   if(d.shape==='axe')head=`<path d="M50 8 L74 4 Q80 18 70 30 L50 20 Z" fill="${c}" ${k}/>`;
   else if(d.shape==='hammer')head=`<rect x="34" y="4" width="32" height="18" rx="3" fill="${c}" ${k}/><rect x="34" y="11" width="32" height="4" fill="${d.glow}"/>`;
   else if(d.shape==='cup')head=`<path d="M36 18 Q50 -4 64 18 Z" fill="${c}" ${k}/>`;
+  else if(d.shape==='wrench')head=`<path d="M44 20 L44 8 L48 8 L48 16 L52 16 L52 8 L56 8 L56 20 Z" fill="${c}" ${k}/>`;
+  else if(d.shape==='fish')head=`<ellipse cx="50" cy="16" rx="8" ry="13" fill="${c}" ${k}/><polygon points="44,2 56,2 50,8" fill="${c}"/>`;
+  else if(d.shape==='lolly')head=`<circle cx="50" cy="16" r="14" fill="${c}" ${k}/><circle cx="50" cy="16" r="9" fill="${h}"/><circle cx="50" cy="16" r="5" fill="${c}"/>`;
+  else if(d.shape==='sword')head=`<polygon points="47,30 47,6 50,1 53,6 53,30" fill="${c}" ${k}/><rect x="40" y="30" width="20" height="4" fill="${h}"/>`;
   else if(d.shape==='scythe')head=`<path d="M50 10 Q70 2 90 22 Q70 12 52 18 Z" fill="${c}" ${k}/>`;
   else if(d.shape==='cane')head=`<path d="M50 46 L50 16 Q50 4 62 4 Q74 4 74 16" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/><path d="M50 46 L50 16 Q50 4 62 4 Q74 4 74 16" fill="none" stroke="${h}" stroke-width="7" stroke-dasharray="5 6"/>`;
   else head=`<path d="M18 22 Q50 2 82 22 Q50 12 18 22 Z" fill="${c}" ${k}/>`;
@@ -1441,6 +1465,14 @@ const GLIDERS=[
   {id:'nightbat',name:'Night Bat',price:300,rar:3,shape:'bat',col:'#3a2d5c',acc:'#120c24',desc:'Scalloped wings for night flights'},
   {id:'prism',name:'Prism Wing',price:350,rar:3,shape:'rainbow',col:'#ffffff',acc:'#ffffff',desc:'Every colour at once'},
   {id:'emberwing',name:'Ember Wings',price:450,rar:4,shape:'bat',col:'#ff5a1f',acc:'#ffb347',glow:'#ff6a2a',desc:'Glowing wings of living flame'},
+  {id:'brolly',name:'Brolly',price:150,rar:1,shape:'umbrella',col:'#e8333a',acc:'#ffffff',desc:'A big striped umbrella. Very British'},
+  {id:'mint',name:'Mint Breeze',price:160,rar:1,shape:'kite',col:'#5be3a8',acc:'#ffffff',desc:'A cool minty kite'},
+  {id:'sunshade',name:'Sunshade',price:230,rar:2,shape:'umbrella',col:'#ffd23f',acc:'#18b5a4',desc:'A beach umbrella for summer drops'},
+  {id:'tiger',name:'Tiger Delta',price:260,rar:2,shape:'delta',col:'#ff8a1f',acc:'#1b1b1b',desc:'Fast, striped and fierce'},
+  {id:'pizza',name:'Pizza Pilot',price:280,rar:2,shape:'pizza',col:'#ffcf5a',acc:'#d8292f',desc:'Ride a giant slice of pepperoni pizza'},
+  {id:'frostleaf',name:'Frost Leaf',price:380,rar:3,shape:'leaf',col:'#bfe9ff',acc:'#4aa8ff',glow:'#4aa8ff',desc:'A frozen leaf that glows ice blue'},
+  {id:'toxicbat',name:'Toxic Wings',price:400,rar:3,shape:'bat',col:'#2f5a1e',acc:'#7dff5a',glow:'#5bff3a',desc:'Glowing green wings. Smells weird'},
+  {id:'aurora',name:'Aurora Foil',price:580,rar:4,shape:'foil',col:'#1ec8a0',acc:'#6b3dff',glow:'#3fffd0',desc:'Northern lights in a canopy'},
   {id:'starfoil',name:'Starfoil',price:600,rar:4,shape:'foil',col:'#1b2350',acc:'#2e3a7a',stars:true,glow:'#ffe27a',desc:'A night-sky canopy full of glowing stars'},
 ];
 const findGlider=id=>GLIDERS.find(g=>g.id===id)||GLIDERS[0];
@@ -1484,6 +1516,15 @@ function buildGlider(def,color,accent){
       // wing ribs fanning out from the middle
       for(const s of [-1,1])for(const [x,z,ry,len] of [[1.15,-0.4,0.27,2.3],[0.75,0.18,-0.36,1.55],[0.4,0.23,-0.75,1.05]])add(GEO.box,mat(acc,def.glow?acc:null),s*x,0.03,z,len,0.03,0.04,s*ry);
       struts();break;}
+    case 'umbrella':{ // a dome of 8 alternating panels with a handle down the middle
+      for(let i=0;i<8;i++)add(gcache('umb'+i,()=>new THREE.CylinderGeometry(0.08,2.0,0.75,3,1,true,i*Math.PI/4,Math.PI/4)),mat(i%2?acc:col,def.glow),0,-0.1,0);
+      add(GEO.sphere,mat(acc),0,0.3,0,0.08,0.08,0.08);add(GEO.cyl,dark,0,-0.65,0,0.03,1.4,0.03);
+      add(GEO.box,dark,0,-1.32,0,0.9,0.05,0.05);break;}
+    case 'pizza':{ // a slice: cheese triangle, crust at the back, pepperoni on top
+      add(gcache('pizza',()=>triGeo([0,0,-1.7,-1.9,0,1.0,1.9,0,1.0])),mat(col));
+      add(GEO.box,mat('#c98a3a'),0,0.04,1.05,4.0,0.14,0.3);
+      for(const [x,z] of [[0,-0.6],[-0.7,0.4],[0.7,0.45],[0,0.4],[-0.3,-0.1],[0.4,-0.05]])add(GEO.cyl,mat(acc),x,0.04,z,0.2,0.03,0.2);
+      struts();break;}
     case 'rainbow':
       RAINBOW.forEach((c,i)=>add(GEO.box,mat(c),0,0,-0.7+0.117+i*0.233,3.6,0.07,0.233));
       add(GEO.box,mat(RAINBOW[0]),-2.1,-0.25,0.15,1.2,0.07,1.1,0,0.35);add(GEO.box,mat(RAINBOW[5]),2.1,-0.25,0.15,1.2,0.07,1.1,0,-0.35);struts();break;
@@ -1505,9 +1546,12 @@ function gliderIcon(def){
   else if(def.shape==='kite')s=`<polygon points="50,3 72,20 50,40 28,20" fill="${c}"/><polygon points="50,3 72,20 50,20" fill="${a}"/><polygon points="28,20 50,20 50,40" fill="${a}"/><path d="M50 40 Q57 43 50 46 Q43 49 51 52" stroke="${a}" stroke-width="2" fill="none"/>`;
   else if(def.shape==='leaf')s=`<path d="M6 25 Q50 -3 94 25 Q50 53 6 25Z" fill="${c}"/><path d="M6 25 L94 25 M30 25 L38 15 M30 25 L38 35 M50 25 L58 12 M50 25 L58 38 M70 25 L77 16 M70 25 L77 34" stroke="${a}" stroke-width="1.6"/>`;
   else if(def.shape==='bat')s=`<path d="M50 14 L94 9 L86 30 L76 24 L68 33 L59 26 L50 36 L41 26 L32 33 L24 24 L14 30 L6 9Z" fill="${c}"/><path d="M50 14 L90 11 M50 14 L74 25 M50 14 L26 25 M50 14 L10 11" stroke="${a}" stroke-width="1.3"/>`;
+  else if(def.shape==='umbrella'){for(let i=0;i<8;i++){const a0=Math.PI*(1-i/8),a1=Math.PI*(1-(i+1)/8);s+=`<path d="M50 30 L${(50+44*Math.cos(a0)).toFixed(1)} ${(30-24*Math.sin(a0)).toFixed(1)} L${(50+44*Math.cos(a1)).toFixed(1)} ${(30-24*Math.sin(a1)).toFixed(1)} Z" fill="${i%2?a:c}"/>`;}
+    s+=`<path d="M50 30 L50 46 Q50 50 46 48" stroke="#1c2233" stroke-width="2" fill="none"/>`;}
+  else if(def.shape==='pizza'){s=`<polygon points="50,4 92,40 8,40" fill="${c}"/><rect x="6" y="38" width="88" height="6" rx="3" fill="#c98a3a"/>`+[[50,18],[36,32],[64,32],[50,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="${a}"/>`).join('');}
   else if(def.shape==='rainbow'){s=RAINBOW.map((rc,i)=>`<rect x="14" y="${16+i*2}" width="72" height="2.2" fill="${rc}"/>`).join('')+`<polygon points="14,16 4,24 14,28" fill="${RAINBOW[0]}"/><polygon points="86,16 96,24 86,28" fill="${RAINBOW[5]}"/>`;}
   else s=`<polygon points="14,17 86,17 96,24 86,24 14,24 4,24" fill="${c}"/><rect x="14" y="17" width="72" height="2.5" fill="${a}"/>`;
-  if(!['foil','kite'].includes(def.shape))s+=`<path d="M43 24 L38 44 M57 24 L62 44" ${k}/>`;
+  if(!['foil','kite','umbrella'].includes(def.shape))s+=`<path d="M43 24 L38 44 M57 24 L62 44" ${k}/>`;
   return `<svg viewBox="0 0 100 50" width="100%" height="100%" style="${def.glow?`filter:drop-shadow(0 0 4px ${def.glow})`:''}">${s}</svg>`;
 }
 // accessories ride on the head bone (head centre is ~0.13 above it, top of the head ~0.24)
