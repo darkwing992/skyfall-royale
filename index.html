@@ -81,7 +81,12 @@ nav button:hover{color:#fff}
 .stat{background:#ffffff12;border-radius:12px;padding:12px}
 .stat b{display:block;font-family:Bungee;font-size:28px;color:var(--gold)}
 .stat span{font-size:12px;color:#ccd3f5;letter-spacing:1px;text-transform:uppercase}
-#settingsCard{position:absolute;left:24px;top:24px;width:400px;display:flex;flex-direction:column;gap:14px}
+#settingsCard{position:absolute;left:24px;top:24px;width:400px;display:flex;flex-direction:column;gap:14px;max-height:calc(100% - 48px);overflow:auto}
+#keyList{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.kb{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.kb button{min-width:64px;padding:5px 8px;border-radius:8px;background:#ffffff1f;color:#fff;font-weight:800;font-size:12px;border:2px solid transparent}
+.kb button.wait{border-color:#ffcf3f;color:#ffcf3f}
+#keyReset{align-self:flex-start;font-size:14px;padding:8px 16px;margin:0}
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600}
 .set input[type=range]{width:180px;accent-color:var(--gold)}
 .set select{background:#1b2350;color:#fff;border:1px solid #ffffff33;border-radius:8px;padding:5px 8px;font-family:inherit}
@@ -269,18 +274,7 @@ nav button:hover{color:#fff}
     <div id="news" class="card">
       <h3>Season 1: First Drop</h3>
       <p>Thirty skydivers. One floating island. Hop off the Skybarge, loot crates, build cover from what you harvest, and outlast the Ember Storm.</p>
-      <div class="keys">
-        <b>WASD</b><span>Move · <b style="display:inline">Space</b> jump / glide</span>
-        <b>Mouse</b><span>Aim · Left fire · Right aim down sights</span>
-        <b>1–6</b><span>Pickaxe & item slots (wheel cycles)</span>
-        <b>Q F C</b><span>Build Wall · Floor · Ramp</span>
-        <b>G</b><span>Swap build material</span>
-        <b>E</b><span>Open crates / pick up</span>
-        <b>R</b><span>Reload</span>
-        <b>M</b><span>Full map</span>
-        <b>V</b><span>Dance emote</span>
-        <b>Esc</b><span>Pause menu</span>
-      </div>
+      <div class="keys" id="keysHelp"></div>
     </div>
     <div id="nameTag"><input id="nameInput" maxlength="16" spellcheck="false"><div>DRAG TO SPIN · READY UP</div></div>
     <div id="playBox">
@@ -381,6 +375,10 @@ nav button:hover{color:#fff}
       <div class="set">Field of view <span><input type="range" id="sFov" min="60" max="100" step="1"> <output id="oFov"></output></span></div>
       <div class="set">Volume <span><input type="range" id="sVol" min="0" max="1" step="0.05"> <output id="oVol"></output></span></div>
       <div class="set">Shadows <select id="sShadow"><option value="1">On</option><option value="0">Off (faster)</option></select></div>
+      <h3 class="title" style="margin-top:6px">Controls</h3>
+      <p class="hint" style="margin:-8px 0 0">Click a key, then press the new key. Esc cancels.</p>
+      <div id="keyList"></div>
+      <button class="btn" id="keyReset">Reset controls</button>
     </div>
   </div>
 </div>
@@ -414,9 +412,9 @@ nav button:hover{color:#fff}
     <div class="bar2 hp"><i id="hpFill"></i><span id="hpTxt">100</span></div>
   </div>
   <div id="buildBar" class="hidden">
-    <div class="bp" data-p="wall"><svg viewBox="0 0 40 34"><rect x="6" y="3" width="28" height="28"/></svg>Q · Wall</div>
-    <div class="bp" data-p="floor"><svg viewBox="0 0 40 34"><path d="M2 24 14 14h24L26 24z"/></svg>F · Floor</div>
-    <div class="bp" data-p="ramp"><svg viewBox="0 0 40 34"><path d="M4 30 34 4v26z"/></svg>C · Ramp</div>
+    <div class="bp" data-p="wall"><svg viewBox="0 0 40 34"><rect x="6" y="3" width="28" height="28"/></svg><span id="bpWall"></span> · Wall</div>
+    <div class="bp" data-p="floor"><svg viewBox="0 0 40 34"><path d="M2 24 14 14h24L26 24z"/></svg><span id="bpFloor"></span> · Floor</div>
+    <div class="bp" data-p="ramp"><svg viewBox="0 0 40 34"><path d="M4 30 34 4v26z"/></svg><span id="bpRamp"></span> · Ramp</div>
   </div>
   <div id="bottomRight">
     <div id="ammoBox"><b id="ammoIn"></b><span id="ammoRes"></span></div>
@@ -427,7 +425,7 @@ nav button:hover{color:#fff}
     </div>
     <div id="hotbar"></div>
   </div>
-  <div id="help">Q Wall · F Floor · C Ramp · G Material · E Interact · R Reload · M Map · V Emote · Esc Pause</div>
+  <div id="help"></div>
   <div id="dmgLayer"></div>
 </div>
 
@@ -588,6 +586,7 @@ function sfx(type,vol=1,p=1){
     case 'break':noise(0.3,900,0.6*vol);tone(110,50,0.25,'sawtooth',0.15*vol);break;
     case 'open':[523,659,784,1046].forEach((f,i)=>tone(f,f*1.01,0.18,'sine',0.25*vol,i*0.07));break;
     case 'pickup':tone(620,940,0.09,'sine',0.3*vol);break;
+    case 'revive':tone(440,660,0.12,'sine',0.3*vol);tone(660,990,0.14,'sine',0.3*vol,0.1);tone(880,1320,0.24,'triangle',0.25*vol,0.2);break;
     case 'elim':tone(700,180,0.45,'sawtooth',0.18*vol);tone(1050,1400,0.15,'sine',0.25*vol,0.05);break;
     case 'hurt':noise(0.15,500,0.5*vol);break;
     case 'jump':tone(300,420,0.08,'sine',0.12*vol);break;
@@ -621,6 +620,19 @@ const MATKEYS=['wood','stone','metal'];
 const BOT={aimErr:0.1,react:0.85,buildCh:0.35,headCh:0.04,track:2.6,maxRange:0.75};
 const MAX_FIGHTERS=30; // every match has 30 fighters: real players, with bots filling the rest
 const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
+// rebindable keys: [action, label, default]. Saved as S.keys = {action: KeyboardEvent.code}
+const KEY_ACTIONS=[['forward','Move forward','KeyW'],['back','Move back','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['jump','Jump / glider','Space'],
+  ['interact','Open / pick up / revive','KeyE'],['reload','Reload','KeyR'],['wall','Build wall','KeyQ'],['floor','Build floor','KeyF'],['ramp','Build ramp','KeyC'],['build','Build mode on/off','KeyB'],
+  ['material','Swap material','KeyG'],['map','Map','KeyM'],['emote','Dance emote','KeyV'],
+  ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6']];
+const KEY_DEF=Object.fromEntries(KEY_ACTIONS.map(a=>[a[0],a[2]]));
+const KB=a=>(S.keys&&typeof S.keys[a]==='string'&&S.keys[a])||KEY_DEF[a];
+function keyName(c){
+  const n={Space:'Space',ShiftLeft:'L-Shift',ShiftRight:'R-Shift',ControlLeft:'L-Ctrl',ControlRight:'R-Ctrl',AltLeft:'L-Alt',AltRight:'R-Alt',Tab:'Tab',CapsLock:'Caps',Backquote:'`',
+    ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Enter',Backspace:'Bksp',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\'}[c];
+  return n||c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');
+}
+const KN=a=>keyName(KB(a));
 const teamSize=()=>[1,2,3,4].includes(S.team)?S.team:1;
 // which team each bot joins: first the open spots on players' teams, then new teams of `size`
 function teamPlan(playerTeams,size,bots){
@@ -1702,9 +1714,10 @@ function reviveTarget(p){let best=null,bd=2.6;for(const f of G.fighters){if(f===
 function reviveFighter(f,by){
   if(!f.alive||!f.down)return;
   feed(`<b>${esc(by.name)}</b> revived <b>${esc(f.name)}</b>`,f.team===G.player.team);
+  const dc=f.pos.distanceTo(camera.position);if(dc<60)sfx('revive',1/(1+dc/15));
   if(f.isRemote){f.down=false;if(sharesFor(by))netEv(evBy(by,{k:'revive',to:f.netId}));return;}   // the game that runs them brings them back
   f.down=false;f.hp=30;f.shield=0;f.downBy=null;
-  if(f.isPlayer){notify(by.name+' revived you!',2.5);sfx('pickup',0.8);updateHeld(f);}
+  if(f.isPlayer){notify(by.name+' revived you!',2.5);updateHeld(f);}
 }
 function tickDowned(dt){
   for(const f of G.fighters){if(!f.alive||!f.down||f.isRemote)continue;
@@ -1738,6 +1751,7 @@ function checkTeamEnd(){
   if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name);}
   if(mine.length===alive.length){G.won=true;G.placement=1;setTimeout(()=>endMatch(true),1300);}
 }
+const RING_GEO=new THREE.RingGeometry(1.0,1.25,40);
 function teamTag(name){
   const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');
   g.font='bold 28px Rubik, sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000a';g.strokeText(name,128,34);g.fillStyle='#5fd3ff';g.fillText(name,128,34);
@@ -2147,7 +2161,7 @@ const keys={},pressed={};let mouseL=false,mouseR=false,clickL=false,locked=false
 addEventListener('keydown',e=>{
   if(mode!=='game'||document.activeElement===$('nameInput'))return;
   if(!e.repeat)pressed[e.code]=true;keys[e.code]=true;
-  if(['Space','Tab','KeyF','KeyQ','KeyC'].includes(e.code))e.preventDefault();
+  if(e.code==='Tab'||KEY_ACTIONS.some(a=>KB(a[0])===e.code))e.preventDefault();
 });
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyM'&&mode==='game'&&false){}});
 document.addEventListener('mousedown',e=>{if(!locked)return;if(e.button===0){mouseL=true;clickL=true;}if(e.button===2)mouseR=true;});
@@ -2165,7 +2179,7 @@ document.addEventListener('pointerlockchange',()=>{
 });
 function showPause(first){
   $('pauseTitle').textContent=first?'Ready to drop?':'Paused';
-  $('pauseSub').textContent=first?'Board the Skybarge. Press SPACE over a spot you like to jump.':'The match keeps going while you\'re away.';
+  $('pauseSub').textContent=first?'Board the Skybarge. Press '+KN('jump').toUpperCase()+' over a spot you like to jump.':'The match keeps going while you\'re away.';
   $('resumeBtn').textContent=first?'Drop in':'Resume';
   $('leaveBtn').classList.toggle('hidden',!!first);
   $('pause').classList.remove('hidden');
@@ -2181,32 +2195,32 @@ function camForward(){return new V3(0,0,-1).applyQuaternion(camera.quaternion);}
 function updatePlayer(dt){
   const p=G.player;if(!p.alive)return;
   p.fireCd-=dt;p.buildCd-=dt;p.bloom=Math.max(0,p.bloom-dt*2.6);
-  if(pressed.KeyM)$('mapOverlay').classList.toggle('hidden');
+  if(pressed[KB('map')])$('mapOverlay').classList.toggle('hidden');
   if(p.state==='bus'){
-    if((G.doorsOpen&&pressed.Space)||G.forceDrop)dropFromBus(p);else p.pos.copy(G.bus.pos);
+    if((G.doorsOpen&&pressed[KB('jump')])||G.forceDrop)dropFromBus(p);else p.pos.copy(G.bus.pos);
     return;
   }
   const fwd={x:-Math.sin(p.yaw),z:-Math.cos(p.yaw)},right={x:Math.cos(p.yaw),z:-Math.sin(p.yaw)};
-  const mx=(keys.KeyD?1:0)-(keys.KeyA?1:0),mz=(keys.KeyW?1:0)-(keys.KeyS?1:0);
+  const mx=(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),mz=(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0);
   let wx=fwd.x*mz+right.x*mx,wz=fwd.z*mz+right.z*mx;const wl=Math.hypot(wx,wz);if(wl>0){wx/=wl;wz/=wl;}
-  if(p.state==='fall'||p.state==='glide'){skydive(p,dt,{x:wx,z:wz},pressed.Space);return;}
+  if(p.state==='fall'||p.state==='glide'){skydive(p,dt,{x:wx,z:wz},pressed[KB('jump')]);return;}
   if(p.down){if(p.onGround){p.vel.x=wx*1.6;p.vel.z=wz*1.6;}p.vel.y-=22*dt;physics(p,dt);return;}   // knocked: crawl only
   const rv=p.onGround?reviveTarget(p):null;
-  if(rv&&keys.KeyE){if(!p.reviving||p.reviving.f!==rv)p.reviving={f:rv,t:0,total:REVIVE_T};p.reviving.t+=dt;wx=wz=0;
+  if(rv&&keys[KB('interact')]){if(!p.reviving||p.reviving.f!==rv)p.reviving={f:rv,t:0,total:REVIVE_T};p.reviving.t+=dt;wx=wz=0;
     if(p.reviving.t>=REVIVE_T){reviveFighter(rv,p);p.reviving=null;}}
   else p.reviving=null;
-  for(let i=0;i<6;i++)if(pressed['Digit'+(i+1)])selectSlot(p,i);
+  for(let i=0;i<6;i++)if(pressed[KB('s'+(i+1))])selectSlot(p,i);
   if(wheel){const n=((p.sel+(wheel>0?1:-1))%6+6)%6;selectSlot(p,n);wheel=0;}
   const enter=pc=>{if(!p.buildMode){p.buildMode=true;p.reload=null;p.using=null;}p.piece=pc;updateHeld(p);};
-  if(pressed.KeyQ)enter('wall');if(pressed.KeyF)enter('floor');if(pressed.KeyC)enter('ramp');
-  if(pressed.KeyB){if(p.buildMode){p.buildMode=false;updateHeld(p);}else enter(p.piece);}
-  if(pressed.KeyV&&p.onGround){p.emoteT=p.emoteT>0?0:6;p.reload=null;p.using=null;if(p.emoteT>0)questEvent('emote');}
-  if(pressed.KeyG){p.matSel=MATKEYS[(MATKEYS.indexOf(p.matSel)+1)%3];sfx('click');}
-  if(pressed.KeyE&&!rv){const t=findInteract(p);if(t){if(t.type==='chest')openChest(t.c,p);else pickupItem(p,t.it);}}
+  if(pressed[KB('wall')])enter('wall');if(pressed[KB('floor')])enter('floor');if(pressed[KB('ramp')])enter('ramp');
+  if(pressed[KB('build')]){if(p.buildMode){p.buildMode=false;updateHeld(p);}else enter(p.piece);}
+  if(pressed[KB('emote')]&&p.onGround){p.emoteT=p.emoteT>0?0:6;p.reload=null;p.using=null;if(p.emoteT>0)questEvent('emote');}
+  if(pressed[KB('material')]){p.matSel=MATKEYS[(MATKEYS.indexOf(p.matSel)+1)%3];sfx('click');}
+  if(pressed[KB('interact')]&&!rv){const t=findInteract(p);if(t){if(t.type==='chest')openChest(t.c,p);else pickupItem(p,t.it);}}
   tickReloadUse(p,dt);
   const ads=isADS();
   const speed=7*(p.using?0.45:1)*(ads?0.65:1)*(p.inWater?0.6:1);
-  if(p.onGround){p.vel.x=wx*speed;p.vel.z=wz*speed;if(pressed.Space){p.vel.y=8.4;sfx('jump',0.25);}}
+  if(p.onGround){p.vel.x=wx*speed;p.vel.z=wz*speed;if(pressed[KB('jump')]){p.vel.y=8.4;sfx('jump',0.25);}}
   else{const k=Math.min(1,dt*4);p.vel.x=lerp(p.vel.x,wx*speed,k);p.vel.z=lerp(p.vel.z,wz*speed,k);}
   p.vel.y-=22*dt;const vy=p.vel.y;physics(p,dt);landDamage(p,vy);
   if(!p.alive)return;
@@ -2229,7 +2243,7 @@ function updatePlayer(dt){
       }
     }else if(it&&it.kind==='weapon'){
       const W=WEAPONS[it.id];
-      if(pressed.KeyR)startReload(p);
+      if(pressed[KB('reload')])startReload(p);
       const want=W.auto?mouseL:clickL;
       if(want&&!p.reload&&!p.using&&p.fireCd<=0){
         if(it.ammoIn>0){
@@ -2323,6 +2337,11 @@ function animateFighter(f,dt){
   const m=f.model,g=m.group,B=m.body;
   if(f.state==='bus'){g.visible=false;return;}
   f.animT=(f.animT||0)+dt;const t=f.animT;
+  if(f.down&&f.alive&&f!==G.player&&f.team===G.player.team){
+    if(!f.ring){f.ring=new THREE.Mesh(RING_GEO,new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,side:THREE.DoubleSide,depthWrite:false}));f.ring.rotation.x=-Math.PI/2;f.ring.position.y=0.25;g.add(f.ring);disposables.push(f.ring.material);}
+    const helped=(G.player.reviving&&G.player.reviving.f===f)||G.fighters.some(b=>b.ai&&b.ai.revive===f&&b.ai.revT>0);
+    f.ring.visible=true;f.ring.material.color.set(helped?'#4fe06a':'#ff4a3a');f.ring.scale.setScalar(1+Math.sin(t*5)*0.12);f.ring.material.opacity=0.6+Math.sin(t*5)*0.3;
+  }else if(f.ring)f.ring.visible=false;
   if(m.head.userData.halo)m.head.userData.halo.rotation.z+=dt*1.5;
   for(const key of ['recoilT','buildAnimT','flinchT','landT','swingT'])if(f[key]>0)f[key]-=dt;
   // death: crumple backwards, arms flop out
@@ -2443,17 +2462,17 @@ function updateHUD(dt){
   // prompt
   let pr='';
   const rvt=p.alive&&!p.down&&p.state==='ground'?reviveTarget(p):null;
-  if(rvt)pr='<b>Hold E</b> Revive '+esc(rvt.name);
-  else if(p.alive&&!p.down&&p.state==='ground'){const t=findInteract(p);if(t){if(t.type==='chest')pr='<b>E</b> Open Supply Crate';else{const L=itemLabel(t.it.item);pr=`<b>E</b> Pick up <span style="color:${L.r.c}">${esc(L.t)}</span> <small style="opacity:.7">${L.r.n}</small>`;}}}
+  if(rvt)pr='<b>Hold '+KN('interact')+'</b> Revive '+esc(rvt.name);
+  else if(p.alive&&!p.down&&p.state==='ground'){const t=findInteract(p);if(t){if(t.type==='chest')pr='<b>'+KN('interact')+'</b> Open Supply Crate';else{const L=itemLabel(t.it.item);pr=`<b>${KN('interact')}</b> Pick up <span style="color:${L.r.c}">${esc(L.t)}</span> <small style="opacity:.7">${L.r.n}</small>`;}}}
   if(pr){hud.prompt.classList.remove('hidden');if(txtCache.get(hud.prompt)!==pr){txtCache.set(hud.prompt,pr);hud.prompt.innerHTML=pr;}}else hud.prompt.classList.add('hidden');
   // progress
   if(p.down||p.reviving){hud.progress.classList.remove('hidden');setT(hud.progLbl,p.down?'Knocked down · bleeding out':'Reviving '+p.reviving.f.name);hud.progFill.style.width=(p.down?Math.max(0,p.downHp):p.reviving.t/REVIVE_T*100)+'%';}
   else if(p.reload||p.using){hud.progress.classList.remove('hidden');const o=p.reload||p.using;setT(hud.progLbl,p.reload?'Reloading':'Using '+HEALS[p.slots[p.using.slot].id].name);hud.progFill.style.width=(o.t/o.total*100)+'%';}else hud.progress.classList.add('hidden');
   // center messages
   let cm='',sm='';
-  if(p.alive&&p.state==='bus'){if(!G.doorsOpen){cm='Boarding the Skybarge';sm='Doors open in '+Math.ceil(Math.max(0,3-G.bus.t/G.bus.speed))+' — press M for the map';}else{cm='Press SPACE to jump';sm='Look around with the mouse · M opens the map';}}
-  else if(p.alive&&p.state==='fall'){sm='SPACE to deploy glider · WASD to steer';}
-  else if(p.down)sm='Crawl to a teammate · they hold E to revive you';
+  if(p.alive&&p.state==='bus'){if(!G.doorsOpen){cm='Boarding the Skybarge';sm='Doors open in '+Math.ceil(Math.max(0,3-G.bus.t/G.bus.speed))+' — press '+KN('map')+' for the map';}else{cm='Press '+KN('jump').toUpperCase()+' to jump';sm='Look around with the mouse · M opens the map';}}
+  else if(p.alive&&p.state==='fall'){sm=KN('jump').toUpperCase()+' to deploy glider · '+KN('forward')+KN('left')+KN('back')+KN('right')+' to steer';}
+  else if(p.down)sm='Crawl to a teammate · they hold '+KN('interact')+' to revive you';
   if(notifyT>0){notifyT-=dt;if(!cm)cm=notifyTxt;}
   setT(hud.centerMsg,cm);hud.centerMsg.style.opacity=cm?1:0;setT(hud.subMsg,sm);
   elimT-=dt;hud.elimMsg.style.opacity=elimT>0?1:0;
@@ -2976,6 +2995,29 @@ document.querySelectorAll('.teamBtn').forEach(b=>b.onclick=()=>{
   if(P&&P.members.length>n)return lobbyToast('Your party has '+P.members.length+' players. Pick a bigger team.');
   S.team=n;persist();if(P&&n>1)netSend({t:'partySize',size:n});refreshLobby();
 });
+/* ---- controls ---- */
+let rebinding=null;
+function renderKeys(){
+  $('keyList').innerHTML=KEY_ACTIONS.map(a=>`<div class="kb">${a[1]}<button data-k="${a[0]}" class="${rebinding===a[0]?'wait':''}">${rebinding===a[0]?'Press…':esc(KN(a[0]))}</button></div>`).join('');
+  const k=KN;
+  $('keysHelp').innerHTML=[[k('forward')+k('left')+k('back')+k('right'),`Move · <b style="display:inline">${esc(k('jump'))}</b> jump / glide`],['Mouse','Aim · Left fire · Right aim down sights'],
+    [k('s1')+'–'+k('s6'),'Pickaxe & item slots (wheel cycles)'],[k('wall')+' '+k('floor')+' '+k('ramp'),'Build Wall · Floor · Ramp'],[k('material'),'Swap build material'],
+    [k('interact'),'Open crates / pick up / revive'],[k('reload'),'Reload'],[k('map'),'Full map'],[k('emote'),'Dance emote'],['Esc','Pause menu']].map(r=>`<b>${esc(r[0])}</b><span>${r[1]}</span>`).join('');
+  $('help').textContent=`${k('wall')} Wall · ${k('floor')} Floor · ${k('ramp')} Ramp · ${k('material')} Material · ${k('interact')} Interact · ${k('reload')} Reload · ${k('map')} Map · ${k('emote')} Emote · Esc Pause`;
+  $('bpWall').textContent=k('wall');$('bpFloor').textContent=k('floor');$('bpRamp').textContent=k('ramp');
+}
+$('keyList').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;rebinding=rebinding===b.dataset.k?null:b.dataset.k;renderKeys();});
+addEventListener('keydown',e=>{
+  if(!rebinding)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.code!=='Escape'){
+    const keysNow=Object.fromEntries(KEY_ACTIONS.map(a=>[a[0],KB(a[0])])),old=keysNow[rebinding];
+    for(const a in keysNow)if(a!==rebinding&&keysNow[a]===e.code)keysNow[a]=old;   // that key was taken: the two actions swap
+    keysNow[rebinding]=e.code;S.keys=keysNow;persist();
+  }
+  rebinding=null;renderKeys();
+},true);
+$('keyReset').onclick=()=>{S.keys={};rebinding=null;persist();renderKeys();};
 function refreshLobby(){
   const ST=NET.user?NET.user.stats:S;
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
@@ -2993,6 +3035,7 @@ function refreshLobby(){
   const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',Math.round(ST.dmg)],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
   $('careerStats').innerHTML=cs.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('');
   document.querySelectorAll('.sw').forEach(el=>{const key=el.dataset.key;el.innerHTML=SWATCH[key].map(c=>`<i data-c="${c}" style="background:${c}" class="${S[key]===c?'on':''}"></i>`).join('');});
+  renderKeys();
   $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);$('sShadow').value=S.shadows?'1':'0';
   buildLobbyChar();
 }
