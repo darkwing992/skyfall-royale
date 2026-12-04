@@ -1651,7 +1651,8 @@ function applyHeal(f,slot){
   if(f.isPlayer){sfx('heal',0.6);questEvent('heal');}
 }
 function hurt(t,amt,by,o={}){
-  if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fireamt=Math.max(1,Math.round(amt));
+  if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fire
+  amt=Math.max(1,Math.round(amt));
   if(t.isRemote){ // fighters run by another player's game own their own health: tell that game, show feedback locally
     if(by&&by.isPlayer){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':'#ffffff',o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);t.flinchT=0.2;}
     if(sharesFor(by))netEv(evBy(by,{k:'hit',to:t.netId,d:amt,h:!!o.head,w:o.weapon||'Pickaxe'}));   // you, or a bot this game runs
@@ -2071,7 +2072,7 @@ function endMatch(won){
   saveProg();
   $('endTitle').textContent='#'+G.placement;
   $('endSub').textContent=won?(G.teamSize>1?'YOUR TEAM WINS':'LAST ONE STANDING'):G.placement<=5?'SO CLOSE — TOP 5!':'ELIMINATED';
-  const st=[['Eliminations',p.kills],['Damage dealt',G.stats.dmg],['Time survived',fmtT(surv)],['Placement','#'+G.placement+' / '+total],['Coins earned','+'+G.coinsEarned],['XP earned','+'+xp]];
+  const st=[['Eliminations',p.kills],['Damage dealt',Math.round(G.stats.dmg)],['Time survived',fmtT(surv)],['Placement','#'+G.placement+' / '+total],['Coins earned','+'+G.coinsEarned],['XP earned','+'+xp]];
   $('endStats').innerHTML=st.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
   const qd=G.questsDone||[];
   $('endQuests').innerHTML=qd.length?qd.map(q=>`Quest complete: ${esc(q[0])} <span style="white-space:nowrap">· <i class="coin"></i> +${q[1]}</span>`).join('<br>'):'';
@@ -2447,6 +2448,16 @@ function drawCompass(){
     if(labels[dd]!==undefined){ctx.fillStyle=dd===0?'#ffd23f':'#fff';ctx.font='bold 15px Rubik';ctx.fillText(labels[dd],x,24);}
     else if(dd%15===0){ctx.fillStyle='#ffffffbb';ctx.font='10px Rubik';ctx.fillText(dd,x,22);}else{ctx.fillStyle='#ffffff66';ctx.fillRect(x-0.5,8,1,6);}}
   const st=G.storm;if(p.alive&&Math.hypot(p.pos.x-st.ncx,p.pos.z-st.ncz)>st.nr){let a=Math.atan2(st.ncx-p.pos.x,-(st.ncz-p.pos.z))*180/Math.PI;a=(a+360)%360;let rel=angDiff(hd*Math.PI/180,a*Math.PI/180)*180/Math.PI;rel=clamp(rel,-88,88);const x=W/2+rel*(W/180);ctx.fillStyle='#ff7a45';ctx.beginPath();ctx.moveTo(x,30);ctx.lineTo(x-6,36);ctx.lineTo(x+6,36);ctx.fill();}
+  // teammates more than 50m away: a blue marker with their name and distance (pinned to the edge when behind you)
+  ctx.font='bold 11px Rubik';const tags=[],from=p.alive?p.pos:camera.position;
+  for(const f of G.fighters){if(f===p||!f.alive||f.team!==p.team||f.state==='bus')continue;const d=hdist(from,f.pos);if(d<50)continue;
+    let a=Math.atan2(f.pos.x-from.x,-(f.pos.z-from.z))*180/Math.PI;a=(a+360)%360;
+    const x=W/2+clamp(angDiff(hd*Math.PI/180,a*Math.PI/180)*180/Math.PI,-86,86)*(W/180),t=f.name+' '+Math.round(d)+'m';tags.push({x,t,w:ctx.measureText(t).width+8});}
+  tags.sort((a,b)=>a.x-b.x);let edge=0;
+  for(const g of tags){g.lx=Math.max(g.x,edge+g.w/2);edge=g.lx+g.w/2;}            // push labels apart left to right
+  edge=W;for(let i=tags.length-1;i>=0;i--){const g=tags[i];g.lx=Math.min(g.lx,edge-g.w/2);edge=g.lx-g.w/2;}   // and keep them inside
+  ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#000c';
+  for(const g of tags){ctx.fillStyle='#5fd3ff';ctx.beginPath();ctx.moveTo(g.x,11);ctx.lineTo(g.x-6,3);ctx.lineTo(g.x+6,3);ctx.fill();ctx.strokeText(g.t,g.lx,34);ctx.fillText(g.t,g.lx,34);}
   ctx.fillStyle='#ffd23f';ctx.fillRect(W/2-1,2,2,8);
 }
 
@@ -2899,7 +2910,7 @@ function refreshLobby(){
   $('modeSub').textContent=party?(P.leader===P.me?'You start the match for your party':'Waiting for your party leader to start'):online?(!NET.be?'Not available here yet':NET.user?(ts>1?'Real players · bots fill empty team spots':'Real players · bots fill empty spots'):'Log in to play online'):(ts>1?'You + bot teammates vs bot teams':'You vs 29 bots · works offline');
   refreshSocial();
   const lvl=1+Math.floor(ST.xp/400);$('lvlN').textContent=lvl;$('xpFill').style.width=((ST.xp%400)/4)+'%';
-  const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',ST.dmg],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
+  const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',Math.round(ST.dmg)],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
   $('careerStats').innerHTML=cs.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('');
   document.querySelectorAll('.sw').forEach(el=>{const key=el.dataset.key;el.innerHTML=SWATCH[key].map(c=>`<i data-c="${c}" style="background:${c}" class="${S[key]===c?'on':''}"></i>`).join('');});
   $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);$('sShadow').value=S.shadows?'1':'0';
