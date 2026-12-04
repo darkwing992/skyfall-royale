@@ -1368,6 +1368,15 @@ const OUTFITS=[
   {id:'astro',name:'Star Cadet',price:450,rar:3,suit:'#f2f2f2',accent:'#5c6475',pattern:'stars',acc:'helmet',accCol:'#cfe9ff',desc:'Starry flight suit and a space helmet'},
   {id:'royal',name:'Sky Monarch',price:600,rar:4,suit:'#5a2a8a',accent:'#2a1440',pattern:'stripes',acc:'crown',accCol:'#ffcf3f',desc:'Royal purple and a gold crown'},
   {id:'dawn',name:'Dawnbringer',price:800,rar:4,suit:'#fff4d6',accent:'#d8b45a',pattern:'stars',acc:'halo',accCol:'#ffd86a',glow:'#ffd86a',desc:'Radiant gold suit with a floating halo'},
+  {id:'chef',name:'Head Chef',price:130,rar:1,suit:'#f4f4f0',accent:'#26262b',pattern:'checker',acc:'chef',accCol:'#ffffff',desc:'Checkered whites and a puffy chef hat'},
+  {id:'drifter',name:'Desert Drifter',price:140,rar:1,suit:'#c79a5b',accent:'#4a3220',acc:'cowboy',accCol:'#6b4423',desc:'Dusty trail coat and a wide-brim hat'},
+  {id:'kitty',name:'Kitty Cuddles',price:160,rar:1,suit:'#ff9cc8',accent:'#ffffff',pattern:'stripes',acc:'catears',accCol:'#ff9cc8',desc:'A comfy pink onesie with cat ears'},
+  {id:'beat',name:'Beat Drop',price:240,rar:2,suit:'#18b5a4',accent:'#14233a',pattern:'checker',acc:'headphones',accCol:'#1b1d26',desc:'Fresh kicks energy and big headphones'},
+  {id:'ninja',name:'Shadow Ninja',price:260,rar:2,suit:'#17181f',accent:'#24262f',acc:'ninja',accCol:'#17181f',desc:'Silent black wraps and a red headband'},
+  {id:'hazard',name:'Toxic Hazard',price:280,rar:2,suit:'#f2c418',accent:'#1b1b1b',pattern:'stripes',acc:'shades',accCol:'#111111',glow:'#7dff5a',desc:'A glowing hazard suit. Do not touch'},
+  {id:'magician',name:'Grand Magician',price:380,rar:3,suit:'#1a1f4a',accent:'#7a1020',pattern:'stars',acc:'tophat',accCol:'#111218',desc:'Midnight tailcoat and a tall top hat'},
+  {id:'sage',name:'Arcane Sage',price:420,rar:3,suit:'#4b2a8c',accent:'#25124a',pattern:'stars',acc:'wizard',accCol:'#4b2a8c',glow:'#b98aff',desc:'Starry robes and a pointy wizard hat'},
+  {id:'pumpkin',name:'Pumpkin Knight',price:650,rar:4,suit:'#2a2030',accent:'#ff7a1a',pattern:'flames',acc:'pumpkin',accCol:'#ff7a1a',glow:'#ff8a2a',desc:'A carved pumpkin head with a glowing grin'},
   // a full 3D model rigged on Mixamo (models/cloud.js, A-pose, feet at y=-0.217); piv = where its joints are, so the game's pose bones line up
   {id:'cloud',name:'Cloud Idol',price:700,rar:4,suit:'#b8cce4',accent:'#ffffff',model:'cloud',
     rig:{cx:-0.008,cz:-0.722,feet:-0.217,piv:{head:[0,1.47,0],armL:[-0.15,1.36,0],armR:[0.15,1.36,0],legL:[-0.08,0.93,0],legR:[0.08,0.93,0]},armRot:0.92,armLen:0.5,
@@ -1530,6 +1539,21 @@ function addAccessory(head,type,col){
     for(const s of [-1,1]){add(GEO.sphere,eye,s*0.052,0.15,-0.126,0.05,0.028,0.02,0,-s*0.45);
       add(GEO.cyl,m,s*0.055,0.38,0,0.008,0.12,0.008,0,-s*0.35);
       add(GEO.sphere,M('#b6ff4a',{emissive:'#7dff5a',emissiveIntensity:1.1,flatShading:false}),s*0.077,0.44,0,0.022,0.022,0.022);}}
+  else if(type==='chef'){const w=M('#ffffff',{flatShading:false,roughness:0.8});add(GEO.cyl,w,0,0.25,0.005,0.115,0.12,0.115);
+    for(const [x,z] of [[0,0],[0.06,0.03],[-0.06,0.03],[0,-0.06]])add(GEO.sphere,w,x,0.34,z,0.085,0.07,0.085);}
+  else if(type==='cowboy'){add(GEO.cyl,m,0,0.2,0.005,0.24,0.016,0.22);add(GEO.cyl,m,0,0.27,0.005,0.115,0.12,0.115);add(GEO.cyl,M('#2a1a10'),0,0.235,0.005,0.118,0.025,0.118);}
+  else if(type==='catears'){const pink=M('#ffd0e4');for(const s of [-1,1]){add(GEO.cone,m,s*0.08,0.27,0.01,0.05,0.1,0.022,0,-s*0.35);add(GEO.cone,pink,s*0.08,0.265,-0.012,0.03,0.07,0.01,0,-s*0.35);}}
+  else if(type==='headphones'){const band=new THREE.Mesh(new THREE.TorusGeometry(0.135,0.016,6,20,Math.PI),m);band.position.y=0.11;head.add(band);
+    for(const s of [-1,1]){add(GEO.cyl,m,s*0.135,0.1,0,0.055,0.04,0.055,0,Math.PI/2);add(GEO.cyl,M('#18b5a4',{emissive:'#0c6b60'}),s*0.157,0.1,0,0.04,0.01,0.04,0,Math.PI/2);}}
+  else if(type==='ninja'){add(GEO.cyl,m,0,0.04,0.004,0.124,0.1,0.124);const red=M('#d0262b');add(GEO.cyl,red,0,0.2,0.004,0.123,0.035,0.123);
+    add(GEO.box,red,0.03,0.17,0.15,0.03,0.1,0.015,0.4,0.25);add(GEO.box,red,-0.02,0.16,0.15,0.03,0.11,0.015,0.5,-0.2);}
+  else if(type==='tophat'){add(GEO.cyl,m,0,0.215,0.005,0.17,0.014,0.17);add(GEO.cyl,m,0,0.33,0.005,0.1,0.22,0.1);add(GEO.cyl,M('#7a1020'),0,0.24,0.005,0.102,0.035,0.102);}
+  else if(type==='wizard'){add(GEO.cyl,m,0,0.21,0.005,0.2,0.014,0.2);add(GEO.cone,m,0,0.33,0.02,0.15,0.3,0.15,0.12);
+    add(GEO.sphere,M('#ffe27a',{emissive:'#ffcf3f',emissiveIntensity:1}),0,0.27,-0.12,0.025,0.025,0.012);}
+  else if(type==='pumpkin'){add(GEO.sphere,m,0,0.11,0.005,0.19,0.17,0.18);add(GEO.cyl,M('#4a6b22'),0,0.3,0,0.022,0.06,0.022);
+    const fire=M('#ffd23f',{emissive:'#ff8a00',emissiveIntensity:1.2});
+    for(const s of [-1,1])add(GEO.cone,fire,s*0.065,0.15,-0.16,0.035,0.05,0.01,0,Math.PI);
+    add(GEO.box,fire,0,0.04,-0.165,0.12,0.03,0.01);}
   else if(type==='halo'){const h=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.014,8,32),M(col,{emissive:col,emissiveIntensity:1.2}));h.rotation.x=Math.PI/2;h.position.y=0.34;head.add(h);head.userData.halo=h;}
 }
 // blue lightning guitar slung across the back (rides on the torso bone)
