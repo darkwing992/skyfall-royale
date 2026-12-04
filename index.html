@@ -102,6 +102,12 @@ nav button:hover{color:#fff}
 .chip svg{width:18px;height:18px;fill:#fff;opacity:.9}
 #stormInfo{background:var(--panel);border-radius:10px;padding:6px 10px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
 #stormInfo b{font-size:16px;color:#ffb38a}
+#teamPanel{position:absolute;left:16px;top:16px;width:210px;display:flex;flex-direction:column;gap:6px}
+.tm{background:#0a1026aa;border-radius:10px;padding:6px 9px;font-size:13px}
+.tm b{font-weight:800}.tm .st{float:right;font-size:11px;font-weight:800;color:#ff7a6a}
+.tm .tb{height:6px;border-radius:3px;background:#0009;margin-top:3px;overflow:hidden}.tm .tb i{display:block;height:100%;transition:width .2s}
+.tm .tb .s{background:#3fb4f0}.tm .tb .h{background:#4fd36a}.tm.down .tb .h{background:#e5483a}.tm.out{opacity:.45}.tm.out .st{color:#ccc}
+#bottomLeft.down .bar2.hp i{background:linear-gradient(#ff8a7a,#d8392b)}
 #killfeed{position:absolute;left:16px;top:40%;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 #killfeed div{background:var(--panel);padding:4px 10px;border-radius:8px;transition:opacity .6s}
 #killfeed .me{color:var(--gold)}
@@ -393,6 +399,7 @@ nav button:hover{color:#fff}
     </div>
     <div id="stormInfo"><span id="stormLbl">Storm forms in</span><b id="stormTime">0:00</b></div>
   </div>
+  <div id="teamPanel" class="hidden"></div>
   <div id="killfeed"></div>
   <div id="crosshair"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i><i class="d"></i></div>
   <div id="hitmark"></div>
@@ -1658,19 +1665,54 @@ function hurt(t,amt,by,o={}){
     if(sharesFor(by))netEv(evBy(by,{k:'hit',to:t.netId,d:amt,h:!!o.head,w:o.weapon||'Pickaxe'}));   // you, or a bot this game runs
     return;
   }
-  let sp=0;if(!o.storm&&!o.fall&&t.shield>0){sp=Math.min(t.shield,amt);t.shield-=sp;}
-  t.hp-=amt-sp;t.flinchT=0.2;t.emoteT=0;
+  let sp=0;
+  if(t.down)t.downHp-=amt;
+  else{if(!o.storm&&!o.fall&&t.shield>0){sp=Math.min(t.shield,amt);t.shield-=sp;}t.hp-=amt-sp;}
+  t.flinchT=0.2;t.emoteT=0;
   if(by&&by.isPlayer&&by!==t){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':(sp>0?'#7fdcff':'#ffffff'),o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);}
   if(t.isPlayer){flash(o.storm?0.3:0.65);if(!o.storm)sfx('hurt',0.5);if(by&&by!==t)showDamageDir(t,by);}
+  if(t.down){if(t.downHp<=0)eliminate(t,by&&by!==t?by:t.downBy,o);return;}
   if(t.ai&&by&&by!==t&&t.state==='ground'){
     const ai=t.ai;
     if(ai.mode!=='fight'||!ai.canSee){ai.mode='fight';ai.enemy=by;ai.seenT=G.time;ai.lastSeen.copy(by.pos);ai.react=Math.max(ai.react,0.6);ai.track.set(by.pos.x+rand(-3,3),by.pos.y+rand(0,2),by.pos.z+rand(-3,3));ai.breakTarget=null;}
     if(ai.buildCd<=0&&t.mats.wood>=10&&Math.random()<BOT.buildCh&&hdist(t.pos,by.pos)>5){botBuildCover(t,by);ai.buildCd=rand(2.5,5);}
   }
-  if(t.hp<=0)eliminate(t,by,o);
+  if(t.hp<=0){if(canKnock(t))knock(t,by);else eliminate(t,by,o);}
+}
+/* ---- knocked down & revive (Duos, Trios, Squads) ----
+   A lethal hit knocks you down while a teammate is still standing. Downed fighters crawl and bleed out over 40s
+   (enemy hits speed that up). A teammate holds E next to them for 4s to bring them back with 30 health.
+   If nobody on the team is left standing, everyone downed is eliminated. The game that owns a fighter decides. */
+const REVIVE_T=4,BLEED_T=40;
+const canKnock=t=>G.teamSize>1&&G.fighters.some(f=>f!==t&&f.alive&&!f.down&&f.team===t.team);
+function knock(t,by){
+  by=by&&by!==t?by:null;
+  t.down=true;t.hp=1;t.shield=0;t.downHp=100;t.downBy=by;t.reload=null;t.using=null;t.buildMode=false;t.emoteT=0;t.reviving=null;
+  if(t.ai){t.ai.mode='move';t.ai.enemy=null;t.ai.revive=null;}
+  if(t.isPlayer){updateHeld(t);notify('You\'re knocked down! A teammate can revive you',3);sfx('hurt',0.9);}
+  if(sharesFor(t))netEv(evBy(t,{k:'down',by:by&&by.netId?by.netId:null}));
+  feedDown(t,by);
+}
+function feedDown(t,by){
+  if(by&&by.isPlayer){hud.elimMsg.innerHTML='Knocked down <b>'+esc(t.name)+'</b>';elimT=2;sfx('head',0.6);}
+  feed(by?`<b>${esc(by.name)}</b> knocked down <b>${esc(t.name)}</b>`:`<b>${esc(t.name)}</b> is knocked down`,(by&&by.isPlayer)||t.team===G.player.team);
+}
+// downed fighter within reach of p (a teammate), or null
+function reviveTarget(p){let best=null,bd=2.6;for(const f of G.fighters){if(f===p||!f.alive||!f.down||f.team!==p.team)continue;const d=hdist(f.pos,p.pos);if(d<bd&&Math.abs(f.pos.y-p.pos.y)<2.5){bd=d;best=f;}}return best;}
+function reviveFighter(f,by){
+  if(!f.alive||!f.down)return;
+  feed(`<b>${esc(by.name)}</b> revived <b>${esc(f.name)}</b>`,f.team===G.player.team);
+  if(f.isRemote){f.down=false;if(sharesFor(by))netEv(evBy(by,{k:'revive',to:f.netId}));return;}   // the game that runs them brings them back
+  f.down=false;f.hp=30;f.shield=0;f.downBy=null;
+  if(f.isPlayer){notify(by.name+' revived you!',2.5);sfx('pickup',0.8);updateHeld(f);}
+}
+function tickDowned(dt){
+  for(const f of G.fighters){if(!f.alive||!f.down||f.isRemote)continue;
+    f.downHp-=dt*100/BLEED_T;
+    if(f.downHp<=0||!G.fighters.some(x=>x!==f&&x.alive&&!x.down&&x.team===f.team))eliminate(f,f.downBy,{weapon:'Knocked out'});}
 }
 function eliminate(t,by,o){
-  t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
+  t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
   for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
   if(t.isPlayer)for(const k in t.ammo)if(t.ammo[k]>0)dropItem({kind:'ammo',type:k,count:t.ammo[k]},t.pos,1.4,t);
@@ -1706,6 +1748,7 @@ function teamTag(name){
 // another online player died (their client sends their loot drops separately)
 function remoteEliminate(f,byId,weapon,how,left){
   if(!f.alive)return;
+  f.down=false;
   f.alive=false;f.hp=0;f.deathT=left?3:0;f.using=null;f.reload=null;f.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==f.hitbox);
   const by=byId===G.me?G.player:(byId?(G.remote.get(byId)||G.botsById.get(byId)||null):null);
@@ -1914,11 +1957,19 @@ function updateBot(b,dt){
     if(d>2)b.yaw=Math.atan2(-dx,-dz);
     skydive(b,dt,d>2?{x:dx/d,z:dz/d}:{x:0,z:0},false);return;
   }
+  if(b.down){b.vel.x=b.vel.z=0;b.vel.y-=22*dt;physics(b,dt);return;}
   tickReloadUse(b,dt);
   ai.think-=dt;if(ai.think<=0){ai.think=0.2+Math.random()*0.12;botThink(b);}
   let wx=0,wz=0,speed=6.4,jump=false;if(b.using)speed=2.4;
   const fwd={x:-Math.sin(b.yaw),z:-Math.cos(b.yaw)},right={x:Math.cos(b.yaw),z:-Math.sin(b.yaw)};
-  if(b.emoteT>0&&ai.mode!=='fight'){/* celebrating: stand still */}
+  if(ai.mode==='fight'||(ai.revive&&(!ai.revive.alive||!ai.revive.down))){ai.revive=null;ai.revT=0;}
+  else if(!ai.revive&&G.teamSize>1&&(ai.revScan=(ai.revScan||0)-dt)<=0){ai.revScan=0.5;ai.revive=G.fighters.find(f=>f!==b&&f.alive&&f.down&&f.team===b.team&&hdist(f.pos,b.pos)<80)||null;ai.revT=0;}
+  if(ai.revive){   // go to a downed teammate and pick them up
+    const f=ai.revive,dx=f.pos.x-b.pos.x,dz=f.pos.z-b.pos.z,d=Math.hypot(dx,dz);
+    b.yaw+=angDiff(b.yaw,Math.atan2(-dx,-dz))*Math.min(1,dt*6);
+    if(d>1.6){wx=fwd.x;wz=fwd.z;}else{ai.revT+=dt;if(ai.revT>=REVIVE_T){reviveFighter(f,b);ai.revive=null;}}
+  }
+  else if(b.emoteT>0&&ai.mode!=='fight'){/* celebrating: stand still */}
   else if(ai.breakTarget&&ai.mode!=='fight'){
     const s=ai.breakTarget;ai.breakT-=dt;
     if(s.dead||ai.breakT<=0)ai.breakTarget=null;
@@ -2021,6 +2072,7 @@ function startMatch(opts={}){
     // fighters
     const pl=makeFighter(myName(),true,lookColors());
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;G.fighters.push(pl);
+    notifyT=0;   // don't carry a message over from the last match
     G.teamSize=online?(opts.size||1):teamSize();
     pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
@@ -2048,6 +2100,7 @@ function startMatch(opts={}){
     });
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     for(const f of G.fighters)if(f!==pl&&f.team===pl.team)f.model.group.add(teamTag(f.name));   // teammates get a name over their head
+    buildTeamPanel();
     $('loading').classList.add('hidden');
     mode='game';document.body.classList.remove('lobbyBg');
     $('lobby').classList.add('hidden');$('hud').classList.remove('hidden');
@@ -2137,6 +2190,11 @@ function updatePlayer(dt){
   const mx=(keys.KeyD?1:0)-(keys.KeyA?1:0),mz=(keys.KeyW?1:0)-(keys.KeyS?1:0);
   let wx=fwd.x*mz+right.x*mx,wz=fwd.z*mz+right.z*mx;const wl=Math.hypot(wx,wz);if(wl>0){wx/=wl;wz/=wl;}
   if(p.state==='fall'||p.state==='glide'){skydive(p,dt,{x:wx,z:wz},pressed.Space);return;}
+  if(p.down){if(p.onGround){p.vel.x=wx*1.6;p.vel.z=wz*1.6;}p.vel.y-=22*dt;physics(p,dt);return;}   // knocked: crawl only
+  const rv=p.onGround?reviveTarget(p):null;
+  if(rv&&keys.KeyE){if(!p.reviving||p.reviving.f!==rv)p.reviving={f:rv,t:0,total:REVIVE_T};p.reviving.t+=dt;wx=wz=0;
+    if(p.reviving.t>=REVIVE_T){reviveFighter(rv,p);p.reviving=null;}}
+  else p.reviving=null;
   for(let i=0;i<6;i++)if(pressed['Digit'+(i+1)])selectSlot(p,i);
   if(wheel){const n=((p.sel+(wheel>0?1:-1))%6+6)%6;selectSlot(p,n);wheel=0;}
   const enter=pc=>{if(!p.buildMode){p.buildMode=true;p.reload=null;p.using=null;}p.piece=pc;updateHeld(p);};
@@ -2144,7 +2202,7 @@ function updatePlayer(dt){
   if(pressed.KeyB){if(p.buildMode){p.buildMode=false;updateHeld(p);}else enter(p.piece);}
   if(pressed.KeyV&&p.onGround){p.emoteT=p.emoteT>0?0:6;p.reload=null;p.using=null;if(p.emoteT>0)questEvent('emote');}
   if(pressed.KeyG){p.matSel=MATKEYS[(MATKEYS.indexOf(p.matSel)+1)%3];sfx('click');}
-  if(pressed.KeyE){const t=findInteract(p);if(t){if(t.type==='chest')openChest(t.c,p);else pickupItem(p,t.it);}}
+  if(pressed.KeyE&&!rv){const t=findInteract(p);if(t){if(t.type==='chest')openChest(t.c,p);else pickupItem(p,t.it);}}
   tickReloadUse(p,dt);
   const ads=isADS();
   const speed=7*(p.using?0.45:1)*(ads?0.65:1)*(p.inWater?0.6:1);
@@ -2284,6 +2342,8 @@ function animateFighter(f,dt){
   // gliding: hang from the glider bar, legs swaying
   if(f.state==='glide'){const s=Math.sin(t*2.2);sk(B,-0.2,0,s*0.06);B.position.y=1;sk(m.head,0.25,0,0);
     sk(m.armL,Math.PI*0.94,0,-0.3);sk(m.armR,Math.PI*0.94,0,0.3);sk(m.legL,0.15+s*0.2,0,-0.05);sk(m.legR,0.05-s*0.2,0,0.05);m.glider.rotation.z=s*0.05;m.hold.visible=false;return;}
+  if(f.down){const c=Math.sin(t*5)*Math.min(1,Math.hypot(f.vel.x,f.vel.z));sk(B,-1.3,0,0);B.position.y=0.42;sk(m.head,-0.8,0,0);
+    sk(m.armL,2.7+c*0.5,0,-0.3);sk(m.armR,2.7-c*0.5,0,0.3);sk(m.legL,0.15+c*0.4,0,-0.12);sk(m.legR,0.15-c*0.4,0,0.12);m.hold.visible=false;return;}
   m.hold.visible=true;
   const hs=Math.hypot(f.vel.x,f.vel.z),run=Math.min(1,hs/6.5);
   if(f.onGround&&hs>0.5)f.walkPhase+=dt*hs*1.45;
@@ -2371,7 +2431,9 @@ function updateHUD(dt){
   setT(hud.stormLbl,st.state==='wait'?(st.phase===0?'Storm forms in':'Storm shrinks in'):st.state==='shrink'?'Storm closing':'Final circle');
   setT(hud.stormTime,st.state==='final'?'—':fmtT(st.t));
   hud.shFill.style.width=p.shield+'%';setT(hud.shTxt,String(Math.ceil(p.shield)));
-  hud.hpFill.style.width=Math.max(0,p.hp)+'%';setT(hud.hpTxt,String(Math.max(0,Math.ceil(p.hp))));
+  const hpv=p.down?p.downHp:p.hp;$('bottomLeft').classList.toggle('down',!!p.down);
+  hud.hpFill.style.width=Math.max(0,hpv)+'%';setT(hud.hpTxt,String(Math.max(0,Math.ceil(hpv))));
+  updateTeamPanel();
   const it=curItem(p);
   if(it&&it.kind==='weapon'&&!p.buildMode){setT(hud.ammoIn,String(it.ammoIn));setT(hud.ammoRes,String(p.ammo[WEAPONS[it.id].ammo]));}else{setT(hud.ammoIn,'');setT(hud.ammoRes,'');}
   document.querySelectorAll('.mat').forEach(el=>{const k=el.dataset.m;el.classList.toggle('on',p.matSel===k);setT(el.querySelector('span'),String(p.mats[k]));});
@@ -2380,14 +2442,18 @@ function updateHUD(dt){
   if(p.buildMode)document.querySelectorAll('.bp').forEach(el=>el.classList.toggle('on',el.dataset.p===p.piece));
   // prompt
   let pr='';
-  if(p.alive&&p.state==='ground'){const t=findInteract(p);if(t){if(t.type==='chest')pr='<b>E</b> Open Supply Crate';else{const L=itemLabel(t.it.item);pr=`<b>E</b> Pick up <span style="color:${L.r.c}">${esc(L.t)}</span> <small style="opacity:.7">${L.r.n}</small>`;}}}
+  const rvt=p.alive&&!p.down&&p.state==='ground'?reviveTarget(p):null;
+  if(rvt)pr='<b>Hold E</b> Revive '+esc(rvt.name);
+  else if(p.alive&&!p.down&&p.state==='ground'){const t=findInteract(p);if(t){if(t.type==='chest')pr='<b>E</b> Open Supply Crate';else{const L=itemLabel(t.it.item);pr=`<b>E</b> Pick up <span style="color:${L.r.c}">${esc(L.t)}</span> <small style="opacity:.7">${L.r.n}</small>`;}}}
   if(pr){hud.prompt.classList.remove('hidden');if(txtCache.get(hud.prompt)!==pr){txtCache.set(hud.prompt,pr);hud.prompt.innerHTML=pr;}}else hud.prompt.classList.add('hidden');
   // progress
-  if(p.reload||p.using){hud.progress.classList.remove('hidden');const o=p.reload||p.using;setT(hud.progLbl,p.reload?'Reloading':'Using '+HEALS[p.slots[p.using.slot].id].name);hud.progFill.style.width=(o.t/o.total*100)+'%';}else hud.progress.classList.add('hidden');
+  if(p.down||p.reviving){hud.progress.classList.remove('hidden');setT(hud.progLbl,p.down?'Knocked down · bleeding out':'Reviving '+p.reviving.f.name);hud.progFill.style.width=(p.down?Math.max(0,p.downHp):p.reviving.t/REVIVE_T*100)+'%';}
+  else if(p.reload||p.using){hud.progress.classList.remove('hidden');const o=p.reload||p.using;setT(hud.progLbl,p.reload?'Reloading':'Using '+HEALS[p.slots[p.using.slot].id].name);hud.progFill.style.width=(o.t/o.total*100)+'%';}else hud.progress.classList.add('hidden');
   // center messages
   let cm='',sm='';
   if(p.alive&&p.state==='bus'){if(!G.doorsOpen){cm='Boarding the Skybarge';sm='Doors open in '+Math.ceil(Math.max(0,3-G.bus.t/G.bus.speed))+' — press M for the map';}else{cm='Press SPACE to jump';sm='Look around with the mouse · M opens the map';}}
   else if(p.alive&&p.state==='fall'){sm='SPACE to deploy glider · WASD to steer';}
+  else if(p.down)sm='Crawl to a teammate · they hold E to revive you';
   if(notifyT>0){notifyT-=dt;if(!cm)cm=notifyTxt;}
   setT(hud.centerMsg,cm);hud.centerMsg.style.opacity=cm?1:0;setT(hud.subMsg,sm);
   elimT-=dt;hud.elimMsg.style.opacity=elimT>0?1:0;
@@ -2425,6 +2491,16 @@ function drawMini(){
   ctx.font='bold 10px Rubik';ctx.textAlign='center';for(const q of POIS){const a=tx(q.x,q.z);if(a[0]<-40||a[0]>W+40||a[1]<-10||a[1]>W+10)continue;ctx.lineWidth=3;ctx.strokeStyle='#0008';ctx.strokeText(q.name,a[0],a[1]);ctx.fillStyle='#fff';ctx.fillText(q.name,a[0],a[1]);}
   drawMates(ctx,tx,4);
   if(p.alive&&p.state!=='bus')drawArrow(ctx,W/2,W/2,p.yaw,7);
+}
+function buildTeamPanel(){
+  G.mates=G.fighters.filter(f=>f!==G.player&&f.team===G.player.team);
+  $('teamPanel').innerHTML=G.mates.map(f=>`<div class="tm"><b>${esc(f.name)}</b><span class="st"></span><div class="tb"><i class="s"></i></div><div class="tb"><i class="h"></i></div></div>`).join('');
+  $('teamPanel').classList.toggle('hidden',!G.mates.length);
+}
+function updateTeamPanel(){
+  const rows=$('teamPanel').children;
+  G.mates.forEach((f,i)=>{const r=rows[i];if(!r)return;r.className='tm'+(!f.alive?' out':f.down?' down':'');setT(r.children[1],!f.alive?'OUT':f.down?'KNOCKED':'');
+    r.children[2].firstChild.style.width=(f.alive&&!f.down?clamp(f.shield,0,100):0)+'%';r.children[3].firstChild.style.width=(f.alive?clamp(f.down?f.downHp:f.hp,0,100):0)+'%';});
 }
 function drawMates(ctx,tx,r){for(const f of G.fighters){if(f===G.player||!f.alive||f.team!==G.player.team||f.state==='bus')continue;const a=tx(f.pos.x,f.pos.z);ctx.fillStyle='#5fd3ff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);ctx.fill();ctx.stroke();}}
 function drawBigMap(){
@@ -2473,6 +2549,7 @@ function updateGame(dt){
   updateStorm(dt);
   updatePlayer(dt);
   for(const f of G.fighters)if(f.ai&&f.alive)updateBot(f,dt);
+  tickDowned(dt);
   if(G.online){
     // smooth movement for players and bots whose games run on someone else's computer
     for(const f of G.fighters){if(!f.isRemote||!f.alive||!f.gotState)continue;if(f.pos.distanceTo(f.netPos)>10)f.pos.copy(f.netPos);else f.pos.lerp(f.netPos,1-Math.exp(-dt*(f.isBot?8:12)));}
@@ -2519,7 +2596,7 @@ function onNet(m){
 function heldDesc(p){const it=curItem(p);if(p.buildMode||!it)return 'none';if(it.kind==='pickaxe')return 'pick';if(it.kind==='weapon')return 'w:'+it.id+':'+it.rarity;return 'h:'+it.id+':0';}
 function sendState(){
   const p=G.player;if(!p.alive)return;const r=v=>Math.round(v*100)/100;
-  netSend({t:'st',p:[r(p.pos.x),r(p.pos.y),r(p.pos.z)],v:[r(p.vel.x),r(p.vel.y),r(p.vel.z)],yw:r(p.yaw),pt:r(p.pitch),s:p.state,og:p.onGround?1:0,hp:Math.ceil(p.hp),sh:Math.ceil(p.shield),
+  netSend({t:'st',p:[r(p.pos.x),r(p.pos.y),r(p.pos.z)],v:[r(p.vel.x),r(p.vel.y),r(p.vel.z)],yw:r(p.yaw),pt:r(p.pitch),s:p.state,og:p.onGround?1:0,hp:Math.ceil(p.down?p.downHp:p.hp),sh:Math.ceil(p.shield),dn:p.down?1:0,
     it:heldDesc(p),bm:p.buildMode?1:0,rl:p.reload?r(p.reload.t/p.reload.total):-1,us:p.using?1:0,em:p.emoteT>0?1:0,sw:p.swingT>0?1:0});
 }
 /* ---- bots in online matches ----
@@ -2533,15 +2610,15 @@ const NET_STATES=['bus','fall','glide','ground'];
 function sendBots(){ // every bot's position and pose in one small message, 5 times a second
   const r=v=>Math.round(v*100)/100,d=[];
   for(const b of G.botsById.values()){if(!b.alive)continue;
-    d.push([b.netId,r(b.pos.x),r(b.pos.y),r(b.pos.z),r(b.vel.x),r(b.vel.y),r(b.vel.z),r(b.yaw),r(b.pitch),NET_STATES.indexOf(b.state),b.onGround?1:0,Math.ceil(b.hp),Math.ceil(b.shield),heldDesc(b),
-      (b.buildMode?1:0)|(b.reload?2:0)|(b.using?4:0)|(b.emoteT>0?8:0)|(b.swingT>0?16:0)]);}
+    d.push([b.netId,r(b.pos.x),r(b.pos.y),r(b.pos.z),r(b.vel.x),r(b.vel.y),r(b.vel.z),r(b.yaw),r(b.pitch),NET_STATES.indexOf(b.state),b.onGround?1:0,Math.ceil(b.down?b.downHp:b.hp),Math.ceil(b.shield),heldDesc(b),
+      (b.buildMode?1:0)|(b.reload?2:0)|(b.using?4:0)|(b.emoteT>0?8:0)|(b.swingT>0?16:0)|(b.down?32:0)]);}
   netSend({t:'bots',d});
 }
 function applyBots(d){
   if(!Array.isArray(d))return;
   for(const a of d){if(!Array.isArray(a))continue;const b=G.botsById.get(a[0]);if(!b||!b.alive||!b.isRemote)continue;
     const fl=+a[14]||0;
-    applyNetState(b,{p:[a[1],a[2],a[3]],v:[a[4],a[5],a[6]],yw:a[7],pt:a[8],s:NET_STATES[a[9]]||'ground',og:a[10],hp:a[11],sh:a[12],it:a[13],bm:fl&1,rl:fl&2?0.5:-1,us:fl&4,em:fl&8,sw:fl&16});}
+    applyNetState(b,{p:[a[1],a[2],a[3]],v:[a[4],a[5],a[6]],yw:a[7],pt:a[8],s:NET_STATES[a[9]]||'ground',og:a[10],hp:a[11],sh:a[12],it:a[13],bm:fl&1,rl:fl&2?0.5:-1,us:fl&4,em:fl&8,sw:fl&16,dn:fl&32});}
 }
 // the first player still in the match runs the bots; if they leave, the next player's game takes over
 function updateBotHost(){
@@ -2565,6 +2642,7 @@ function applyNetState(f,m){
   f.yaw=+m.yw||0;f.pitch=+m.pt||0;f.state=['bus','fall','glide','ground'].includes(m.s)?m.s:'ground';f.onGround=!!m.og;
   f.hp=+m.hp||0;f.shield=+m.sh||0;f.buildMode=!!m.bm;f.reload=m.rl>=0?{t:+m.rl,total:1}:null;f.using=m.us?{t:0,total:1,slot:1}:null;
   f.emoteT=m.em?0.3:0;if(m.sw&&!(f.swingT>0))f.swingT=0.3;
+  f.down=!!m.dn;if(f.down){f.downHp=f.hp;f.hp=1;}   // while down, the health number is the bleed-out meter
   if(f.heldDesc!==m.it){f.heldDesc=m.it;const d=String(m.it||'none').split(':');
     if(d[0]==='pick')f.sel=0;
     else if(d[0]==='w'&&WEAPONS[d[1]]){f.slots[1]={kind:'weapon',id:d[1],rarity:clamp(+d[2]|0,0,4),ammoIn:1};f.sel=1;}
@@ -2594,6 +2672,8 @@ function onRemoteEvent(from,e){
     case 'pick':{const it=G.itemById.get(e.id);if(it&&!it.dead)removeItem(it);break;}
     case 'icount':{const it=G.itemById.get(e.id);if(it&&!it.dead)it.item.count=+e.c||1;break;}
     case 'dead':if(f)remoteEliminate(f,e.by,e.w,e.how);break;
+    case 'down':if(f&&f.alive){f.down=true;f.downHp=100;feedDown(f,e.by===G.me?G.player:(e.by?(G.remote.get(e.by)||G.botsById.get(e.by)||null):null));}break;
+    case 'revive':{const t=e.to===G.me?G.player:(amBotHost()?G.botsById.get(e.to):null);if(f&&t&&!t.isRemote)reviveFighter(t,f);break;}
   }
 }
 /* ---- matchmaking overlay ---- */
