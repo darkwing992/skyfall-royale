@@ -22,6 +22,55 @@
       ".read": "auth != null",
       ".indexOn": ["created"],
       "$match": { ".write": "auth != null" }
+    },
+    "names": {
+      "$name": {
+        ".read": "auth != null",
+        ".write": "auth != null && newData.val() === auth.uid && (!data.exists() || data.val() === auth.uid)"
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$f": {
+          ".write": "auth != null && (auth.uid === $uid || (auth.uid === $f && (!newData.exists() || root.child('requests/' + $f + '/' + $uid).exists())))"
+        }
+      }
+    },
+    "requests": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $to || auth.uid === $from)",
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        }
+      }
+    },
+    "presence": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "invites": {
+      "$to": {
+        ".read": "auth != null && auth.uid === $to",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $to || (auth.uid === $from && root.child('friends/' + $to + '/' + $from).exists()))"
+        }
+      }
+    },
+    "parties": {
+      "$leader": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === $leader",
+        "match": { ".write": "auth != null" },
+        "members": {
+          "$m": {
+            ".write": "auth != null && auth.uid === $m && (data.exists() || !newData.exists() || root.child('invites/' + $m + '/' + $leader).exists())"
+          }
+        }
+      }
     }
   }
 }

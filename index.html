@@ -221,6 +221,20 @@ nav button:hover{color:#fff}
 #mmList{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px;max-width:420px}
 #mmList span{background:#ffffff18;border-radius:8px;padding:4px 10px;font-weight:600}
 #mmList span.me{background:#ffcf3f;color:#2a1600}
+#teamModes .modeBtn{padding:6px 11px;font-size:12px}
+#partyBar{background:var(--panel2);border-radius:12px;padding:8px 14px;font-size:13px;max-width:340px;text-align:right}
+#friendsCard{position:absolute;left:24px;top:24px;width:420px;max-height:calc(100% - 48px);overflow:auto}
+#friendsCard h4{margin:16px 0 2px;font-size:12px;text-transform:uppercase;color:#c8d0f5;letter-spacing:.06em}
+.fadd{display:flex;gap:8px;margin-top:8px}
+.fadd input{flex:1;min-width:0;padding:10px;border-radius:10px;border:2px solid #ffffff2a;background:#0b1030;color:#fff;font-family:inherit;font-size:14px}
+.fadd input:focus{outline:none;border-color:#ffcf3f}
+#fMsg{min-height:18px;margin-top:6px;font-size:13px;color:#ffe27a;font-weight:600}
+.frow{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffffff10;border-radius:10px;padding:8px 10px;margin-top:6px}
+.frow small{display:block;font-size:12px;color:#c8d0f5}
+.frow .btn,#fParty>.btn{padding:5px 11px;font-size:12px;margin:0 0 0 4px}
+#fParty>.btn{margin:8px 0 0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#777;margin-right:5px}.dot.on{background:#5be37a}
+.badge{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:#ff5a4a;color:#fff;font-size:11px;font-style:normal;margin-left:4px}
 #loading{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-family:Bungee;font-size:32px;background:#0b1030}
 </style>
 </head>
@@ -236,6 +250,7 @@ nav button:hover{color:#fff}
       <button data-tab="locker">Locker</button>
       <button data-tab="shop">Shop</button>
       <button data-tab="quests">Quests</button>
+      <button data-tab="friends">Friends<i id="friendBadge" class="badge hidden"></i></button>
       <button data-tab="career">Career</button>
       <button data-tab="settings">Settings</button>
     </nav>
@@ -263,9 +278,23 @@ nav button:hover{color:#fff}
     </div>
     <div id="nameTag"><input id="nameInput" maxlength="16" spellcheck="false"><div>DRAG TO SPIN · READY UP</div></div>
     <div id="playBox">
+      <div id="partyBar" class="hidden"></div>
       <div class="modes"><button class="modeBtn on" data-m="bots">Bot lobby</button><button class="modeBtn" data-m="online">Online</button></div>
+      <div class="modes" id="teamModes"><button class="modeBtn teamBtn" data-s="1">Solo</button><button class="modeBtn teamBtn" data-s="2">Duos</button><button class="modeBtn teamBtn" data-s="3">Trios</button><button class="modeBtn teamBtn" data-s="4">Squads</button></div>
       <div class="mode"><span id="modeTitle">BOT LOBBY · 30 PLAYERS</span><small id="modeSub">29 bots</small></div>
       <button id="playBtn">PLAY</button>
+    </div>
+  </div>
+
+  <div class="pane hidden" id="tab-friends">
+    <div id="friendsCard" class="card">
+      <h3>Friends</h3>
+      <p id="fGuest" class="hint">Log in to add friends and team up with them.</p>
+      <div id="fBody">
+        <div class="fadd"><input id="fName" maxlength="16" placeholder="Add a friend by username" spellcheck="false" autocomplete="off"><button class="btn y" id="fAddBtn">Add</button></div>
+        <div id="fMsg"></div>
+        <div id="fParty"></div><div id="fInvites"></div><div id="fRequests"></div><div id="fList"></div>
+      </div>
     </div>
   </div>
 
@@ -468,7 +497,7 @@ const hdist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
 
 /* ================= SAVE ================= */
-const DEF={name:'Player',suit:'#ff7a45',accent:'#283350',visor:'#5ff2ff',skin:'#f1c9a5',glider:'#ffd23f',sens:1,fov:78,shadows:1,vol:0.6,diff:1,wins:0,kills:0,matches:0,top5:0,bestKills:0,xp:0,dmg:0};
+const DEF={team:1,name:'Player',suit:'#ff7a45',accent:'#283350',visor:'#5ff2ff',skin:'#f1c9a5',glider:'#ffd23f',sens:1,fov:78,shadows:1,vol:0.6,diff:1,wins:0,kills:0,matches:0,top5:0,bestKills:0,xp:0,dmg:0};
 const S=Object.assign({},DEF);
 /* Saving: your coins and items live in this browser (guest) or in your account (logged in) — never in the game
    files — so publishing a new version of the game can't touch them. To be extra safe the save is written twice
@@ -584,6 +613,16 @@ const MATKEYS=['wood','stone','metal'];
 // bot skill is fixed (no difficulty setting): slow reactions, laggy tracking, wide misses
 const BOT={aimErr:0.1,react:0.85,buildCh:0.35,headCh:0.04,track:2.6,maxRange:0.75};
 const MAX_FIGHTERS=30; // every match has 30 fighters: real players, with bots filling the rest
+const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
+const teamSize=()=>[1,2,3,4].includes(S.team)?S.team:1;
+// which team each bot joins: first the open spots on players' teams, then new teams of `size`
+function teamPlan(playerTeams,size,bots){
+  const cnt={},out=[];for(const t of playerTeams)cnt[t]=(cnt[t]||0)+1;
+  let next=Math.max(-1,...playerTeams)+1,fill=0;
+  for(const t in cnt)while(cnt[t]<size&&out.length<bots){out.push(+t);cnt[t]++;}
+  while(out.length<bots){out.push(next);if(++fill===size){fill=0;next++;}}
+  return out;
+}
 const ICON={
   pickaxe:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M6 15c10-9 26-9 36 0l-3 3c-6-4-12-5-17-4l16 26-4 3-16-26c-4 1-7 3-7 3z"/></svg>',
   pistol:'<svg viewBox="0 0 48 48"><path fill="currentColor" d="M6 14h34v8H24l-3 14h-9l3-14H6z"/></svg>',
@@ -1612,7 +1651,7 @@ function applyHeal(f,slot){
   if(f.isPlayer){sfx('heal',0.6);questEvent('heal');}
 }
 function hurt(t,amt,by,o={}){
-  if(!t.alive)return;amt=Math.max(1,Math.round(amt));
+  if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fireamt=Math.max(1,Math.round(amt));
   if(t.isRemote){ // fighters run by another player's game own their own health: tell that game, show feedback locally
     if(by&&by.isPlayer){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':'#ffffff',o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);t.flinchT=0.2;}
     if(sharesFor(by))netEv(evBy(by,{k:'hit',to:t.netId,d:amt,h:!!o.head,w:o.weapon||'Pickaxe'}));   // you, or a bot this game runs
@@ -1643,11 +1682,26 @@ function eliminate(t,by,o){
   else if(o.fall)txt=`<b>${esc(t.name)}</b> took a hard landing`;
   else txt=`<b>${esc(t.name)}</b> was eliminated`;
   feed(txt,(by&&by.isPlayer)||t.isPlayer);
-  const alive=aliveCount();
-  if(t.isPlayer){G.placement=alive+1;G.spectate=by&&by.alive?by:null;setTimeout(()=>endMatch(false),2400);}
-  else if(!G.online&&G.player.alive&&alive===1&&!G.won){G.won=true;G.placement=1;setTimeout(()=>endMatch(true),1300);}
+  if(t.isPlayer)G.spectate=by&&by.alive?by:null;
+  checkTeamEnd();
 }
 const aliveCount=()=>G.fighters.reduce((n,f)=>n+(f.alive?1:0),0);
+const teamsAlive=()=>new Set(G.fighters.filter(f=>f.alive).map(f=>f.team)).size;
+// after every death: your whole team is out -> you lose; only your team is left -> you all win
+function checkTeamEnd(){
+  if(!G||G.over||G.won||G.lost)return;
+  const p=G.player,alive=G.fighters.filter(f=>f.alive),mine=alive.filter(f=>f.team===p.team);
+  if(!mine.length){G.lost=true;G.placement=teamsAlive()+1;setTimeout(()=>endMatch(false),2400);return;}
+  if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name);}
+  if(mine.length===alive.length){G.won=true;G.placement=1;setTimeout(()=>endMatch(true),1300);}
+}
+function teamTag(name){
+  const c=document.createElement('canvas');c.width=256;c.height=48;const g=c.getContext('2d');
+  g.font='bold 28px Rubik, sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000a';g.strokeText(name,128,34);g.fillStyle='#5fd3ff';g.fillText(name,128,34);
+  const t=new THREE.CanvasTexture(c);disposables.push(t);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthTest:false}));sp.scale.set(2.4,0.45,1);sp.position.y=2.55;sp.renderOrder=5;
+  return sp;
+}
 // another online player died (their client sends their loot drops separately)
 function remoteEliminate(f,byId,weapon,how,left){
   if(!f.alive)return;
@@ -1661,6 +1715,7 @@ function remoteEliminate(f,byId,weapon,how,left){
   else if(how==='fall')txt=`<b>${esc(f.name)}</b> took a hard landing`;
   else txt=`<b>${esc(f.name)}</b> was eliminated`;
   feed(txt,by&&by.isPlayer);
+  checkTeamEnd();
 }
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -1804,7 +1859,7 @@ function botThink(b){
   ai.switchCd-=0.25;
   const armed=hasWeapon(b);
   let best=null,bd=1e9;const range=armed?(G.storm.phase>=2?85:65):0;
-  if(armed)for(const o of G.fighters){if(o===b||!o.alive||o.state==='bus')continue;const d=b.pos.distanceTo(o.pos);if(d<range&&d<bd){bd=d;best=o;}}
+  if(armed)for(const o of G.fighters){if(o===b||!o.alive||o.state==='bus'||o.team===b.team)continue;const d=b.pos.distanceTo(o.pos);if(d<range&&d<bd){bd=d;best=o;}}
   if(ai.enemy&&ai.enemy.alive&&ai.mode==='fight'){const de=b.pos.distanceTo(ai.enemy.pos);if(de<range*1.3&&(!best||bd>de*0.5)){best=ai.enemy;bd=de;}}
   ai.canSee=false;ai.blocker=null;
   if(best){
@@ -1963,11 +2018,13 @@ function startMatch(opts={}){
     busMesh=busModel();scene.add(busMesh);busMesh.rotation.y=Math.atan2(-dir.x,-dir.z);
     G.bus={start,end,dir,len,t:0,speed:26,pos:start.clone()};
     // fighters
-    const pl=makeFighter(myName(),true,{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip});
+    const pl=makeFighter(myName(),true,lookColors());
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;G.fighters.push(pl);
+    G.teamSize=online?(opts.size||1):teamSize();
+    pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
     if(online){
-      for(const rp of opts.players){if(rp.id===G.me)continue;const f=makeFighter(rp.name,false,rp.colors);f.isRemote=true;f.netId=rp.id;f.netPos=new V3();G.remote.set(rp.id,f);G.fighters.push(f);}
+      for(const rp of opts.players){if(rp.id===G.me)continue;const f=makeFighter(rp.name,false,rp.colors);f.isRemote=true;f.netId=rp.id;f.netPos=new V3();f.team=rp.team;G.remote.set(rp.id,f);G.fighters.push(f);}
       // the "bot host" (first player still in the match) runs the bots and shares what they do
       G.playerIds=opts.players.map(p=>p.id).sort((a,b)=>(+a.slice(1))-(+b.slice(1)));
       G.gone=new Set();G.botHostId=G.playerIds[0];
@@ -1982,11 +2039,14 @@ function startMatch(opts={}){
       // about a third of the bots wear shop outfits
       L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default'}});}
       return L;});
+    const botTeams=teamPlan(online?opts.players.map(p=>p.team):[0],G.teamSize,botCount);
     looks.forEach((l,i)=>{
-      const b=makeFighter(l.n,false,l.c);b.isBot=true;b.netId='b'+(i+1);G.botsById.set(b.netId,b);G.fighters.push(b);
+      const b=makeFighter(l.n,false,l.c);b.isBot=true;b.netId='b'+(i+1);b.team=botTeams[i];G.botsById.set(b.netId,b);G.fighters.push(b);
       if(!online||G.botHostId===G.me){b.ai=makeBotAI();planBotDrop(b);}   // this game runs the bot
       else{b.isRemote=true;b.netPos=new V3();}                             // another player's game runs it
     });
+    G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
+    for(const f of G.fighters)if(f!==pl&&f.team===pl.team)f.model.group.add(teamTag(f.name));   // teammates get a name over their head
     $('loading').classList.add('hidden');
     mode='game';document.body.classList.remove('lobbyBg');
     $('lobby').classList.add('hidden');$('hud').classList.remove('hidden');
@@ -2003,14 +2063,14 @@ function endMatch(won){
   const xp=Math.round(p.kills*60+surv/4+(31-G.placement)*8+(won?500:0));
   if(NET.user)netSend({t:'result',kills:p.kills,dmg:G.stats.dmg,placement:G.placement,won,xp});
   else{S.matches++;S.kills+=p.kills;S.xp+=xp;S.dmg+=G.stats.dmg;if(won)S.wins++;if(G.placement<=5)S.top5++;S.bestKills=Math.max(S.bestKills,p.kills);persist();}
-  const total=G.online?G.fighters.length:30;
+  const total=G.teamCount;
   // coins for the match itself, then match-based quests (played / top 10 / win)
   const reward=10+p.kills*5+(G.placement<=10?10:0)+(won?50:0);
   prog().coins+=reward;G.coinsEarned=(G.coinsEarned||0)+reward;
   questEvent('play');if(G.placement<=10)questEvent('top10');if(won)questEvent('win');
   saveProg();
   $('endTitle').textContent='#'+G.placement;
-  $('endSub').textContent=won?'LAST ONE STANDING':G.placement<=5?'SO CLOSE — TOP 5!':'ELIMINATED';
+  $('endSub').textContent=won?(G.teamSize>1?'YOUR TEAM WINS':'LAST ONE STANDING'):G.placement<=5?'SO CLOSE — TOP 5!':'ELIMINATED';
   const st=[['Eliminations',p.kills],['Damage dealt',G.stats.dmg],['Time survived',fmtT(surv)],['Placement','#'+G.placement+' / '+total],['Coins earned','+'+G.coinsEarned],['XP earned','+'+xp]];
   $('endStats').innerHTML=st.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
   const qd=G.questsDone||[];
@@ -2057,7 +2117,7 @@ function showPause(first){
   $('pause').classList.remove('hidden');
 }
 $('resumeBtn').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();canvas.requestPointerLock();};
-$('leaveBtn').onclick=()=>{if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=aliveCount();endMatch(false);}};
+$('leaveBtn').onclick=()=>{if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=teamsAlive();endMatch(false);}};
 $('endBtn').onclick=toLobby;
 canvas.addEventListener('click',()=>{if(mode==='game'&&G&&!G.over&&!locked)canvas.requestPointerLock();});
 
@@ -2362,8 +2422,10 @@ function drawMini(){
   drawStormOnMap(ctx,W,tx,ts);
   if(p.state==='bus')drawBusPath(ctx,tx);
   ctx.font='bold 10px Rubik';ctx.textAlign='center';for(const q of POIS){const a=tx(q.x,q.z);if(a[0]<-40||a[0]>W+40||a[1]<-10||a[1]>W+10)continue;ctx.lineWidth=3;ctx.strokeStyle='#0008';ctx.strokeText(q.name,a[0],a[1]);ctx.fillStyle='#fff';ctx.fillText(q.name,a[0],a[1]);}
+  drawMates(ctx,tx,4);
   if(p.alive&&p.state!=='bus')drawArrow(ctx,W/2,W/2,p.yaw,7);
 }
+function drawMates(ctx,tx,r){for(const f of G.fighters){if(f===G.player||!f.alive||f.team!==G.player.team||f.state==='bus')continue;const a=tx(f.pos.x,f.pos.z);ctx.fillStyle='#5fd3ff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);ctx.fill();ctx.stroke();}}
 function drawBigMap(){
   const ctx=bigCtx,W=700,s=W/(HALF*2),tx=(x,z)=>[(x+HALF)*s,(z+HALF)*s];
   ctx.drawImage(mapCanvas,0,0,W,W);drawStormOnMap(ctx,W,tx,s);
@@ -2371,6 +2433,7 @@ function drawBigMap(){
   ctx.textAlign='center';
   for(const q of POIS){const a=tx(q.x,q.z);ctx.font='bold 15px Rubik';ctx.lineWidth=4;ctx.strokeStyle='#000a';ctx.strokeText(q.name.toUpperCase(),a[0],a[1]);ctx.fillStyle='#fff';ctx.fillText(q.name.toUpperCase(),a[0],a[1]);}
   const m=tx(MOUNTAIN.x,MOUNTAIN.z);ctx.font='italic bold 13px Rubik';ctx.strokeText('Cinder Peak',m[0],m[1]);ctx.fillStyle='#ffe2c4';ctx.fillText('Cinder Peak',m[0],m[1]);
+  drawMates(ctx,tx,6);
   const p=G.player;if(p.alive&&p.state!=='bus'){const a=tx(p.pos.x,p.pos.z);drawArrow(ctx,a[0],a[1],p.yaw,10);}
   ctx.font='bold 13px Rubik';ctx.textAlign='left';ctx.fillStyle='#fff';ctx.strokeStyle='#000a';ctx.lineWidth=3;const t='M — close map';ctx.strokeText(t,12,W-14);ctx.fillText(t,12,W-14);
 }
@@ -2410,7 +2473,7 @@ function updateGame(dt){
 }
 
 /* ================= ONLINE (Google Firebase: free, always on, no PC needed) ================= */
-const NET={be:null,user:null,authWait:null,ready:false,why:''};
+const NET={be:null,user:null,authWait:null,ready:false,why:'',social:{friends:[],requests:[],invites:[],party:null}};
 (function initNet(){
   // accept either window.FIREBASE_CONFIG or the "const firebaseConfig = {...}" block Firebase shows you
   let cfg=window.FIREBASE_CONFIG||(typeof firebaseConfig!=='undefined'?firebaseConfig:null);
@@ -2431,15 +2494,15 @@ function onNet(m){
       if(m.auto&&!NET.ready){NET.ready=true;if(!m.ok&&mode==='lobby')showAuth();}   // first check on page load
       if(NET.authWait&&(!m.auto||m.ok)){const w=NET.authWait;NET.authWait=null;w(m);}
       if(mode==='lobby')refreshLobby();break;
+    case 'social':onSocial(m);break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
-    case 'start':if(mode==='lobby')startMatch({online:true,seed:m.seed,you:m.you,players:m.players});break;
+    case 'start':if(mode==='lobby')startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size});break;
     case 'st':if(G&&G.online)onRemoteState(m);break;
     case 'ev':if(G&&G.online)onRemoteEvent(m.from,m.e);break;
     case 'left':if(G&&G.online){const f=G.remote.get(m.id);if(f)remoteEliminate(f,null,null,null,true);}break;
     case 'gone':if(G&&G.online&&G.gone){G.gone.add(m.id);updateBotHost();}break;   // a player closed the match
     case 'bots':if(G&&G.online&&!amBotHost())applyBots(m.d);break;
-    case 'win':if(G&&G.online&&!G.over&&m.id===G.me&&G.player.alive){G.won=true;G.placement=1;setTimeout(()=>endMatch(true),800);}break;
   }
 }
 function heldDesc(p){const it=curItem(p);if(p.buildMode||!it)return 'none';if(it.kind==='pickaxe')return 'pick';if(it.kind==='weapon')return 'w:'+it.id+':'+it.rarity;return 'h:'+it.id+':0';}
@@ -2527,11 +2590,11 @@ function updateMM(m){
   if(mode!=='lobby')return;
   $('mmOverlay').classList.remove('hidden');
   const bots=Math.max(0,MAX_FIGHTERS-m.players.length);
-  $('mmInfo').textContent=m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}${bots?` + ${bots} bots`:''}`:`Waiting for players… (${m.players.length}/${MAX_FIGHTERS}). Bots fill any empty spots.`;
+  $('mmInfo').textContent=TEAM_NAMES[m.size||1]+' · '+(m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}${bots?` + ${bots} bots`:''}`:`Waiting for players… (${m.players.length}/${MAX_FIGHTERS}). Bots fill any empty spots.`);
   $('mmList').innerHTML=m.players.map(n=>`<span${n===myName()?' class="me"':''}>${esc(n)}${n===m.host?' ★':''}</span>`).join('');
   $('mmStart').classList.toggle('hidden',m.host!==myName());
 }
-$('mmCancel').onclick=()=>{netSend({t:'unqueue'});$('mmOverlay').classList.add('hidden');};
+$('mmCancel').onclick=()=>{netSend({t:NET.mmParty?'leaveParty':'unqueue'});$('mmOverlay').classList.add('hidden');};
 $('mmStart').onclick=()=>netSend({t:'startNow'});
 /* ---- login / sign up ---- */
 let authMode='login';
@@ -2774,6 +2837,54 @@ function updateLobby(dt){if(!lobbyChar)return;
   if(t%10>6){m.hold.visible=false;danceFrame(m,t);}
   else{m.hold.visible=true;m.body.position.y=1+Math.sin(t*2)*0.012;m.body.rotation.set(0,0,0);m.head.rotation.set(Math.sin(t*0.7)*0.08,Math.sin(t*0.5)*0.3,0);
     m.armR.rotation.set(0.35,0,-0.1);m.armL.rotation.set(Math.sin(t*1.6)*0.06,0,0.12);m.legL.rotation.set(0,0,-0.04);m.legR.rotation.set(0,0,0.04);}pring.material.color.setHSL(0.12+Math.sin(t)*0.03,1,0.6);updateLobbyFx(dt,t);}
+const lookColors=()=>({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip});
+/* ---- friends & party (the data lives in net-firebase.js) ---- */
+function onSocial(m){
+  const old=NET.social;NET.social=m;
+  if(m.msg){$('fMsg').textContent=m.msg;if(lobbyTab!=='friends'&&mode==='lobby')lobbyToast(m.msg);}
+  for(const i of m.invites)if(!old.invites.some(x=>x.uid===i.uid))lobbyToast(i.name+' invited you to their party · open Friends');
+  for(const r of m.requests)if(!old.requests.some(x=>x.uid===r.uid))lobbyToast(r.name+' sent you a friend request · open Friends');
+  const P=m.party;
+  if(P&&P.leader===P.me&&P.members.length>teamSize()){S.team=Math.min(4,P.members.length);persist();netSend({t:'partySize',size:S.team});}   // the team grows to fit the party
+  if(P&&P.leader!==P.me&&P.q&&mode==='lobby'){   // party members watch their leader's matchmaking
+    NET.mmParty=true;$('mmOverlay').classList.remove('hidden');$('mmStart').classList.add('hidden');
+    $('mmInfo').textContent=TEAM_NAMES[P.size]+' · your party leader is finding a match…';
+    $('mmList').innerHTML=P.members.map(x=>`<span${x.uid===P.me?' class="me"':''}>${esc(x.name)}${x.uid===P.leader?' ★':''}</span>`).join('');
+  }else if(NET.mmParty){NET.mmParty=false;if(mode==='lobby')$('mmOverlay').classList.add('hidden');}
+  if(mode==='lobby')refreshLobby();
+}
+function refreshSocial(){
+  const m=NET.social,P=m.party,leader=!P||P.leader===P.me,inP=uid=>!!P&&P.members.some(x=>x.uid===uid);
+  $('fGuest').classList.toggle('hidden',!!NET.user);$('fBody').classList.toggle('hidden',!NET.user);
+  const row=(name,sub,btns)=>`<div class="frow"><span><b>${esc(name)}</b><small>${sub}</small></span><span>${btns}</span></div>`;
+  const b=(a,uid,label,y)=>`<button class="btn${y?' y':''}" data-a="${a}" data-u="${esc(uid)}">${label}</button>`;
+  $('fParty').innerHTML=P?`<h4>Your party · ${TEAM_NAMES[P.size]}</h4>`+P.members.map(x=>row(x.name,x.uid===P.leader?'Leader':'Ready','')).join('')+b('leave','',leader?'End party':'Leave party'):'';
+  $('fInvites').innerHTML=m.invites.length?'<h4>Party invites</h4>'+m.invites.map(i=>row(i.name,'wants you in their party',b('join',i.uid,'Join',1)+b('nojoin',i.uid,'No'))).join(''):'';
+  $('fRequests').innerHTML=m.requests.length?'<h4>Friend requests</h4>'+m.requests.map(r=>row(r.name,'wants to be friends',b('accept',r.uid,'Accept',1)+b('decline',r.uid,'No'))).join(''):'';
+  $('fList').innerHTML=`<h4>Friends (${m.friends.length})</h4>`+(m.friends.length?m.friends.map(f=>row(f.name,`<i class="dot${f.on?' on':''}"></i>${f.on?(f.st==='match'?'In a match':'Online'):'Offline'}`,
+    (f.on&&leader&&!inP(f.uid)&&f.st!=='match'?b('invite',f.uid,'Invite',1):'')+b('remove',f.uid,'✕'))).join(''):'<p class="hint">No friends yet. Add someone by their username.</p>');
+  const n=m.invites.length+m.requests.length;$('friendBadge').textContent=n;$('friendBadge').classList.toggle('hidden',!n);
+  $('partyBar').classList.toggle('hidden',!(P&&P.members.length>1));
+  if(P)$('partyBar').innerHTML='<b>Party:</b> '+P.members.map(x=>esc(x.name)+(x.uid===P.leader?' ★':'')).join(' · ');
+}
+$('friendsCard').addEventListener('click',e=>{
+  const t=e.target.closest('button[data-a]');if(!t)return;const a=t.dataset.a,uid=t.dataset.u;
+  if(a==='accept')netSend({t:'friendAccept',uid});
+  else if(a==='decline')netSend({t:'friendDecline',uid});
+  else if(a==='remove'){const f=NET.social.friends.find(x=>x.uid===uid);if(f&&confirm('Remove '+f.name+' from your friends?'))netSend({t:'friendRemove',uid});}
+  else if(a==='invite')netSend({t:'invite',uid,size:Math.max(2,teamSize()),colors:lookColors()});
+  else if(a==='nojoin')netSend({t:'inviteDecline',uid});
+  else if(a==='join')netSend({t:'joinParty',uid,colors:lookColors()});
+  else if(a==='leave')netSend({t:'leaveParty'});
+});
+$('fAddBtn').onclick=()=>{const n=$('fName').value.trim();if(!n)return;$('fMsg').textContent='…';netSend({t:'friendAdd',name:n});$('fName').value='';};
+$('fName').addEventListener('keydown',e=>{if(e.key==='Enter')$('fAddBtn').click();});
+document.querySelectorAll('.teamBtn').forEach(b=>b.onclick=()=>{
+  const P=NET.social.party,n=+b.dataset.s;
+  if(P&&P.leader!==P.me)return lobbyToast('Your party leader picks the mode');
+  if(P&&P.members.length>n)return lobbyToast('Your party has '+P.members.length+' players. Pick a bigger team.');
+  S.team=n;persist();if(P&&n>1)netSend({t:'partySize',size:n});refreshLobby();
+});
 function refreshLobby(){
   const ST=NET.user?NET.user.stats:S;
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
@@ -2782,8 +2893,11 @@ function refreshLobby(){
   renderShop();renderQuests();renderLocker();
   const online=S.mode==='online';
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':'bots')));
-  $('modeTitle').textContent=online?'ONLINE · UP TO 30 PLAYERS':'BOT LOBBY · 30 PLAYERS';
-  $('modeSub').textContent=online?(!NET.be?'Not available here yet':NET.user?'Real players · bots fill empty spots':'Log in to play online'):'You vs 29 bots · works offline';
+  const P=NET.social.party,party=!!P&&P.members.length>1,ts=P&&P.leader!==P.me?P.size:teamSize();
+  document.querySelectorAll('.teamBtn').forEach(b=>b.classList.toggle('on',+b.dataset.s===ts));
+  $('modeTitle').textContent=(party?'PARTY · ONLINE':online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[ts].toUpperCase();
+  $('modeSub').textContent=party?(P.leader===P.me?'You start the match for your party':'Waiting for your party leader to start'):online?(!NET.be?'Not available here yet':NET.user?(ts>1?'Real players · bots fill empty team spots':'Real players · bots fill empty spots'):'Log in to play online'):(ts>1?'You + bot teammates vs bot teams':'You vs 29 bots · works offline');
+  refreshSocial();
   const lvl=1+Math.floor(ST.xp/400);$('lvlN').textContent=lvl;$('xpFill').style.width=((ST.xp%400)/4)+'%';
   const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',ST.dmg],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
   $('careerStats').innerHTML=cs.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('');
@@ -2791,7 +2905,7 @@ function refreshLobby(){
   $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);$('sShadow').value=S.shadows?'1':'0';
   buildLobbyChar();
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','locker','shop','quests','career','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','locker','shop','quests','friends','career','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
   if(lobbyTab!=='shop'&&shopPreview){shopPreview=null;buildLobbyChar();}
   if(lockerEditing&&lobbyTab!=='locker'){lockerEditing=false;renderLocker();}
   if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();
@@ -2812,11 +2926,13 @@ $('sVol').oninput=e=>{S.vol=+e.target.value;$('oVol').textContent=Math.round(S.v
 $('sShadow').onchange=e=>{S.shadows=+e.target.value;persist();};
 $('playBtn').onclick=async()=>{
   $('nameInput').blur();
-  if(S.mode!=='online')return startMatch();
+  const P=NET.social.party;
+  if(S.mode!=='online'&&!(P&&P.members.length>1))return startMatch();   // a party always plays online
   if(!NET.be)return alert(NET.why);
   if(!NET.user)return showAuth('Log in or sign up to play online');
-  netSend({t:'queue',colors:{suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip}});
-  updateMM({players:[myName()],host:myName(),countdown:null});
+  if(P&&P.leader!==P.me){netSend({t:'partyColors',colors:lookColors()});return lobbyToast('Your party leader starts the match');}
+  netSend({t:'queue',colors:lookColors(),size:teamSize()});
+  updateMM({players:P?P.members.map(x=>x.name):[myName()],host:myName(),countdown:null,size:teamSize()});
 };
 /* ---- coins & items brought over from the old http:// address ----
    http:// and https:// keep separate saves in the browser. When the http:// page moves a player here it hands its save
