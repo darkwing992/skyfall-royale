@@ -246,6 +246,16 @@ nav button:hover{color:#fff}
 #fParty>.btn{margin:8px 0 0}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#777;margin-right:5px}.dot.on{background:#5be37a}
 .badge{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:#ff5a4a;color:#fff;font-size:11px;font-style:normal;margin-left:4px}
+#adminCard{position:absolute;left:24px;top:24px;width:460px;max-height:calc(100% - 48px);overflow:auto}
+#adminCard h4{margin:14px 0 6px;font-size:12px;text-transform:uppercase;color:#c8d0f5;letter-spacing:.06em}#adminCard h4 small{text-transform:none;letter-spacing:0;opacity:.7}
+#adMsg{min-height:18px;font-size:13px;color:#ffe27a;font-weight:600}
+.arow{display:flex;gap:8px}.arow input{flex:1;min-width:0}
+#adminCard input:not([type=checkbox]):not([type=color]),#adminCard select{padding:8px;border-radius:8px;border:2px solid #ffffff2a;background:#0b1030;color:#fff;font-family:inherit;font-size:13px}
+#adminCard input[type=color]{width:100%;height:34px;border:none;background:none;padding:0}
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.agrid label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:600}.agrid .wide{grid-column:1/3}
+.arow .btn,#skPut{margin:0;padding:8px 16px;font-size:14px}#skPut{margin-top:12px}
+.aitem{display:flex;justify-content:space-between;align-items:center;background:#ffffff10;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:13px}
+.aitem .btn{margin:0;padding:4px 10px;font-size:12px}
 #loading{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-family:Bungee;font-size:32px;background:#0b1030}
 </style>
 </head>
@@ -264,6 +274,7 @@ nav button:hover{color:#fff}
       <button data-tab="friends">Friends<i id="friendBadge" class="badge hidden"></i></button>
       <button data-tab="career">Career</button>
       <button data-tab="settings">Settings</button>
+      <button data-tab="admin" id="adminNav" class="hidden">Admin</button>
     </nav>
     <div class="lv">Season 1 · <b>Level <span id="lvlN">1</span></b><div class="xpbar"><i id="xpFill"></i></div></div>
     <div id="coinBox" title="Coins — earn them from quests and matches"><i class="coin"></i><b id="coinN">0</b></div>
@@ -369,6 +380,34 @@ nav button:hover{color:#fff}
     <div id="career" class="card">
       <h3 class="title" style="margin-bottom:12px">Career</h3>
       <div class="stats" id="careerStats"></div>
+    </div>
+  </div>
+
+  <div class="pane hidden" id="tab-admin">
+    <div id="adminCard" class="card">
+      <h3 class="title">Admin</h3>
+      <div id="adMsg"></div>
+      <h4>Give coins</h4>
+      <div class="arow"><input id="adGiftName" placeholder="Username" maxlength="16" spellcheck="false"><input id="adGiftCoins" type="number" min="1" max="10000000" value="1000"><button class="btn y" id="adGiftBtn">Send</button></div>
+      <h4>Skin maker <small>(your character shows it)</small></h4>
+      <div class="agrid">
+        <label>Name<input id="skName" maxlength="24" value="My Skin"></label>
+        <label>Price<input id="skPrice" type="number" min="1" max="100000" value="300"></label>
+        <label>Rarity<select id="skRar"></select></label>
+        <label>Hat<select id="skAcc"></select></label>
+        <label>Shirt<input id="skSuit" type="color" value="#3fa9ff"></label>
+        <label>Pants<input id="skAccent" type="color" value="#1b2350"></label>
+        <label>Shirt pattern<select id="skPat" class="pats"></select></label>
+        <label>Pants pattern<select id="skLegPat" class="pats"></select></label>
+        <label>Hat colour<input id="skAccCol" type="color" value="#ffcf3f"></label>
+        <label><span><input id="skGlowOn" type="checkbox"> Glow</span><input id="skGlow" type="color" value="#5fd3ff"></label>
+        <label><span><input id="skSkinOn" type="checkbox"> Skin colour</span><input id="skSkin" type="color" value="#5fd152"></label>
+        <label><span><input id="skBare" type="checkbox"> Bare arms</span></label>
+        <label class="wide">Description<input id="skDesc" maxlength="80" value="Made by darkwing"></label>
+      </div>
+      <button class="btn y" id="skPut">Put in store</button>
+      <h4>Store items you made</h4>
+      <div id="adItems"></div>
     </div>
   </div>
 
@@ -1414,13 +1453,31 @@ const OUTFITS=[
       skip:['m19mat']},
     desc:'Plaid skirt and a sky-blue tee. Model "Obj" by ConcreteKoi9718, CC BY 4.0, edited'},
   // account exclusives: only = the one username (lower case) that gets it; never sold in the shop
-  {id:'shredder',name:'Thunder Shredder',price:0,rar:4,only:'dimebag26',suit:'#151515',accent:'#5d6b3a',legPat:'camo',bareArms:true,acc:'rocker',accCol:'#4a2c17',back:'guitar',
-    desc:'Wild curls, a red goatee and a lightning guitar. Only for dimebag26'},
+  {id:'shredder',name:'Thunder Shredder',price:0,rar:4,only:'dimebaglover5',suit:'#151515',accent:'#5d6b3a',legPat:'camo',bareArms:true,acc:'rocker',accCol:'#4a2c17',back:'guitar',
+    desc:'Wild curls, a red goatee and a lightning guitar. Only for dimebaglover5'},
   {id:'alien',name:'Zeta Visitor',price:0,rar:4,only:'mich9711',suit:'#4fbf45',accent:'#3fa83a',skin:'#5fd152',bareArms:true,acc:'alien',accCol:'#5fd152',glow:'#7dff5a',
     desc:'A little green visitor with big black eyes and glowing antennae. Only for mich9711'},
 ];
 const findOutfit=id=>OUTFITS.find(o=>o.id===id)||OUTFITS[0];
-const canWear=(o,name)=>!o.only||String(name||'').toLowerCase()===o.only;
+const ADMIN='darkwing';   // owns everything and gets the Admin tab (the database rules check admins/<uid> for real power)
+const canWear=(o,name)=>!o.only||[o.only,ADMIN].includes(String(name||'').toLowerCase());
+// store items made with the skin maker live in the database (shop/c_xxx) and are added to OUTFITS when they load
+const ACC_TYPES=['cap','beanie','bandana','horns','shades','helmet','crown','halo','chef','cowboy','catears','headphones','ninja','tophat','wizard','pumpkin','rocker','alien'];
+const PATS=['stripes','camo','checker','flames','stars'],HEX=/^#[0-9a-f]{6}$/i;
+function cleanItem(id,v){
+  if(!v||typeof v!=='object'||!/^c_[a-z0-9_]{1,30}$/.test(id))return null;
+  const col=(c,d)=>HEX.test(c)?c:d;
+  return {id,custom:true,name:String(v.name||'Custom').slice(0,24),price:clamp(Math.floor(+v.price||0),1,100000),rar:clamp(v.rar|0,0,4),
+    suit:col(v.suit,'#888888'),accent:col(v.accent,'#333333'),pattern:PATS.includes(v.pattern)?v.pattern:undefined,legPat:PATS.includes(v.legPat)?v.legPat:undefined,
+    acc:ACC_TYPES.includes(v.acc)?v.acc:undefined,accCol:col(v.accCol,'#222222'),glow:HEX.test(v.glow)?v.glow:undefined,skin:HEX.test(v.skin)?v.skin:undefined,
+    bareArms:v.bareArms===true,desc:String(v.desc||'Made by the Skyfall team').slice(0,80)};
+}
+function applyShop(items){
+  for(let i=OUTFITS.length-1;i>=0;i--)if(OUTFITS[i].custom)OUTFITS.splice(i,1);
+  const list=Object.keys(items||{}).map(k=>cleanItem(k,items[k])).filter(Boolean).sort((a,b)=>a.price-b.price);
+  OUTFITS.splice(OUTFITS.findIndex(o=>o.id==='cloud'),0,...list);   // before the full-model and exclusive outfits
+  if(mode==='lobby')refreshLobby();
+}
 // full-model outfits: a Mixamo-rigged FBX. The game still animates its own small pose skeleton (walk, run, jump, glide, dance, aim);
 // just before each draw, the model's real bones copy those poses (syncRigs), and knees bend on their own. Until it loads, the outfit shows the normal body.
 const MODELS={},RIGS=new Set();
@@ -1626,7 +1683,7 @@ function makeCharacter(c){
   const body=new THREE.Group();body.position.y=1;g.add(body);
   // clothes get a woven fabric texture mapped in the model's own space, so it moves with the body
   // a shop outfit replaces the suit colours with its own colours, pattern and glow
-  const o=c.outfit&&c.outfit!=='default'?OUTFITS.find(x=>x.id===c.outfit):null;
+  const o=c.outfitDef||(c.outfit&&c.outfit!=='default'?OUTFITS.find(x=>x.id===c.outfit):null);
   const suitCol=o?o.suit:c.suit,accCol=o?o.accent:c.accent;
   const fab=(col,r,pat,glow)=>TM(col,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{flatShading:false,roughness:r,skinning:true,emissive:glow||'#000000',emissiveIntensity:glow?0.28:0}});
   const mdl=o&&o.model&&MODELS[o.model];
@@ -2229,7 +2286,7 @@ function startMatch(opts={}){
       let n;do{n=pick(NA)+pick(NB)+(Math.random()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=Math.random();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default',pickaxe:Math.random()<0.3?pick(PICKAXES.slice(1)).id:'default'}});}
+      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default',pickaxe:Math.random()<0.3?pick(PICKAXES.slice(1)).id:'default'}});}
       return L;});
     const botTeams=teamPlan(online?opts.players.map(p=>p.team):[0],G.teamSize,botCount);
     looks.forEach((l,i)=>{
@@ -2711,7 +2768,7 @@ function updateGame(dt){
 }
 
 /* ================= ONLINE (Google Firebase: free, always on, no PC needed) ================= */
-const NET={be:null,user:null,authWait:null,ready:false,why:'',social:{friends:[],requests:[],invites:[],party:null}};
+const NET={gifts:new Set(),be:null,user:null,authWait:null,ready:false,why:'',social:{friends:[],requests:[],invites:[],party:null}};
 (function initNet(){
   // accept either window.FIREBASE_CONFIG or the "const firebaseConfig = {...}" block Firebase shows you
   let cfg=window.FIREBASE_CONFIG||(typeof firebaseConfig!=='undefined'?firebaseConfig:null);
@@ -2725,6 +2782,7 @@ function netSend(o){if(NET.be)NET.be.send(o);}
 function netEv(e){netSend({t:'ev',e});}
 function authRequest(msg){if(!NET.be)return Promise.reject(new Error(NET.why));return new Promise(res=>{NET.authWait=res;NET.be.send(msg);});}
 const myName=()=>NET.user?NET.user.name:(S.name||'Player');
+const isAdmin=()=>!!NET.user&&NET.user.name.toLowerCase()===ADMIN;
 function onNet(m){
   switch(m.t){
     case 'auth':
@@ -2733,6 +2791,10 @@ function onNet(m){
       if(NET.authWait&&(!m.auto||m.ok)){const w=NET.authWait;NET.authWait=null;w(m);}
       if(mode==='lobby')refreshLobby();break;
     case 'social':onSocial(m);break;
+    case 'shop':applyShop(m.items);break;
+    case 'gift':if(NET.user&&!NET.gifts.has(m.id)){NET.gifts.add(m.id);prog().coins+=m.coins;saveProg();netSend({t:'giftDone',id:m.id});
+      lobbyToast((m.from||'Someone')+' sent you '+m.coins.toLocaleString()+' coins!');if(mode==='lobby')refreshLobby();}break;
+    case 'admin':$('adMsg').textContent=m.msg;break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
     case 'start':if(mode==='lobby')startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size});break;
@@ -2904,11 +2966,12 @@ function prog(){
   if(typeof p.coins!=='number'||!(p.coins>=0))p.coins=0;
   if(!p.owned||typeof p.owned!=='object')p.owned={};p.owned.default=true;
   for(const o of OUTFITS)if(o.only){if(NET.user&&canWear(o,NET.user.name))p.owned[o.id]=true;else delete p.owned[o.id];} // exclusives follow the signed-in name
-  if(!OUTFITS.some(o=>o.id===p.outfit)||!p.owned[p.outfit])p.outfit='default';
+  if((!OUTFITS.some(o=>o.id===p.outfit)&&!/^c_/.test(p.outfit))||!p.owned[p.outfit])p.outfit='default';   // store items (c_) may not have loaded yet
   if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};p.gOwned.default=true;   // gliders you own
   if(!GLIDERS.some(g=>g.id===p.gEquip)||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
   if(!p.pOwned||typeof p.pOwned!=='object')p.pOwned={};p.pOwned.default=true;   // pickaxes you own
   if(!PICKAXES.some(x=>x.id===p.pEquip)||!p.pOwned[p.pEquip])p.pEquip='default';
+  if(isAdmin()){for(const o of OUTFITS)p.owned[o.id]=true;for(const g of GLIDERS)p.gOwned[g.id]=true;for(const x of PICKAXES)p.pOwned[x.id]=true;}
   if(!p.miles||typeof p.miles!=='object')p.miles={};
   const day=todayKey();if(!p.daily||p.daily.day!==day||!Array.isArray(p.daily.list))p.daily=newDaily(day);
   return p;
@@ -3062,7 +3125,7 @@ const lobbyFx=[];
 function updateLobbyFx(dt,t){for(const f of lobbyFx){if(f.type==='isle'){f.o.position.y=f.y+Math.sin(t*0.6+f.ph)*0.25;f.o.rotation.y+=dt*0.08;}
   else{f.o.position.y+=f.v*dt;f.o.position.x+=Math.sin(t+f.ph)*dt*0.1;f.o.material.opacity=0.35+Math.sin(t*3+f.ph)*0.3;if(f.o.position.y>5.5)f.o.position.y=-1;}}}
 let lobbyChar=null,lobbySpin=0.4,dragX=null;
-function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
+function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({outfitDef:lobbyTab==='admin'&&isAdmin()?skDraft():null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
 let lobbyTab='play';
 canvas.addEventListener('mousedown',e=>{if(mode==='lobby')dragX=e.clientX;});
 addEventListener('mousemove',e=>{if(mode==='lobby'&&dragX!==null){lobbySpin+=(e.clientX-dragX)*0.01;dragX=e.clientX;}});
@@ -3153,6 +3216,26 @@ addEventListener('keydown',e=>{
   rebinding=null;renderKeys();
 },true);
 $('keyReset').onclick=()=>{S.keys={};rebinding=null;persist();renderKeys();};
+/* ---- admin panel (darkwing) ---- */
+$('skRar').innerHTML=RAR.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');$('skRar').value='3';
+document.querySelectorAll('.pats').forEach(el=>el.innerHTML='<option value="">Plain</option>'+PATS.map(x=>`<option>${x}</option>`).join(''));
+$('skAcc').innerHTML='<option value="">None</option>'+ACC_TYPES.map(x=>`<option>${x}</option>`).join('');
+function skDraft(){   // the outfit the skin maker form describes
+  const v=id=>$(id).value;
+  return cleanItem('c_draft',{name:v('skName'),price:+v('skPrice'),rar:+v('skRar'),suit:v('skSuit'),accent:v('skAccent'),pattern:v('skPat'),legPat:v('skLegPat'),
+    acc:v('skAcc'),accCol:v('skAccCol'),glow:$('skGlowOn').checked?v('skGlow'):'',skin:$('skSkinOn').checked?v('skSkin'):'',bareArms:$('skBare').checked,desc:v('skDesc')});
+}
+$('adminCard').addEventListener('input',e=>{if(e.target.closest('.agrid'))buildLobbyChar();});
+$('adGiftBtn').onclick=()=>{const n=$('adGiftName').value.trim(),c=Math.floor(+$('adGiftCoins').value);if(!n||!(c>0))return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,coins:Math.min(c,1e7)});};
+$('skPut').onclick=()=>{const d=skDraft();if(!d.name.trim())return;const id='c_'+d.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,20)+'_'+Date.now().toString(36);
+  const item={};for(const k in d)if(d[k]!==undefined&&!['id','custom'].includes(k))item[k]=d[k];$('adMsg').textContent='Saving…';netSend({t:'shopPut',id,item});};
+$('adItems').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b)return;const o=OUTFITS.find(x=>x.id===b.dataset.del);if(o&&confirm('Remove "'+o.name+'" from the store? Players who bought it keep the item, but it only shows while it is in the store.'))netSend({t:'shopDel',id:o.id});});
+function renderAdmin(){
+  $('adminNav').classList.toggle('hidden',!isAdmin());
+  if(!isAdmin()&&lobbyTab==='admin')document.querySelector('nav button[data-tab="play"]').click();
+  const mine=OUTFITS.filter(o=>o.custom);
+  $('adItems').innerHTML=mine.length?mine.map(o=>`<div class="aitem"><span><b>${esc(o.name)}</b> · <i class="coin"></i> ${o.price}</span><button class="btn" data-del="${o.id}">Remove</button></div>`).join(''):'<p class="hint">Nothing yet. Make a skin above and press Put in store.</p>';
+}
 function refreshLobby(){
   const ST=NET.user?NET.user.stats:S;
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
@@ -3165,7 +3248,7 @@ function refreshLobby(){
   document.querySelectorAll('.teamBtn').forEach(b=>b.classList.toggle('on',+b.dataset.s===ts));
   $('modeTitle').textContent=(party?'PARTY · ONLINE':online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[ts].toUpperCase();
   $('modeSub').textContent=party?(P.leader===P.me?'You start the match for your party':'Waiting for your party leader to start'):online?(!NET.be?'Not available here yet':NET.user?(ts>1?'Real players · bots fill empty team spots':'Real players · bots fill empty spots'):'Log in to play online'):(ts>1?'You + bot teammates vs bot teams':'You vs '+(MAX_FIGHTERS-1)+' bots · works offline');
-  refreshSocial();
+  refreshSocial();renderAdmin();
   const lvl=1+Math.floor(ST.xp/400);$('lvlN').textContent=lvl;$('xpFill').style.width=((ST.xp%400)/4)+'%';
   const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',Math.round(ST.dmg)],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
   $('careerStats').innerHTML=cs.map(c=>`<div class="stat"><b>${c[1]}</b><span>${c[0]}</span></div>`).join('');
@@ -3174,8 +3257,9 @@ function refreshLobby(){
   $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);$('sGfx').value=S.gfx in GFX?S.gfx:'auto';
   buildLobbyChar();
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','locker','shop','quests','friends','career','settings'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
-  if(lobbyTab!=='shop'&&shopPreview){shopPreview=null;buildLobbyChar();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','locker','shop','quests','friends','career','settings','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
+  if(lobbyTab!=='shop'&&shopPreview)shopPreview=null;
+  buildLobbyChar();   // the Admin tab shows the skin maker's outfit, the Shop shows what you try on
   if(lockerEditing&&lobbyTab!=='locker'){lockerEditing=false;renderLocker();}
   if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();
   if(lobbyChar)lobbyChar.glider.visible=gliderShown();});

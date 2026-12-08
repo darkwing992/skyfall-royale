@@ -60,6 +60,22 @@
         }
       }
     },
+    "admins": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+    "shop": {
+      ".read": true,
+      ".write": "auth != null && root.child('admins/' + auth.uid).exists()"
+    },
+    "gifts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$g": {
+          ".write": "auth != null && ((auth.uid === $uid && !newData.exists()) || root.child('admins/' + auth.uid).exists())",
+          ".validate": "newData.child('coins').isNumber() && newData.child('coins').val() > 0 && newData.child('coins').val() <= 10000000"
+        }
+      }
+    },
     "parties": {
       "$leader": {
         ".read": "auth != null",

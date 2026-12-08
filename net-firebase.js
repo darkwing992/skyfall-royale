@@ -27,6 +27,8 @@
     const auth = app.auth(), db = app.database(), SV = globalThis.firebase.database.ServerValue;
     let user = null, profile = null, offset = 0, pendingName = null, q = null, match = null, starting = false, social = null;
     db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+    // items the admin put in the store with the skin maker (everyone can read them, only admins can write)
+    db.ref('shop').on('value', s => onNet({ t: 'shop', items: s.val() || {} }), () => {});
     const now = () => Date.now() + offset;
 
     async function loadProfile(u) {
@@ -197,6 +199,8 @@
       });
       listen(db.ref('requests/' + me), 'value', s => { S.requests = s.val() || {}; emitSocial(); });
       listen(db.ref('invites/' + me), 'value', s => { S.invites = s.val() || {}; emitSocial(); });
+      // coins an admin sent: the game adds them to the wallet, then says giftDone so they're removed
+      listen(db.ref('gifts/' + me), 'child_added', c => { const v = c.val(); if (v && v.coins > 0) onNet({ t: 'gift', id: c.key, coins: Math.min(1e7, Math.floor(v.coins)), from: String(v.from || '') }); });
       emitSocial();
     }
     function stopSocial() {
@@ -319,6 +323,15 @@
           case 'progress': // coins, owned outfits and quest progress
             if (user && m.data && typeof m.data === 'object') { const d = JSON.parse(JSON.stringify(m.data)); if (JSON.stringify(d).length < 20000) await db.ref('users/' + user.uid + '/progress').set(d); }
             return;
+          case 'giftDone': if (user) await db.ref('gifts/' + user.uid + '/' + m.id).remove(); return;
+          case 'adminGift': {   // the database rules only let admins do this
+            const uid = (await db.ref('names/' + String(m.name || '').trim().toLowerCase()).once('value')).val();
+            if (!uid) return onNet({ t: 'admin', msg: 'No player called ' + m.name + ' (they need to log in once on the new version)' });
+            await db.ref('gifts/' + uid).push({ coins: Math.floor(m.coins), from: profile.name, t: SV.TIMESTAMP });
+            return onNet({ t: 'admin', msg: 'Sent ' + Math.floor(m.coins) + ' coins to ' + m.name + '. They get them next time they log in (or right away if online).' });
+          }
+          case 'shopPut': await db.ref('shop/' + m.id).set(m.item); return onNet({ t: 'admin', msg: '"' + m.item.name + '" is in the store' });
+          case 'shopDel': await db.ref('shop/' + m.id).remove(); return onNet({ t: 'admin', msg: 'Removed from the store' });
           case 'friendAdd': return await friendAdd(m.name);
           case 'friendAccept': return await friendAccept(m.uid);
           case 'friendDecline': return await db.ref('requests/' + user.uid + '/' + m.uid).remove();
@@ -333,7 +346,7 @@
       } catch (e) {
         pendingName = null;
         if (m.t === 'signup' || m.t === 'login') onNet({ t: 'auth', ok: false, err: errText(e) });
-        else { console.warn('Online error', e); if (social) emitSocial('Something went wrong: ' + errText(e)); }
+        else { console.warn('Online error', e); if (/^(admin|shop)/.test(m.t)) onNet({ t: 'admin', msg: 'Failed: ' + errText(e) }); else if (social) emitSocial('Something went wrong: ' + errText(e)); }
       }
     }
     return { send };
