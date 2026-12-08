@@ -200,7 +200,7 @@
       listen(db.ref('requests/' + me), 'value', s => { S.requests = s.val() || {}; emitSocial(); });
       listen(db.ref('invites/' + me), 'value', s => { S.invites = s.val() || {}; emitSocial(); });
       // coins an admin sent: the game adds them to the wallet, then says giftDone so they're removed
-      listen(db.ref('gifts/' + me), 'child_added', c => { const v = c.val(); if (v && v.coins > 0) onNet({ t: 'gift', id: c.key, coins: Math.min(1e7, Math.floor(v.coins)), from: String(v.from || '') }); });
+      listen(db.ref('gifts/' + me), 'child_added', c => { const v = c.val(); if (v && (v.coins > 0 || typeof v.item === 'string')) onNet({ t: 'gift', id: c.key, coins: Math.min(1e7, Math.floor(v.coins) || 0), item: v.item || null, kind: v.kind || null, from: String(v.from || '') }); });
       emitSocial();
     }
     function stopSocial() {
@@ -327,8 +327,8 @@
           case 'adminGift': {   // the database rules only let admins do this
             const uid = (await db.ref('names/' + String(m.name || '').trim().toLowerCase()).once('value')).val();
             if (!uid) return onNet({ t: 'admin', msg: 'No player called ' + m.name + ' (they need to log in once on the new version)' });
-            await db.ref('gifts/' + uid).push({ coins: Math.floor(m.coins), from: profile.name, t: SV.TIMESTAMP });
-            return onNet({ t: 'admin', msg: 'Sent ' + Math.floor(m.coins) + ' coins to ' + m.name + '. They get them next time they log in (or right away if online).' });
+            await db.ref('gifts/' + uid).push(m.item ? { item: m.item, kind: m.kind, from: profile.name, t: SV.TIMESTAMP } : { coins: Math.floor(m.coins), from: profile.name, t: SV.TIMESTAMP });
+            return onNet({ t: 'admin', msg: 'Sent ' + (m.item ? '"' + m.itemName + '"' : Math.floor(m.coins) + ' coins') + ' to ' + m.name + '. They get it next time they log in (or right away if online).' });
           }
           case 'shopPut': await db.ref('shop/' + m.id).set(m.item); return onNet({ t: 'admin', msg: '"' + m.item.name + '" is in the store' });
           case 'shopDel': await db.ref('shop/' + m.id).remove(); return onNet({ t: 'admin', msg: 'Removed from the store' });

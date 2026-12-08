@@ -256,6 +256,9 @@ nav button:hover{color:#fff}
 .arow .btn,#skPut{margin:0;padding:8px 16px;font-size:14px}#skPut{margin-top:12px}
 .aitem{display:flex;justify-content:space-between;align-items:center;background:#ffffff10;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:13px}
 .aitem .btn{margin:0;padding:4px 10px;font-size:12px}
+#skKind{margin-top:4px}#adminCard input[type=range]{width:100%}
+#skParts{display:flex;flex-wrap:wrap;gap:6px}#skParts button{padding:5px 10px;border-radius:8px;background:#ffffff18;color:#fff;font-weight:700;font-size:12px}
+#skParts button.on{background:#ffcf3f;color:#2a1600}#skPart{margin-top:8px;background:#ffffff0c;border-radius:10px;padding:8px}#skPart .btn{margin:0;padding:4px 10px;font-size:12px}
 #loading{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-family:Bungee;font-size:32px;background:#0b1030}
 </style>
 </head>
@@ -390,23 +393,50 @@ nav button:hover{color:#fff}
       <h4>Give coins</h4>
       <div class="arow"><input id="adGiftName" placeholder="Username" maxlength="16" spellcheck="false"><input id="adGiftCoins" type="number" min="1" max="10000000" value="1000"><button class="btn y" id="adGiftBtn">Send</button></div>
       <h4>Skin maker <small>(your character shows it)</small></h4>
-      <div class="agrid">
+      <div class="ltabs" id="skKind"><button data-k="outfit" class="on">Outfit</button><button data-k="glider">Glider</button><button data-k="pickaxe">Pickaxe</button></div>
+      <div class="agrid" style="margin-top:10px">
         <label>Name<input id="skName" maxlength="24" value="My Skin"></label>
-        <label>Price<input id="skPrice" type="number" min="1" max="100000" value="300"></label>
         <label>Rarity<select id="skRar"></select></label>
-        <label>Hat<select id="skAcc"></select></label>
-        <label>Shirt<input id="skSuit" type="color" value="#3fa9ff"></label>
-        <label>Pants<input id="skAccent" type="color" value="#1b2350"></label>
-        <label>Shirt pattern<select id="skPat" class="pats"></select></label>
-        <label>Pants pattern<select id="skLegPat" class="pats"></select></label>
-        <label>Hat colour<input id="skAccCol" type="color" value="#ffcf3f"></label>
+        <label class="k-outfit">Hat<select id="skAcc"></select></label>
+        <label class="k-outfit">Hat colour<input id="skAccCol" type="color" value="#ffcf3f"></label>
+        <label class="k-outfit">Shirt<input id="skSuit" type="color" value="#3fa9ff"></label>
+        <label class="k-outfit">Pants<input id="skAccent" type="color" value="#1b2350"></label>
+        <label class="k-outfit">Shirt pattern<select id="skPat" class="pats"></select></label>
+        <label class="k-outfit">Pants pattern<select id="skLegPat" class="pats"></select></label>
+        <label class="k-outfit"><span><input id="skSkinOn" type="checkbox"> Skin colour</span><input id="skSkin" type="color" value="#5fd152"></label>
+        <label class="k-outfit"><span><input id="skBare" type="checkbox"> Bare arms</span></label>
+        <label class="k-glider">Shape<select id="skGShape"></select></label>
+        <label class="k-glider">Main colour<input id="skGCol" type="color" value="#3fa9ff"></label>
+        <label class="k-glider">Second colour<input id="skGAcc" type="color" value="#ffffff"></label>
+        <label class="k-pickaxe">Shape<select id="skPShape"></select></label>
+        <label class="k-pickaxe">Head colour<input id="skPCol" type="color" value="#7ff0e0"></label>
+        <label class="k-pickaxe">Handle colour<input id="skPHc" type="color" value="#5b3b22"></label>
+        <label class="k-pickaxe"><span><input id="skShards" type="checkbox"> Crystals</span></label>
         <label><span><input id="skGlowOn" type="checkbox"> Glow</span><input id="skGlow" type="color" value="#5fd3ff"></label>
-        <label><span><input id="skSkinOn" type="checkbox"> Skin colour</span><input id="skSkin" type="color" value="#5fd152"></label>
-        <label><span><input id="skBare" type="checkbox"> Bare arms</span></label>
         <label class="wide">Description<input id="skDesc" maxlength="80" value="Made by darkwing"></label>
       </div>
-      <button class="btn y" id="skPut">Put in store</button>
-      <h4>Store items you made</h4>
+      <h4>Parts <small>(add shapes and put them anywhere)</small></h4>
+      <div id="skParts"></div>
+      <div id="skPart" class="agrid hidden">
+        <label>Shape<select id="ptS"></select></label>
+        <label class="k-outfit">Stick to<select id="ptOn"></select></label>
+        <label>Colour<input id="ptC" type="color" value="#ffcf3f"></label>
+        <label><span><input id="ptG" type="checkbox"> Glow</span></label>
+        <label>Left / right<input id="ptPx" type="range" min="-100" max="100"></label><label>Up / down<input id="ptPy" type="range" min="-100" max="100"></label>
+        <label>Front / back<input id="ptPz" type="range" min="-100" max="100"></label><label>Width<input id="ptZx" type="range" min="1" max="100"></label>
+        <label>Height<input id="ptZy" type="range" min="1" max="100"></label><label>Depth<input id="ptZz" type="range" min="1" max="100"></label>
+        <label>Tilt<input id="ptRx" type="range" min="-100" max="100"></label><label>Turn<input id="ptRy" type="range" min="-100" max="100"></label>
+        <label>Roll<input id="ptRz" type="range" min="-100" max="100"></label>
+        <label><span><button class="btn" id="ptDup" type="button">Copy</button> <button class="btn" id="ptDel" type="button">Delete</button></span></label>
+      </div>
+      <h4>Where does it go?</h4>
+      <div class="agrid">
+        <label>Send to<select id="skDest"><option value="shop">Shop (for sale)</option><option value="one">Give to one player</option><option value="all">Give to everyone (free)</option></select></label>
+        <label class="d-shop">Price<input id="skPrice" type="number" min="1" max="100000" value="300"></label>
+        <label class="d-one">Username<input id="skTo" maxlength="16" spellcheck="false"></label>
+      </div>
+      <button class="btn y" id="skPut">Make it</button>
+      <h4>Items you made</h4>
       <div id="adItems"></div>
     </div>
   </div>
@@ -1332,9 +1362,24 @@ const PICKAXES=[
   {id:'galaxy',name:'Galaxy Pick',price:600,rar:4,shape:'pick',col:'#6b3dff',hc:'#120c24',glow:'#ff5ad8',shards:true,desc:'Made from a slice of the night sky'},
 ];
 const findPickaxe=id=>PICKAXES.find(x=>x.id===id)||PICKAXES[0];
-function pickaxeMesh(accent,id){
-  const d=findPickaxe(id),g=new THREE.Group(),glow=d.glow?{emissive:d.glow,emissiveIntensity:0.7,metalness:0.3,roughness:0.35}:{metalness:0.4,roughness:0.45};
+// skin-maker parts. p = position, z = size, r = rotation; all -1..1 (size 0..1), scaled per item kind (PART_SCALE)
+const PART_SHAPES=['box','ball','cone','cyl','ring','gem'],PART_ON=['head','body','armL','armR','legL','legR'];
+const PART_SCALE={outfit:[0.5,0.5],glider:[2.6,2.6],pickaxe:[0.8,0.5]};
+let PART_GEO=null;
+function addParts(target,parts,kind){
+  if(!Array.isArray(parts))return;
+  PART_GEO=PART_GEO||{box:GEO.box,ball:GEO.sphere,cone:GEO.cone,cyl:GEO.cyl,ring:new THREE.TorusGeometry(0.5,0.13,8,24),gem:GEO.ico};
+  const [R,S]=PART_SCALE[kind];
+  for(const q of parts){const parent=typeof target==='function'?target(q.on):target;if(!parent)continue;
+    const m=new THREE.Mesh(PART_GEO[q.s]||GEO.box,M(q.c,q.g?{emissive:q.c,emissiveIntensity:0.8}:null));
+    m.position.set(q.p[0]*R,q.p[1]*R,q.p[2]*R);m.scale.set(Math.max(0.02,q.z[0])*S,Math.max(0.02,q.z[1])*S,Math.max(0.02,q.z[2])*S);
+    m.rotation.set(q.r[0]*Math.PI,q.r[1]*Math.PI,q.r[2]*Math.PI);m.castShadow=true;parent.add(m);}
+}
+function pickaxeMesh(accent,id,def){
+  const d=def||findPickaxe(id),g=new THREE.Group(),glow=d.glow?{emissive:d.glow,emissiveIntensity:0.7,metalness:0.3,roughness:0.35}:{metalness:0.4,roughness:0.45};
   const part=(geo,col,ex,sx,sy,sz,x,y,z,rx=0,rz=0)=>{const m=new THREE.Mesh(geo,M(col,ex));m.scale.set(sx,sy,sz);m.position.set(x,y,z);m.rotation.set(rx,0,rz);g.add(m);return m;};
+  addParts(g,d.parts,'pickaxe');
+  if(d.shape==='none')return g;   // made only of skin-maker parts
   if(d.shape==='cane'){   // striped handle with a hook on top
     for(let i=0;i<8;i++)part(GEO.box,i%2?d.col:d.hc,null,0.075,0.12,0.075,0,-0.1+i*0.12,0);
     for(let i=0;i<9;i++){const a=i/8*Math.PI;part(GEO.box,(i>>1)%2?d.hc:d.col,null,0.075,0.1,0.075,0,0.78+Math.sin(a)*0.16,-0.16+Math.cos(a)*0.16,a);}
@@ -1464,18 +1509,29 @@ const canWear=(o,name)=>!o.only||[o.only,ADMIN].includes(String(name||'').toLowe
 // store items made with the skin maker live in the database (shop/c_xxx) and are added to OUTFITS when they load
 const ACC_TYPES=['cap','beanie','bandana','horns','shades','helmet','crown','halo','chef','cowboy','catears','headphones','ninja','tophat','wizard','pumpkin','rocker','alien'];
 const PATS=['stripes','camo','checker','flames','stars'],HEX=/^#[0-9a-f]{6}$/i;
+const GLIDER_SHAPES=['classic','delta','foil','kite','leaf','bat','rainbow','umbrella','pizza','none'];
+const PICK_SHAPES=['pick','axe','hammer','cup','scythe','cane','wrench','fish','lolly','sword','none'];
+const cleanPart=q=>{if(!q||typeof q!=='object')return null;const v3=(a,lo)=>[0,1,2].map(i=>clamp(+(Array.isArray(a)?a[i]:0)||0,lo,1));
+  return {s:PART_SHAPES.includes(q.s)?q.s:'box',on:PART_ON.includes(q.on)?q.on:'body',c:HEX.test(q.c)?q.c:'#ffffff',g:q.g===true,p:v3(q.p,-1),z:v3(q.z,0),r:v3(q.r,-1)};};
+// kind = outfit / glider / pickaxe. hidden = only for players it was given to; free = everyone owns it
 function cleanItem(id,v){
-  if(!v||typeof v!=='object'||!/^c_[a-z0-9_]{1,30}$/.test(id))return null;
-  const col=(c,d)=>HEX.test(c)?c:d;
-  return {id,custom:true,name:String(v.name||'Custom').slice(0,24),price:clamp(Math.floor(+v.price||0),1,100000),rar:clamp(v.rar|0,0,4),
-    suit:col(v.suit,'#888888'),accent:col(v.accent,'#333333'),pattern:PATS.includes(v.pattern)?v.pattern:undefined,legPat:PATS.includes(v.legPat)?v.legPat:undefined,
-    acc:ACC_TYPES.includes(v.acc)?v.acc:undefined,accCol:col(v.accCol,'#222222'),glow:HEX.test(v.glow)?v.glow:undefined,skin:HEX.test(v.skin)?v.skin:undefined,
-    bareArms:v.bareArms===true,desc:String(v.desc||'Made by the Skyfall team').slice(0,80)};
+  if(!v||typeof v!=='object'||!/^c_[a-z0-9_]{1,40}$/.test(id))return null;
+  const col=(c,d)=>HEX.test(c)?c:d,kind=['glider','pickaxe'].includes(v.kind)?v.kind:'outfit';
+  const o={id,kind,custom:true,name:String(v.name||'Custom').slice(0,24),price:v.free?0:clamp(Math.floor(+v.price||0),1,100000),rar:clamp(v.rar|0,0,4),
+    desc:String(v.desc||'Made by the Skyfall team').slice(0,80),glow:HEX.test(v.glow)?v.glow:undefined,hidden:v.hidden===true,free:v.free===true,
+    parts:(Array.isArray(v.parts)?v.parts:Object.values(v.parts||{})).slice(0,16).map(cleanPart).filter(Boolean)};
+  if(kind==='glider')Object.assign(o,{shape:GLIDER_SHAPES.includes(v.shape)?v.shape:'classic',col:col(v.col,'#3fa9ff'),acc:col(v.acc,'#ffffff')});
+  else if(kind==='pickaxe')Object.assign(o,{shape:PICK_SHAPES.includes(v.shape)?v.shape:'pick',col:col(v.col,'#7ff0e0'),hc:col(v.hc,'#5b3b22'),shards:v.shards===true});
+  else Object.assign(o,{suit:col(v.suit,'#888888'),accent:col(v.accent,'#333333'),pattern:PATS.includes(v.pattern)?v.pattern:undefined,legPat:PATS.includes(v.legPat)?v.legPat:undefined,
+    acc:ACC_TYPES.includes(v.acc)?v.acc:undefined,accCol:col(v.accCol,'#222222'),skin:HEX.test(v.skin)?v.skin:undefined,bareArms:v.bareArms===true});
+  return o;
 }
 function applyShop(items){
-  for(let i=OUTFITS.length-1;i>=0;i--)if(OUTFITS[i].custom)OUTFITS.splice(i,1);
-  const list=Object.keys(items||{}).map(k=>cleanItem(k,items[k])).filter(Boolean).sort((a,b)=>a.price-b.price);
-  OUTFITS.splice(OUTFITS.findIndex(o=>o.id==='cloud'),0,...list);   // before the full-model and exclusive outfits
+  const lists={outfit:OUTFITS,glider:GLIDERS,pickaxe:PICKAXES};
+  for(const L of Object.values(lists))for(let i=L.length-1;i>=0;i--)if(L[i].custom)L.splice(i,1);
+  const all=Object.keys(items||{}).map(k=>cleanItem(k,items[k])).filter(Boolean).sort((a,b)=>a.price-b.price);
+  OUTFITS.splice(OUTFITS.findIndex(o=>o.id==='cloud'),0,...all.filter(o=>o.kind==='outfit'));   // before the full-model and exclusive outfits
+  GLIDERS.push(...all.filter(o=>o.kind==='glider'));PICKAXES.push(...all.filter(o=>o.kind==='pickaxe'));
   if(mode==='lobby')refreshLobby();
 }
 // full-model outfits: a Mixamo-rigged FBX. The game still animates its own small pose skeleton (walk, run, jump, glide, dance, aim);
@@ -1595,7 +1651,9 @@ function buildGlider(def,color,accent){
     default: // classic hang glider
       add(GEO.box,mat(col),0,0,0,3.6,0.07,1.4);add(GEO.box,mat(col),-2.1,-0.25,0.15,1.2,0.07,1.1,0,0.35);add(GEO.box,mat(col),2.1,-0.25,0.15,1.2,0.07,1.1,0,-0.35);
       add(GEO.box,M(acc),0,0,-0.5,3.62,0.08,0.25);struts();
+    case 'none':break;   // made only of skin-maker parts
   }
+  addParts(gr,def.parts,'glider');
   return gr;
 }
 // little picture of a glider for the shop/locker cards
@@ -1708,8 +1766,9 @@ function makeCharacter(c){
   if(!mdl)for(const sx of [-0.036,0.036]){const e=new THREE.Mesh(GEO.sphere,eyeM);e.scale.set(0.016,0.021,0.01);e.position.set(sx,0.135,-0.104);head.add(e);
     const gl=new THREE.Mesh(GEO.sphere,glint);gl.scale.set(0.005,0.005,0.004);gl.position.set(sx+0.005,0.141,-0.112);head.add(gl);}
   const hold=new THREE.Group();hold.position.set(0.05,mdl?-mdl.armLen:-0.57,0);armR.add(hold);
-  const glider=buildGlider(findGlider(c.gliderType),c.glider,c.accent);glider.position.y=2.6;glider.visible=false;g.add(glider);
+  const glider=buildGlider(c.gliderDef||findGlider(c.gliderType),c.glider,c.accent);glider.position.y=2.6;glider.visible=false;g.add(glider);
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol);
+  if(o&&o.parts)addParts(on=>({head,body:root,armL:armLi,armR:armRi,legL,legR})[on],o.parts,'outfit');
   if(o&&o.back==='guitar'){const gt=guitarModel();gt.position.set(0,0.12,0.17);gt.rotation.z=0.55;root.add(gt);}
   return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default'};
 }
@@ -2286,7 +2345,7 @@ function startMatch(opts={}){
       let n;do{n=pick(NA)+pick(NB)+(Math.random()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=Math.random();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1)).id:'default',pickaxe:Math.random()<0.3?pick(PICKAXES.slice(1)).id:'default'}});}
+      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),glider:pick(SWATCH.glider),outfit:Math.random()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id:'default',/* full models are heavy: bots never wear them */gliderType:Math.random()<0.4?pick(GLIDERS.slice(1).filter(g=>!g.custom)).id:'default',pickaxe:Math.random()<0.3?pick(PICKAXES.slice(1).filter(x=>!x.custom)).id:'default'}});}
       return L;});
     const botTeams=teamPlan(online?opts.players.map(p=>p.team):[0],G.teamSize,botCount);
     looks.forEach((l,i)=>{
@@ -2792,8 +2851,13 @@ function onNet(m){
       if(mode==='lobby')refreshLobby();break;
     case 'social':onSocial(m);break;
     case 'shop':applyShop(m.items);break;
-    case 'gift':if(NET.user&&!NET.gifts.has(m.id)){NET.gifts.add(m.id);prog().coins+=m.coins;saveProg();netSend({t:'giftDone',id:m.id});
-      lobbyToast((m.from||'Someone')+' sent you '+m.coins.toLocaleString()+' coins!');if(mode==='lobby')refreshLobby();}break;
+    case 'gift':if(NET.user&&!NET.gifts.has(m.id)){NET.gifts.add(m.id);const p=prog();
+      if(m.coins)p.coins+=m.coins;
+      if(m.item&&['outfit','glider','pickaxe'].includes(m.kind)&&/^c_/.test(m.item))ownedOf(p,m.kind)[m.item]=true;
+      saveProg();netSend({t:'giftDone',id:m.id});
+      const it=m.item&&DEFS(m.kind||'outfit').find(o=>o.id===m.item);
+      lobbyToast((m.from||'Someone')+' sent you '+(m.coins?m.coins.toLocaleString()+' coins':'')+(m.coins&&m.item?' and ':'')+(m.item?(it?'"'+it.name+'"':'an item')+' · check your Locker':'')+'!');
+      if(mode==='lobby')refreshLobby();}break;
     case 'admin':$('adMsg').textContent=m.msg;break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
@@ -2968,9 +3032,10 @@ function prog(){
   for(const o of OUTFITS)if(o.only){if(NET.user&&canWear(o,NET.user.name))p.owned[o.id]=true;else delete p.owned[o.id];} // exclusives follow the signed-in name
   if((!OUTFITS.some(o=>o.id===p.outfit)&&!/^c_/.test(p.outfit))||!p.owned[p.outfit])p.outfit='default';   // store items (c_) may not have loaded yet
   if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};p.gOwned.default=true;   // gliders you own
-  if(!GLIDERS.some(g=>g.id===p.gEquip)||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
+  if((!GLIDERS.some(g=>g.id===p.gEquip)&&!/^c_/.test(p.gEquip))||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
   if(!p.pOwned||typeof p.pOwned!=='object')p.pOwned={};p.pOwned.default=true;   // pickaxes you own
-  if(!PICKAXES.some(x=>x.id===p.pEquip)||!p.pOwned[p.pEquip])p.pEquip='default';
+  for(const [L,own] of [[OUTFITS,p.owned],[GLIDERS,p.gOwned],[PICKAXES,p.pOwned]])for(const o of L)if(o.free)own[o.id]=true;   // given to everyone
+  if((!PICKAXES.some(x=>x.id===p.pEquip)&&!/^c_/.test(p.pEquip))||!p.pOwned[p.pEquip])p.pEquip='default';
   if(isAdmin()){for(const o of OUTFITS)p.owned[o.id]=true;for(const g of GLIDERS)p.gOwned[g.id]=true;for(const x of PICKAXES)p.pOwned[x.id]=true;}
   if(!p.miles||typeof p.miles!=='object')p.miles={};
   const day=todayKey();if(!p.daily||p.daily.day!==day||!Array.isArray(p.daily.list))p.daily=newDaily(day);
@@ -3058,7 +3123,7 @@ function renderShop(){
   const p=prog(),k=shopKind(),own=ownedOf(p,k),eq=equippedOf(p,k),sel=shopSelected();
   $('coinN').textContent=p.coins;
   document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===shopView));
-  const forSale=DEFS(k).filter(o=>!o.only);
+  const forSale=DEFS(k).filter(o=>!o.only&&!o.hidden);
   $('shopGrid').innerHTML=forSale.map(o=>itemCard(k,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.id===o.id,own[o.id])).join('');
   const o=forSale.find(x=>x.id===sel.id)||forSale[0],isOwn=own[o.id],isEq=eq===o.id;
   $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+' '+k;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
@@ -3077,7 +3142,7 @@ function renderQuests(){
 // Locker: the outfits and gliders you own; the basic ones (Skydiver, Hang Glider) have an Edit button for their colours
 let lobbyLookY=1.0;
 let lockerEditing=false,lockerView='outfits'; // lockerEditing: false | 'outfit' | 'glider'; lockerView: outfits / glider / skin
-const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&shopView==='gliders');
+const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&shopView==='gliders')||(lobbyTab==='admin'&&skKind==='glider');
 function lockerGridHTML(kind){
   const p=prog(),list=DEFS(kind).filter(o=>ownedOf(p,kind)[o.id]),eq=equippedOf(p,kind),word=kind==='outfit'?['WEARING','Wear']:['USING','Use'];
   return list.map(o=>itemCard(kind,o,eq===o.id?word[0]:word[1],eq===o.id,false,o.id==='default'&&kind!=='pickaxe'?`<button class="editBtn" data-edit="1" title="Change its colours">Edit</button>`:'')).join('')
@@ -3125,7 +3190,7 @@ const lobbyFx=[];
 function updateLobbyFx(dt,t){for(const f of lobbyFx){if(f.type==='isle'){f.o.position.y=f.y+Math.sin(t*0.6+f.ph)*0.25;f.o.rotation.y+=dt*0.08;}
   else{f.o.position.y+=f.v*dt;f.o.position.x+=Math.sin(t+f.ph)*dt*0.1;f.o.material.opacity=0.35+Math.sin(t*3+f.ph)*0.3;if(f.o.position.y>5.5)f.o.position.y=-1;}}}
 let lobbyChar=null,lobbySpin=0.4,dragX=null;
-function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);lobbyChar=makeCharacter({outfitDef:lobbyTab==='admin'&&isAdmin()?skDraft():null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
+function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
 let lobbyTab='play';
 canvas.addEventListener('mousedown',e=>{if(mode==='lobby')dragX=e.clientX;});
 addEventListener('mousemove',e=>{if(mode==='lobby'&&dragX!==null){lobbySpin+=(e.clientX-dragX)*0.01;dragX=e.clientX;}});
@@ -3220,21 +3285,55 @@ $('keyReset').onclick=()=>{S.keys={};rebinding=null;persist();renderKeys();};
 $('skRar').innerHTML=RAR.map((r,i)=>`<option value="${i}">${r.n}</option>`).join('');$('skRar').value='3';
 document.querySelectorAll('.pats').forEach(el=>el.innerHTML='<option value="">Plain</option>'+PATS.map(x=>`<option>${x}</option>`).join(''));
 $('skAcc').innerHTML='<option value="">None</option>'+ACC_TYPES.map(x=>`<option>${x}</option>`).join('');
-function skDraft(){   // the outfit the skin maker form describes
-  const v=id=>$(id).value;
-  return cleanItem('c_draft',{name:v('skName'),price:+v('skPrice'),rar:+v('skRar'),suit:v('skSuit'),accent:v('skAccent'),pattern:v('skPat'),legPat:v('skLegPat'),
-    acc:v('skAcc'),accCol:v('skAccCol'),glow:$('skGlowOn').checked?v('skGlow'):'',skin:$('skSkinOn').checked?v('skSkin'):'',bareArms:$('skBare').checked,desc:v('skDesc')});
+let skKind='outfit',skParts=[],skSel=-1;
+$('skGShape').innerHTML=GLIDER_SHAPES.map(x=>`<option>${x}</option>`).join('');
+$('skPShape').innerHTML=PICK_SHAPES.map(x=>`<option>${x}</option>`).join('');
+$('ptS').innerHTML=PART_SHAPES.map(x=>`<option>${x}</option>`).join('');
+$('ptOn').innerHTML=PART_ON.map(x=>`<option>${x}</option>`).join('');
+const PT_SL=[['ptPx','p',0],['ptPy','p',1],['ptPz','p',2],['ptZx','z',0],['ptZy','z',1],['ptZz','z',2],['ptRx','r',0],['ptRy','r',1],['ptRz','r',2]];
+function skDraft(){   // the item the skin maker form describes
+  const v=id=>$(id).value,glow=$('skGlowOn').checked?v('skGlow'):'';
+  const base={kind:skKind,name:v('skName'),price:+v('skPrice'),rar:+v('skRar'),desc:v('skDesc'),glow,parts:skParts};
+  if(skKind==='glider')Object.assign(base,{shape:v('skGShape'),col:v('skGCol'),acc:v('skGAcc')});
+  else if(skKind==='pickaxe')Object.assign(base,{shape:v('skPShape'),col:v('skPCol'),hc:v('skPHc'),shards:$('skShards').checked});
+  else Object.assign(base,{suit:v('skSuit'),accent:v('skAccent'),pattern:v('skPat'),legPat:v('skLegPat'),acc:v('skAcc'),accCol:v('skAccCol'),skin:$('skSkinOn').checked?v('skSkin'):'',bareArms:$('skBare').checked});
+  return cleanItem('c_draft',base);
 }
-$('adminCard').addEventListener('input',e=>{if(e.target.closest('.agrid'))buildLobbyChar();});
+function renderSkForm(){
+  document.querySelectorAll('#skKind button').forEach(b=>b.classList.toggle('on',b.dataset.k===skKind));
+  for(const k of ['outfit','glider','pickaxe'])document.querySelectorAll('#adminCard .k-'+k).forEach(el=>el.classList.toggle('hidden',k!==skKind));
+  const dest=$('skDest').value;document.querySelectorAll('#adminCard .d-shop').forEach(el=>el.classList.toggle('hidden',dest!=='shop'));document.querySelectorAll('#adminCard .d-one').forEach(el=>el.classList.toggle('hidden',dest!=='one'));
+  $('skParts').innerHTML=skParts.map((q,i)=>`<button data-i="${i}" class="${i===skSel?'on':''}">${i+1}. ${q.s}</button>`).join('')+(skParts.length<16?'<button data-add="1">+ Add part</button>':'');
+  $('skPart').classList.toggle('hidden',skSel<0);
+  if(skSel>=0){const q=skParts[skSel];$('ptS').value=q.s;$('ptOn').value=q.on;$('ptC').value=q.c;$('ptG').checked=q.g;for(const [id,k,i] of PT_SL)$(id).value=Math.round(q[k][i]*100);
+    $('ptOn').closest('label').classList.toggle('hidden',skKind!=='outfit');}
+}
+$('skKind').onclick=e=>{const b=e.target.closest('button');if(!b)return;skKind=b.dataset.k;renderSkForm();buildLobbyChar();};
+$('skParts').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add){skParts.push({s:'box',on:'body',c:'#ffcf3f',g:false,p:[0,0.3,0],z:[0.3,0.3,0.3],r:[0,0,0]});skSel=skParts.length-1;}else skSel=skSel===+b.dataset.i?-1:+b.dataset.i;
+  renderSkForm();buildLobbyChar();};
+$('ptDel').onclick=()=>{skParts.splice(skSel,1);skSel=-1;renderSkForm();buildLobbyChar();};
+$('ptDup').onclick=()=>{if(skParts.length>=16)return;const q=JSON.parse(JSON.stringify(skParts[skSel]));q.p[0]=-q.p[0];skParts.push(q);skSel=skParts.length-1;renderSkForm();buildLobbyChar();};   // copies are mirrored left/right
+$('skPart').addEventListener('input',()=>{const q=skParts[skSel];if(!q)return;q.s=$('ptS').value;q.on=$('ptOn').value;q.c=$('ptC').value;q.g=$('ptG').checked;
+  for(const [id,k,i] of PT_SL)q[k][i]=+$(id).value/100;$('skParts').children[skSel].textContent=(skSel+1)+'. '+q.s;buildLobbyChar();});
+$('adminCard').addEventListener('input',e=>{if(e.target.closest('.agrid')&&!e.target.closest('#skPart')){renderSkForm();buildLobbyChar();}});
 $('adGiftBtn').onclick=()=>{const n=$('adGiftName').value.trim(),c=Math.floor(+$('adGiftCoins').value);if(!n||!(c>0))return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,coins:Math.min(c,1e7)});};
-$('skPut').onclick=()=>{const d=skDraft();if(!d.name.trim())return;const id='c_'+d.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,20)+'_'+Date.now().toString(36);
-  const item={};for(const k in d)if(d[k]!==undefined&&!['id','custom'].includes(k))item[k]=d[k];$('adMsg').textContent='Saving…';netSend({t:'shopPut',id,item});};
-$('adItems').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b)return;const o=OUTFITS.find(x=>x.id===b.dataset.del);if(o&&confirm('Remove "'+o.name+'" from the store? Players who bought it keep the item, but it only shows while it is in the store.'))netSend({t:'shopDel',id:o.id});});
+$('skPut').onclick=()=>{
+  const d=skDraft(),dest=$('skDest').value,to=$('skTo').value.trim();if(!d.name.trim())return;if(dest==='one'&&!to){$('adMsg').textContent='Type who gets it';return;}
+  const id='c_'+d.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,20)+'_'+Date.now().toString(36);
+  const item={};for(const k in d)if(d[k]!==undefined&&!['id','custom'].includes(k))item[k]=d[k];
+  item.hidden=dest==='one';item.free=dest==='all';if(dest!=='shop')item.price=0;
+  $('adMsg').textContent='Saving…';netSend({t:'shopPut',id,item});
+  if(dest==='one')netSend({t:'adminGift',name:to,item:id,kind:d.kind,itemName:d.name});
+};
+$('adItems').addEventListener('click',e=>{const b=e.target.closest('button[data-del]');if(!b)return;const o=[...OUTFITS,...GLIDERS,...PICKAXES].find(x=>x.id===b.dataset.del);
+  if(o&&confirm('Remove "'+o.name+'"? Players who own it keep it in their save, but it stops showing until you make it again.'))netSend({t:'shopDel',id:o.id});});
+renderSkForm();
 function renderAdmin(){
   $('adminNav').classList.toggle('hidden',!isAdmin());
   if(!isAdmin()&&lobbyTab==='admin')document.querySelector('nav button[data-tab="play"]').click();
-  const mine=OUTFITS.filter(o=>o.custom);
-  $('adItems').innerHTML=mine.length?mine.map(o=>`<div class="aitem"><span><b>${esc(o.name)}</b> · <i class="coin"></i> ${o.price}</span><button class="btn" data-del="${o.id}">Remove</button></div>`).join(''):'<p class="hint">Nothing yet. Make a skin above and press Put in store.</p>';
+  const mine=[...OUTFITS,...GLIDERS,...PICKAXES].filter(o=>o.custom);
+  $('adItems').innerHTML=mine.length?mine.map(o=>`<div class="aitem"><span><b>${esc(o.name)}</b> · ${o.kind} · ${o.free?'free for everyone':o.hidden?'given to a player':'<i class="coin"></i> '+o.price}</span><button class="btn" data-del="${o.id}">Remove</button></div>`).join(''):'<p class="hint">Nothing yet. Make something above and press Make it.</p>';
 }
 function refreshLobby(){
   const ST=NET.user?NET.user.stats:S;
