@@ -542,10 +542,10 @@ nav button:hover{color:#fff}
 
 <div id="mmOverlay" class="overlay hidden">
   <div class="ocard">
-    <h2>Finding a match</h2>
+    <h2>Waiting lobby</h2>
     <p id="mmInfo"></p>
     <div id="mmList"></div>
-    <button class="btn y hidden" id="mmStart">Start now</button>
+    <button class="btn y hidden" id="mmStart">Skip wait (admin)</button>
     <button class="btn" id="mmCancel">Cancel</button>
   </div>
 </div>
@@ -2959,7 +2959,7 @@ function updateMM(m){
   const bots=Math.max(0,MAX_FIGHTERS-m.players.length);
   $('mmInfo').textContent=TEAM_NAMES[m.size||1]+' · '+(m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}${bots?` + ${bots} bots`:''}`:`Waiting for players… (${m.players.length}/${MAX_FIGHTERS}). Bots fill any empty spots.`);
   $('mmList').innerHTML=m.players.map(n=>`<span${n===myName()?' class="me"':''}>${esc(n)}${n===m.host?' ★':''}</span>`).join('');
-  $('mmStart').classList.toggle('hidden',m.host!==myName());
+  $('mmStart').classList.toggle('hidden',!isAdmin()||m.countdown==null);
 }
 $('mmCancel').onclick=()=>{netSend({t:NET.mmParty?'leaveParty':'unqueue'});$('mmOverlay').classList.add('hidden');};
 $('mmStart').onclick=()=>netSend({t:'startNow'});

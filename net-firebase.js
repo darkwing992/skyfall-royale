@@ -8,7 +8,7 @@
   'use strict';
   const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
   const EMAIL_DOMAIN = '@players.skyfall-royale.game'; // usernames become hidden emails for Firebase Auth
-  const COUNTDOWN = 25, MAX_PLAYERS = 100;
+  const COUNTDOWN = 60, MAX_PLAYERS = 100;   // waiting lobby: 60s for players to join; only an admin can skip it
   const newStats = () => ({ matches: 0, wins: 0, kills: 0, top5: 0, bestKills: 0, xp: 0, dmg: 0 });
   const toEmail = u => String(u).toLowerCase() + EMAIL_DOMAIN;
   function errText(e) {
@@ -308,7 +308,8 @@
           case 'logout': stopQueue(); leaveMatch(); await leaveParty(); stopSocial(); await auth.signOut(); return;
           case 'queue': return await joinQueue(m.colors, m.size);
           case 'unqueue': return stopQueue();
-          case 'startNow': return await hostStart();
+          // admin skip: move the lobby timer back so the countdown hits 0 (the rules only let admins write a time in the past)
+          case 'startNow': if (q) await db.ref('lobbyStart/' + q.size).set(now() - COUNTDOWN * 1000); return;
           case 'st': if (match) match.base.child('st/' + match.me).set(m); return;
           case 'ev':
             if (!match || !m.e) return;

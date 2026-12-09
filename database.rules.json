@@ -16,7 +16,10 @@
     },
     "lobbyStart": {
       ".read": "auth != null",
-      ".write": "auth != null"
+      "$size": {
+        ".write": "auth != null",
+        ".validate": "newData.val() >= now - 5000 || root.child('admins/' + auth.uid).exists()"
+      }
     },
     "matches": {
       ".read": "auth != null",
