@@ -1500,6 +1500,10 @@ const OUTFITS=[
   // account exclusives: only = the one username (lower case) that gets it; never sold in the shop
   {id:'shredder',name:'Thunder Shredder',price:0,rar:4,only:'dimebaglover5',suit:'#151515',accent:'#5d6b3a',legPat:'camo',bareArms:true,acc:'rocker',accCol:'#4a2c17',back:'guitar',
     desc:'Wild curls, a red goatee and a lightning guitar. Only for dimebaglover5'},
+  {id:'chonk',name:'Chonky Champ',price:0,rar:4,only:'mich9711',suit:'#ff8a1f',accent:'#2f5fb0',fat:true,
+    desc:'Extra large in every way, including the hitbox. Only for mich9711'},
+  {id:'frog',name:'Lily Hopper',price:0,rar:4,only:'mich9711',suit:'#4cb03a',accent:'#3a9a2c',skin:'#5cc248',bareArms:true,acc:'frog',accCol:'#5cc248',
+    desc:'A happy pond frog with big bulgy eyes. Only for mich9711'},
   {id:'alien',name:'Zeta Visitor',price:0,rar:4,only:'mich9711',suit:'#4fbf45',accent:'#3fa83a',skin:'#5fd152',bareArms:true,acc:'alien',accCol:'#5fd152',glow:'#7dff5a',
     desc:'A little green visitor with big black eyes and glowing antennae. Only for mich9711'},
 ];
@@ -1593,6 +1597,7 @@ const GLIDERS=[
   {id:'frostleaf',name:'Frost Leaf',price:380,rar:3,shape:'leaf',col:'#bfe9ff',acc:'#4aa8ff',glow:'#4aa8ff',desc:'A frozen leaf that glows ice blue'},
   {id:'toxicbat',name:'Toxic Wings',price:400,rar:3,shape:'bat',col:'#2f5a1e',acc:'#7dff5a',glow:'#5bff3a',desc:'Glowing green wings. Smells weird'},
   {id:'aurora',name:'Aurora Foil',price:580,rar:4,shape:'foil',col:'#1ec8a0',acc:'#6b3dff',glow:'#3fffd0',desc:'Northern lights in a canopy'},
+  {id:'hotdog',name:'Hot Dog Rider',price:0,rar:4,only:'mich9711',shape:'hotdog',ride:true,col:'#e0a85a',acc:'#b8432c',desc:'Sit on a giant hot dog and ride it down. Only for mich9711'},
   {id:'starfoil',name:'Starfoil',price:600,rar:4,shape:'foil',col:'#1b2350',acc:'#2e3a7a',stars:true,glow:'#ffe27a',desc:'A night-sky canopy full of glowing stars'},
 ];
 const findGlider=id=>GLIDERS.find(g=>g.id===id)||GLIDERS[0];
@@ -1645,6 +1650,13 @@ function buildGlider(def,color,accent){
       add(GEO.box,mat('#c98a3a'),0,0.04,1.05,4.0,0.14,0.3);
       for(const [x,z] of [[0,-0.6],[-0.7,0.4],[0.7,0.45],[0,0.4],[-0.3,-0.1],[0.4,-0.05]])add(GEO.cyl,mat(acc),x,0.04,z,0.2,0.03,0.2);
       struts();break;}
+    case 'hotdog':{ // a giant hot dog you sit on: bun halves, sausage, mustard zigzag
+      gr.userData.ride=true;
+      const bun=mat(col),dog=mat(acc),mus=mat('#ffd21f');
+      for(const sx of [-1,1]){const b=add(GEO.cyl,bun,sx*0.28,0,0,0.32,2.6,0.3);b.rotation.x=Math.PI/2;add(GEO.sphere,bun,sx*0.28,0,-1.3,0.32,0.3,0.3);add(GEO.sphere,bun,sx*0.28,0,1.3,0.32,0.3,0.3);}
+      const d=add(GEO.cyl,dog,0,0.2,0,0.24,3.2,0.24);d.rotation.x=Math.PI/2;add(GEO.sphere,dog,0,0.2,-1.6,0.24,0.24,0.24);add(GEO.sphere,dog,0,0.2,1.6,0.24,0.24,0.24);
+      for(let i=0;i<9;i++)add(GEO.box,mus,(i%2?0.1:-0.1),0.45,-1.2+i*0.3,0.26,0.06,0.08,i%2?0.6:-0.6);
+      break;}
     case 'rainbow':
       RAINBOW.forEach((c,i)=>add(GEO.box,mat(c),0,0,-0.7+0.117+i*0.233,3.6,0.07,0.233));
       add(GEO.box,mat(RAINBOW[0]),-2.1,-0.25,0.15,1.2,0.07,1.1,0,0.35);add(GEO.box,mat(RAINBOW[5]),2.1,-0.25,0.15,1.2,0.07,1.1,0,-0.35);struts();break;
@@ -1671,9 +1683,10 @@ function gliderIcon(def){
   else if(def.shape==='umbrella'){for(let i=0;i<8;i++){const a0=Math.PI*(1-i/8),a1=Math.PI*(1-(i+1)/8);s+=`<path d="M50 30 L${(50+44*Math.cos(a0)).toFixed(1)} ${(30-24*Math.sin(a0)).toFixed(1)} L${(50+44*Math.cos(a1)).toFixed(1)} ${(30-24*Math.sin(a1)).toFixed(1)} Z" fill="${i%2?a:c}"/>`;}
     s+=`<path d="M50 30 L50 46 Q50 50 46 48" stroke="#1c2233" stroke-width="2" fill="none"/>`;}
   else if(def.shape==='pizza'){s=`<polygon points="50,4 92,40 8,40" fill="${c}"/><rect x="6" y="38" width="88" height="6" rx="3" fill="#c98a3a"/>`+[[50,18],[36,32],[64,32],[50,32]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4" fill="${a}"/>`).join('');}
+  else if(def.shape==='hotdog'){s=`<rect x="10" y="22" width="80" height="16" rx="8" fill="${c}"/><rect x="4" y="18" width="92" height="10" rx="5" fill="${a}"/><path d="M14 18 L22 14 L30 18 L38 14 L46 18 L54 14 L62 18 L70 14 L78 18 L86 14" stroke="#ffd21f" stroke-width="3" fill="none"/>`;}
   else if(def.shape==='rainbow'){s=RAINBOW.map((rc,i)=>`<rect x="14" y="${16+i*2}" width="72" height="2.2" fill="${rc}"/>`).join('')+`<polygon points="14,16 4,24 14,28" fill="${RAINBOW[0]}"/><polygon points="86,16 96,24 86,28" fill="${RAINBOW[5]}"/>`;}
   else s=`<polygon points="14,17 86,17 96,24 86,24 14,24 4,24" fill="${c}"/><rect x="14" y="17" width="72" height="2.5" fill="${a}"/>`;
-  if(!['foil','kite','umbrella'].includes(def.shape))s+=`<path d="M43 24 L38 44 M57 24 L62 44" ${k}/>`;
+  if(!['foil','kite','umbrella','hotdog'].includes(def.shape))s+=`<path d="M43 24 L38 44 M57 24 L62 44" ${k}/>`;
   return `<svg viewBox="0 0 100 50" width="100%" height="100%" style="${def.glow?`filter:drop-shadow(0 0 4px ${def.glow})`:''}">${s}</svg>`;
 }
 // accessories ride on the head bone (head centre is ~0.13 above it, top of the head ~0.24)
@@ -1720,6 +1733,10 @@ function addAccessory(head,type,col){
     const fire=M('#ffd23f',{emissive:'#ff8a00',emissiveIntensity:1.2});
     for(const s of [-1,1])add(GEO.cone,fire,s*0.065,0.15,-0.16,0.035,0.05,0.01,0,Math.PI);
     add(GEO.box,fire,0,0.04,-0.165,0.12,0.03,0.01);}
+  else if(type==='frog'){add(GEO.sphere,m,0,0.13,0.005,0.15,0.13,0.145);
+    const w=M('#ffffff',{flatShading:false,roughness:0.3}),blk=M('#111111',{flatShading:false,roughness:0.2});
+    for(const sx of [-1,1]){add(GEO.sphere,m,sx*0.075,0.25,-0.04,0.07,0.07,0.07);add(GEO.sphere,w,sx*0.075,0.26,-0.085,0.05,0.05,0.035);add(GEO.sphere,blk,sx*0.075,0.26,-0.118,0.02,0.026,0.01);}
+    add(GEO.box,M('#7a1f2a'),0,0.06,-0.14,0.17,0.018,0.02);}
   else if(type==='halo'){const h=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.014,8,32),M(col,{emissive:col,emissiveIntensity:1.2}));h.rotation.x=Math.PI/2;h.position.y=0.34;head.add(h);head.userData.halo=h;}
 }
 // blue lightning guitar slung across the back (rides on the torso bone)
@@ -1766,11 +1783,13 @@ function makeCharacter(c){
   if(!mdl)for(const sx of [-0.036,0.036]){const e=new THREE.Mesh(GEO.sphere,eyeM);e.scale.set(0.016,0.021,0.01);e.position.set(sx,0.135,-0.104);head.add(e);
     const gl=new THREE.Mesh(GEO.sphere,glint);gl.scale.set(0.005,0.005,0.004);gl.position.set(sx+0.005,0.141,-0.112);head.add(gl);}
   const hold=new THREE.Group();hold.position.set(0.05,mdl?-mdl.armLen:-0.57,0);armR.add(hold);
-  const glider=buildGlider(c.gliderDef||findGlider(c.gliderType),c.glider,c.accent);glider.position.y=2.6;glider.visible=false;g.add(glider);
+  const glider=buildGlider(c.gliderDef||findGlider(c.gliderType),c.glider,c.accent);glider.position.y=glider.userData.ride?0.62:2.6;glider.visible=false;g.add(glider);
+  if(o&&o.fat){root.scale.set(1.9,1.05,1.7);head.scale.set(1.25/1.9,1,1.2/1.7);   // a round belly sticking out the front
+    const belly=new THREE.Mesh(GEO.sphere,M(o.suit,{flatShading:false,roughness:0.75}));belly.scale.set(0.2,0.24,0.2);belly.position.set(0,0.1,-0.07);belly.castShadow=true;root.add(belly);}
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol);
   if(o&&o.parts)addParts(on=>({head,body:root,armL:armLi,armR:armRi,legL,legR})[on],o.parts,'outfit');
   if(o&&o.back==='guitar'){const gt=guitarModel();gt.position.set(0,0.12,0.17);gt.rotation.z=0.55;root.add(gt);}
-  return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default'};
+  return {group:g,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default',fat:!!(o&&o.fat),ride:!!glider.userData.ride};
 }
 /* original celebration dance (V key, and bots after an elimination) */
 function danceFrame(m,t){
@@ -1798,11 +1817,12 @@ function busModel(){
 function makeFighter(name,isPlayer,colors){
   const ex=OUTFITS.find(o=>o.id===(colors&&colors.outfit));
   if(ex&&!canWear(ex,name))colors=Object.assign({},colors,{outfit:'default'}); // someone else's exclusive: show the basic outfit
+  const gx=GLIDERS.find(g=>g.id===(colors&&colors.gliderType));if(gx&&!canWear(gx,name))colors=Object.assign({},colors,{gliderType:'default'});
   const model=makeCharacter(colors);
   const f={isFighter:true,name,isPlayer,model,pos:new V3(),vel:new V3(),yaw:0,pitch:0,hp:100,shield:0,alive:true,state:'bus',onGround:false,groundSolid:null,inWater:false,
     slots:[{kind:'pickaxe'},null,null,null,null,null],sel:0,ammo:{light:0,medium:0,shells:0,heavy:0},mats:{wood:0,stone:0,metal:0},matSel:'wood',
     kills:0,fireCd:0,reload:null,using:null,bloom:0,swingT:0,deathT:0,buildMode:false,piece:'wall',buildCd:0,walkPhase:Math.random()*6,ai:null};
-  const hb=new THREE.Mesh(GEO.box,hitboxMat);hb.scale.set(0.85,1.85,0.85);hb.position.y=0.925;model.group.add(hb);hb.userData.ref=f;f.hitbox=hb;
+  const hb=new THREE.Mesh(GEO.box,hitboxMat);f.hbH=model.fat?2.4:1.85;hb.scale.set(model.fat?3.2:0.85,f.hbH,model.fat?3.2:0.85);hb.position.y=0.925;model.group.add(hb);hb.userData.ref=f;f.hitbox=hb;   // Chonky Champ: a huge target
   model.group.visible=false;scene.add(model.group);rayTargets.push(hb);
   updateHeld(f);
   return f;
@@ -2580,7 +2600,7 @@ function animateFighter(f,dt){
   if(f.state==='bus'){g.visible=false;return;}
   f.animT=(f.animT||0)+dt;const t=f.animT;
   const crk=f.crK=lerp(f.crK||0,f.crouch&&f.alive&&!f.down&&f.state==='ground'?1:0,Math.min(1,dt*12));   // 0 standing .. 1 crouched
-  f.hitbox.scale.y=1.85-0.6*crk;f.hitbox.position.y=f.hitbox.scale.y/2;
+  f.hitbox.scale.y=f.hbH-0.6*crk;f.hitbox.position.y=f.hitbox.scale.y/2;
   if(f.down&&f.alive&&f!==G.player&&f.team===G.player.team){
     if(!f.ring){f.ring=new THREE.Mesh(RING_GEO,new THREE.MeshBasicMaterial({color:'#ff4a3a',transparent:true,side:THREE.DoubleSide,depthWrite:false}));f.ring.rotation.x=-Math.PI/2;f.ring.position.y=0.25;g.add(f.ring);disposables.push(f.ring.material);}
     const helped=(G.player.reviving&&G.player.reviving.f===f)||G.fighters.some(b=>b.ai&&b.ai.revive===f&&b.ai.revT>0);
@@ -2603,6 +2623,8 @@ function animateFighter(f,dt){
   if(f.state==='fall'){const fl=Math.sin(t*14)*0.08;sk(B,-1.3,0,Math.sin(t*2)*0.1);B.position.y=1;sk(m.head,-0.6,0,0);
     sk(m.armL,0.3,0,-1.25+fl);sk(m.armR,0.3,0,1.25-fl);sk(m.legL,0.35+fl,0,-0.3);sk(m.legR,0.35-fl,0,0.3);m.hold.visible=false;return;}
   // gliding: hang from the glider bar, legs swaying
+  if(f.state==='glide'&&m.ride){const s=Math.sin(t*2.2);sk(B,0,0,s*0.05);B.position.y=1.12;sk(m.head,0.1,0,0);   // sitting on the glider, legs to the sides
+    sk(m.armL,0.4,0,0.35);sk(m.armR,0.4,0,-0.35);sk(m.legL,-1.3,0,-0.55);sk(m.legR,-1.3,0,0.55);m.glider.rotation.z=s*0.06;m.hold.visible=false;return;}
   if(f.state==='glide'){const s=Math.sin(t*2.2);sk(B,-0.2,0,s*0.06);B.position.y=1;sk(m.head,0.25,0,0);
     sk(m.armL,Math.PI*0.94,0,-0.3);sk(m.armR,Math.PI*0.94,0,0.3);sk(m.legL,0.15+s*0.2,0,-0.05);sk(m.legR,0.05-s*0.2,0,0.05);m.glider.rotation.z=s*0.05;m.hold.visible=false;return;}
   if(f.down){const c=Math.sin(t*5)*Math.min(1,Math.hypot(f.vel.x,f.vel.z));sk(B,-1.3,0,0);B.position.y=0.42;sk(m.head,-0.8,0,0);
@@ -3030,6 +3052,8 @@ function prog(){
   if(typeof p.coins!=='number'||!(p.coins>=0))p.coins=0;
   if(!p.owned||typeof p.owned!=='object')p.owned={};p.owned.default=true;
   for(const o of OUTFITS)if(o.only){if(NET.user&&canWear(o,NET.user.name))p.owned[o.id]=true;else delete p.owned[o.id];} // exclusives follow the signed-in name
+  if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};
+  for(const g of GLIDERS)if(g.only){if(NET.user&&canWear(g,NET.user.name))p.gOwned[g.id]=true;else delete p.gOwned[g.id];}
   if((!OUTFITS.some(o=>o.id===p.outfit)&&!/^c_/.test(p.outfit))||!p.owned[p.outfit])p.outfit='default';   // store items (c_) may not have loaded yet
   if(!p.gOwned||typeof p.gOwned!=='object')p.gOwned={};p.gOwned.default=true;   // gliders you own
   if((!GLIDERS.some(g=>g.id===p.gEquip)&&!/^c_/.test(p.gEquip))||!p.gOwned[p.gEquip])p.gEquip='default';  // glider you use
@@ -3190,7 +3214,7 @@ const lobbyFx=[];
 function updateLobbyFx(dt,t){for(const f of lobbyFx){if(f.type==='isle'){f.o.position.y=f.y+Math.sin(t*0.6+f.ph)*0.25;f.o.rotation.y+=dt*0.08;}
   else{f.o.position.y+=f.v*dt;f.o.position.x+=Math.sin(t+f.ph)*dt*0.1;f.o.material.opacity=0.35+Math.sin(t*3+f.ph)*0.3;if(f.o.position.y>5.5)f.o.position.y=-1;}}}
 let lobbyChar=null,lobbySpin=0.4,dragX=null;
-function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
+function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();if(lobbyChar.ride)lobbyChar.glider.position.set(0,0.35,0.6);else lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
 let lobbyTab='play';
 canvas.addEventListener('mousedown',e=>{if(mode==='lobby')dragX=e.clientX;});
 addEventListener('mousemove',e=>{if(mode==='lobby'&&dragX!==null){lobbySpin+=(e.clientX-dragX)*0.01;dragX=e.clientX;}});
