@@ -186,16 +186,26 @@ nav button:hover{color:#fff}
 #coinBox{display:flex;align-items:center;gap:7px;background:#ffffff18;border-radius:10px;padding:6px 12px;font-weight:800;margin-left:14px;font-size:16px}
 .coin{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:-3px;background:radial-gradient(circle at 35% 35%,#fff3a8,#ffcf3f 45%,#c98a00);box-shadow:inset 0 0 0 2px #e0a400,0 1px 2px #0006}
 .sub{color:#c8d0f5;font-size:13px;margin-top:4px}
-#shopCard{position:absolute;left:24px;top:24px;width:440px;max-height:calc(100% - 48px);overflow:auto}
-#shopGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.oc{border-radius:12px;padding:8px;cursor:pointer;border:2px solid transparent;text-align:center;font-size:12px;transition:transform .08s}
-.oc:hover{transform:translateY(-2px)}
-.oc.sel{border-color:#fff;box-shadow:0 0 0 2px #ffffff55}
-.oc .pv{height:64px;border-radius:8px;margin-bottom:6px}
-.oc .pv.gpv{background:radial-gradient(ellipse at 50% 30%,#3b4c8a,#141a3a);padding:6px 4px}
-.oc b{display:block;font-size:13px}
-.oc span{display:flex;align-items:center;justify-content:center;gap:4px;font-weight:800;margin-top:3px}
-.oc.own span{color:#b9f5c6}
+#shopCard{position:absolute;left:24px;top:24px;bottom:24px;width:min(1080px,calc(100% - 380px));overflow:auto;padding:14px}
+.shCols{display:flex;gap:16px;flex-wrap:wrap}.shCol{flex:2 1 300px;min-width:0}.shCol+.shCol{flex:3 1 400px}
+.shHead{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#3b4c8ae6,#1b234a99);border-radius:8px;padding:7px 12px;margin-bottom:10px;transform:skewX(-6deg)}
+.shHead b{font-family:Bungee,Rubik,sans-serif;font-size:16px;letter-spacing:1px}.shHead .shT{font-weight:800;font-size:13px;color:#ffe066}
+#shopTeamWrap{margin-top:16px}
+.shGrid{display:grid;gap:10px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.sc{position:relative;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;cursor:pointer;border:3px solid var(--rc);height:170px;transition:transform .08s}
+.g2 .sc{height:262px}
+.sc:hover{transform:translateY(-3px)}.sc.sel{box-shadow:0 0 0 3px #ffe066,0 0 18px #ffe06688}
+.sc .art{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative;background:radial-gradient(ellipse at 50% 35%,#ffffff40,transparent 70%)}
+.sc .art img{height:100%;object-fit:contain}.sc .art svg{width:78%;height:78%}
+.sc .art .mini{position:absolute;width:38%;height:auto;background:#00000055;border-radius:8px;padding:3px}.sc .art .mini svg{width:100%;height:auto}
+.sc .art .m1{left:6px;top:6px}.sc .art .m2{right:6px;bottom:6px}
+.sc .nm{text-align:center;padding:3px 4px 4px;background:linear-gradient(transparent,#00000088)}
+.sc .nm b{display:block;font-family:Bungee,Rubik,sans-serif;font-size:13px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.g2 .sc .nm b{font-size:15px;white-space:normal}
+.sc .nm small{font-size:11px;opacity:.85}
+.sc .pr{display:flex;align-items:center;justify-content:center;gap:5px;background:#0b1030;padding:5px;font-weight:800;font-size:14px}.g2 .sc .pr{font-size:17px;padding:7px}
+.sc .pr s{opacity:.55;font-size:.8em;font-weight:600}.sc .pr .ok{color:#7dffa0}
+.sc .cnt{position:absolute;right:6px;top:6px;background:#000000aa;border-radius:8px;padding:2px 8px;font-size:12px;font-weight:800}
+.sc .off{background:#ff3b5c;color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
 #shopInfo{position:absolute;right:28px;bottom:28px;width:300px;text-align:center}
 #siRar{font-size:12px;letter-spacing:3px;text-transform:uppercase;font-weight:800}
 #siName{font-family:Bungee;font-size:24px;margin:2px 0 6px}
@@ -353,12 +363,11 @@ nav button:hover{color:#fff}
 
   <div class="pane hidden" id="tab-shop">
     <div id="shopCard" class="card">
-      <div class="lhead">
-        <h3 class="title">Item Shop</h3>
-        <div class="ltabs" id="shopTabs"><button data-st="daily" class="on">Daily</button><button data-st="outfits">Outfits</button><button data-st="gliders">Gliders</button><button data-st="pickaxes">Pickaxes</button></div>
+      <div class="shCols">
+        <div class="shCol"><div class="shHead"><b>Featured</b><span class="shT"></span></div><div id="shopFeat" class="shGrid g2"></div></div>
+        <div class="shCol"><div class="shHead"><b>Daily Items</b><span class="shT"></span></div><div id="shopDaily" class="shGrid g3"></div></div>
       </div>
-      <p class="sub" id="shopSub">Click something to try it on. Earn coins from quests and matches.</p>
-      <div id="shopGrid"></div>
+      <div id="shopTeamWrap" class="hidden"><div class="shHead"><b>From the Skyfall team</b></div><div id="shopTeam" class="shGrid g5"></div></div>
     </div>
     <div id="shopInfo" class="card">
       <div id="siRar"></div>
@@ -3129,13 +3138,30 @@ function shopAction(kind,id){
   else{const b=$('siBtn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('click');return;}
   saveProg();shopPreview=null;refreshLobby();
 }
-let shopPreview=null,shopView='daily'; // shopPreview = {kind,id} being tried on; shopView = which Shop button is selected
-const shopKind=()=>shopView==='gliders'?'glider':shopView==='pickaxes'?'pickaxe':'outfit';
-function shopSelected(){if(shopView==='daily'){const d=dailyPicks()[0];return shopPreview||{kind:d.kind,id:d.o.id};}const k=shopKind();return shopPreview&&shopPreview.kind===k?shopPreview:{kind:k,id:equippedOf(prog(),k)};}
-// Daily tab: 2 outfits, 2 gliders and 2 pickaxes picked from the date, so everyone sees the same ones and they change at midnight
-function dailyPicks(){
-  const day=todayKey(),r=mulberry([...('shop'+day)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261));
-  return ['outfit','glider','pickaxe'].flatMap(kind=>DEFS(kind).filter(o=>!o.only&&!o.hidden&&o.price>0).map(o=>({kind,o,k:r()})).sort((a,b)=>a.k-b.k).slice(0,2));
+let shopPreview=null; // {kind,id} being tried on; kind 'bundle' means bundle number id
+function shopSelected(){return shopPreview||{kind:'bundle',id:0};}
+// the previewed item of one kind (a bundle previews all three), or null
+function prevOf(kind){if(lobbyTab!=='shop')return null;const s=shopSelected();if(s.kind==='bundle'){const b=shopToday().bundles[s.id];const x=b&&b.items.find(i=>i.kind===kind);return x?x.o.id:null;}return s.kind===kind?s.id:null;}
+// Today's shop, picked from the date so everyone sees the same thing and it changes at midnight:
+// Featured: 2 bundles (outfit + glider + pickaxe at 30% off) and 2 Epic/Legendary outfits; Daily: 3 of each kind; plus every item the admin put in the shop.
+const BUNDLE_OFF=0.3;
+function shopToday(){
+  const r=mulberry([...('shop'+todayKey())].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261));
+  const pool=kind=>DEFS(kind).filter(o=>!o.only&&!o.hidden&&!o.custom&&o.price>0).map(o=>({kind,o,k:r()})).sort((a,b)=>a.k-b.k);
+  const P={outfit:pool('outfit'),glider:pool('glider'),pickaxe:pool('pickaxe')},take=(kind,n)=>P[kind].splice(0,n);
+  const bundles=[0,1].map(()=>{const items=[...take('outfit',1),...take('glider',1),...take('pickaxe',1)];return {name:items[0].o.name+' Bundle',items,rar:Math.max(...items.map(i=>i.o.rar))};});
+  const featured=P.outfit.filter(x=>x.o.rar>=3).slice(0,2);P.outfit=P.outfit.filter(x=>!featured.includes(x));
+  const daily=['outfit','glider','pickaxe'].flatMap(kind=>take(kind,3));
+  const team=['outfit','glider','pickaxe'].flatMap(kind=>DEFS(kind).filter(o=>o.custom&&!o.hidden&&!o.only).map(o=>({kind,o})));
+  return {bundles,featured,daily,team};
+}
+// full price of the bundle items you don't own yet, and the 30%-off price
+function bundlePrice(b,p){const full=b.items.filter(i=>!ownedOf(p,i.kind)[i.o.id]).reduce((t,i)=>t+i.o.price,0);return {full,price:Math.ceil(full*(1-BUNDLE_OFF)/10)*10};}
+function buyBundle(i){
+  initAudio();const p=prog(),b=shopToday().bundles[i];if(!b)return;const {price}=bundlePrice(b,p);
+  if(p.coins<price){const el=$('siBtn');el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');sfx('click');return;}
+  p.coins-=price;for(const it of b.items){ownedOf(p,it.kind)[it.o.id]=true;equipItem(p,it.kind,it.o.id);}
+  sfx('open',0.8);saveProg();shopPreview=null;refreshLobby();
 }
 function outfitSwatch(o){
   const suit=o.id==='default'?S.suit:o.suit,acc=o.id==='default'?S.accent:o.accent;
@@ -3148,18 +3174,50 @@ function itemCard(kind,o,state,sel,own,extra=''){
   const pv=kind==='glider'?`<div class="pv gpv">${gliderIcon(o)}</div>`:kind==='pickaxe'?`<div class="pv gpv">${pickaxeIcon(o)}</div>`:`<div class="pv" style="${outfitSwatch(o)}"></div>`;
   return `<div class="oc r${o.rar}${sel?' sel':''}${own?' own':''}" data-id="${o.id}">${pv}<b>${esc(o.name)}</b><span>${state}</span>${extra}</div>`;
 }
+// 3D picture of an outfit for shop cards, drawn once into a small off-screen image and kept
+const THUMBS={};let thumbRT=null;
+function outfitThumb(id){
+  if(THUMBS[id])return THUMBS[id];
+  const W=180,H=240,o=OUTFITS.find(x=>x.id===id);thumbRT=thumbRT||new THREE.WebGLRenderTarget(W,H);
+  const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight('#ffe7d6','#3b2a6e',1.0));const dl=new THREE.DirectionalLight('#ffffff',0.9);dl.position.set(3,5,4);sc.add(dl);
+  const ch=makeCharacter({suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:id,gliderType:'default'});ch.glider.visible=false;ch.group.rotation.y=0.4;sc.add(ch.group);
+  const cam=new THREE.PerspectiveCamera(30,W/H,0.1,50);cam.position.set(0,1.0,3.9);cam.lookAt(0,0.98,0);
+  const cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
+  renderer.setRenderTarget(thumbRT);renderer.setClearColor(0,0);renderer.clear();renderer.render(sc,cam);
+  const px=new Uint8Array(W*H*4);renderer.readRenderTargetPixels(thumbRT,0,0,W,H,px);renderer.setRenderTarget(null);renderer.setClearColor(cc,ca);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const cx=cv.getContext('2d'),img=cx.createImageData(W,H);
+  for(let y=0;y<H;y++)img.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);   // WebGL rows are bottom-up
+  cx.putImageData(img,0,0);const url=cv.toDataURL();
+  if(!(o&&o.model&&!MODELS[o.model]))THUMBS[id]=url;   // a full-model outfit still loading gets redrawn next time
+  return url;
+}
+const artOf=(kind,o)=>kind==='outfit'?`<img src="${outfitThumb(o.id)}" alt="">`:kind==='glider'?gliderIcon(o):pickaxeIcon(o);
 function renderShop(){
-  const p=prog(),k=shopKind(),sel=shopSelected();
+  const p=prog(),sel=shopSelected(),T=shopToday(),KN={outfit:'Outfit',glider:'Glider',pickaxe:'Pickaxe'};
   $('coinN').textContent=p.coins;
-  document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===shopView));
-  const daily=shopView==='daily',items=daily?dailyPicks():DEFS(k).filter(o=>!o.only&&!o.hidden).map(o=>({kind:k,o}));
-  const card=({kind,o})=>{const own=ownedOf(p,kind),eq=equippedOf(p,kind);return itemCard(kind,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.kind===kind&&sel.id===o.id,own[o.id]).replace('<div class="oc','<div data-kind="'+kind+'" class="oc');};
-  $('shopGrid').innerHTML=items.map(card).join('');
   const now=new Date(),mins=Math.ceil((new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now)/60000);
-  $('shopSub').textContent=daily?`Today's picks · new items in ${Math.floor(mins/60)}h ${mins%60}m`:'Click something to try it on. Earn coins from quests and matches.';
-  const pick=items.find(x=>x.kind===sel.kind&&x.o.id===sel.id)||items[0],o=pick.o,kn=pick.kind,isOwn=ownedOf(p,kn)[o.id],isEq=equippedOf(p,kn)===o.id;
-  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+' '+kn;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
-  const b=$('siBtn');b.disabled=isEq;b.innerHTML=isEq?'Equipped':isOwn?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
+  document.querySelectorAll('#shopCard .shT').forEach(e=>e.textContent=`${Math.floor(mins/60)}h ${mins%60}m`);
+  const card=({kind,o})=>{const own=ownedOf(p,kind)[o.id],eq=equippedOf(p,kind)===o.id;
+    return `<div class="sc r${o.rar}${sel.kind===kind&&sel.id===o.id?' sel':''}" style="--rc:${RAR[o.rar].c}" data-kind="${kind}" data-id="${o.id}"><div class="art">${artOf(kind,o)}</div>
+      <div class="nm"><b>${esc(o.name)}</b><small>${KN[kind]}</small></div><div class="pr">${eq?'<span class="ok">EQUIPPED</span>':own?'<span class="ok">OWNED ✓</span>':'<i class="coin"></i>'+o.price}</div></div>`;};
+  const bcard=(b,i)=>{const {full,price}=bundlePrice(b,p),[of,gl,pk]=b.items;
+    return `<div class="sc r${b.rar}${sel.kind==='bundle'&&sel.id===i?' sel':''}" style="--rc:${RAR[b.rar].c}" data-bundle="${i}"><span class="cnt">${b.items.length} items</span>
+      <div class="art">${of?artOf('outfit',of.o):''}${gl?`<div class="mini m1">${gliderIcon(gl.o)}</div>`:''}${pk?`<div class="mini m2">${pickaxeIcon(pk.o)}</div>`:''}</div>
+      <div class="nm"><b>${esc(b.name)}</b><small>Bundle ${full?'<span class="off">-'+BUNDLE_OFF*100+'%</span>':''}</small></div>
+      <div class="pr">${full?`<s>${full}</s><i class="coin"></i>${price}`:'<span class="ok">OWNED ✓</span>'}</div></div>`;};
+  $('shopFeat').innerHTML=T.bundles.map(bcard).join('')+T.featured.map(card).join('');
+  $('shopDaily').innerHTML=T.daily.map(card).join('');
+  $('shopTeamWrap').classList.toggle('hidden',!T.team.length);$('shopTeam').innerHTML=T.team.map(card).join('');
+  const b=$('siBtn');
+  if(sel.kind==='bundle'){
+    const bd=T.bundles[sel.id],{full,price}=bundlePrice(bd,p);
+    $('siName').textContent=bd.name;$('siRar').textContent='Bundle · save '+BUNDLE_OFF*100+'%';$('siRar').style.color=RAR[bd.rar].c;$('siDesc').textContent=bd.items.map(i=>i.o.name).join(' + ');
+    b.disabled=!full;b.innerHTML=!full?'Owned':(p.coins>=price?'Buy bundle · ':'Need ')+'<i class="coin"></i> '+price;b.classList.toggle('y',!!full&&p.coins>=price);return;
+  }
+  const o=DEFS(sel.kind).find(x=>x.id===sel.id);if(!o){shopPreview=null;return renderShop();}
+  const isOwn=ownedOf(p,sel.kind)[o.id],isEq=equippedOf(p,sel.kind)===o.id;
+  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+' '+sel.kind;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
+  b.disabled=isEq;b.innerHTML=isEq?'Equipped':isOwn?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
   b.classList.toggle('y',!isEq&&(isOwn||p.coins>=o.price));
 }
 function renderQuests(){
@@ -3174,7 +3232,7 @@ function renderQuests(){
 // Locker: the outfits and gliders you own; the basic ones (Skydiver, Hang Glider) have an Edit button for their colours
 let lobbyLookY=1.0;
 let lockerEditing=false,lockerView='outfits'; // lockerEditing: false | 'outfit' | 'glider'; lockerView: outfits / glider / skin
-const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&(shopView==='gliders'||(shopView==='daily'&&shopSelected().kind==='glider')))||(lobbyTab==='admin'&&skKind==='glider');
+const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&!!prevOf('glider'))||(lobbyTab==='admin'&&skKind==='glider');
 function lockerGridHTML(kind){
   const p=prog(),list=DEFS(kind).filter(o=>ownedOf(p,kind)[o.id]),eq=equippedOf(p,kind),word=kind==='outfit'?['WEARING','Wear']:['USING','Use'];
   return list.map(o=>itemCard(kind,o,eq===o.id?word[0]:word[1],eq===o.id,false,o.id==='default'&&kind!=='pickaxe'?`<button class="editBtn" data-edit="1" title="Change its colours">Edit</button>`:'')).join('')
@@ -3192,7 +3250,7 @@ function useItem(kind,id){const p=prog();if(!ownedOf(p,kind)[id]||equippedOf(p,k
 // clicks in either locker grid: Edit opens the colour editor (and equips the basic item), "Get more" jumps to the Shop
 function lockerClick(e,kind){
   if(e.target.closest('[data-edit]')){const p=prog();if(equippedOf(p,kind)!=='default'){equipItem(p,kind,'default');saveProg();}lockerEditing=kind;refreshLobby();return;}
-  if(e.target.closest('[data-shop]')){shopView=kind==='glider'?'gliders':kind==='pickaxe'?'pickaxes':'outfits';shopPreview=null;document.querySelector('nav button[data-tab="shop"]').click();return;}
+  if(e.target.closest('[data-shop]')){shopPreview=null;document.querySelector('nav button[data-tab="shop"]').click();return;}
   const c=e.target.closest('.oc');if(c)useItem(kind,c.dataset.id);
 }
 
@@ -3222,7 +3280,7 @@ const lobbyFx=[];
 function updateLobbyFx(dt,t){for(const f of lobbyFx){if(f.type==='isle'){f.o.position.y=f.y+Math.sin(t*0.6+f.ph)*0.25;f.o.rotation.y+=dt*0.08;}
   else{f.o.position.y+=f.v*dt;f.o.position.x+=Math.sin(t+f.ph)*dt*0.1;f.o.material.opacity=0.35+Math.sin(t*3+f.ph)*0.3;if(f.o.position.y>5.5)f.o.position.y=-1;}}}
 let lobbyChar=null,lobbySpin=0.4,dragX=null;
-function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:shopPreview&&shopPreview.kind==='outfit'?shopPreview.id:prog().outfit,gliderType:shopPreview&&shopPreview.kind==='glider'?shopPreview.id:prog().gEquip});const pk=pickaxeMesh(S.accent,shopPreview&&shopPreview.kind==='pickaxe'?shopPreview.id:prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();if(lobbyChar.ride)lobbyChar.glider.position.set(0,0.35,0.6);else lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
+function buildLobbyChar(){if(lobbyChar)lobbyScene.remove(lobbyChar.group);const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prevOf('outfit')||prog().outfit,gliderType:prevOf('glider')||prog().gEquip});const pk=pickaxeMesh(S.accent,prevOf('pickaxe')||prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();if(lobbyChar.ride)lobbyChar.glider.position.set(0,0.35,0.6);else lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);lobbyScene.add(lobbyChar.group);}
 let lobbyTab='play';
 canvas.addEventListener('mousedown',e=>{if(mode==='lobby')dragX=e.clientX;});
 addEventListener('mousemove',e=>{if(mode==='lobby'&&dragX!==null){lobbySpin+=(e.clientX-dragX)*0.01;dragX=e.clientX;}});
@@ -3235,9 +3293,9 @@ function updateLobby(dt){if(!lobbyChar)return;
   }else{if(dragX===null)lobbySpin+=dt*0.35;lobbyChar.glider.rotation.x=0;}
   // on menu tabs (shop, locker...) slide the view so the character stands to the right of the panel
   // ...and on the Locker's Glider page, tilt up so the glider over their head is in view
-  const gl=gliderShown(),camX=lobbyTab==='play'?0:gl?-0.9:-1.4,k=Math.min(1,dt*6);
-  lobbyCam.position.x=lerp(lobbyCam.position.x,camX,k);lobbyCam.position.y=lerp(lobbyCam.position.y,gl?4.2:1.5,k);lobbyCam.position.z=lerp(lobbyCam.position.z,gl?9.8:7.2,k);
-  lobbyLookY=lerp(lobbyLookY,gl?2.0:1.0,k);lobbyCam.lookAt(lobbyCam.position.x,lobbyLookY,0);lobbyChar.group.rotation.y=lobbySpin;const t=performance.now()/1000;const m=lobbyChar;
+  const gl=gliderShown(),camX=lobbyTab==='play'?0:lobbyTab==='shop'?(gl?-2.7:-2.2):gl?-0.9:-1.4,k=Math.min(1,dt*6);
+  lobbyCam.position.x=lerp(lobbyCam.position.x,camX,k);const sh=lobbyTab==='shop';lobbyCam.position.y=lerp(lobbyCam.position.y,gl?(sh?3.4:4.2):1.5,k);lobbyCam.position.z=lerp(lobbyCam.position.z,gl?9.8:7.2,k);
+  lobbyLookY=lerp(lobbyLookY,gl?(sh?1.3:2.0):1.0,k);lobbyCam.lookAt(lobbyCam.position.x,lobbyLookY,0);lobbyChar.group.rotation.y=lobbySpin;const t=performance.now()/1000;const m=lobbyChar;
   // idle for 6s, dance for 4s, repeat
   if(t%10>6){m.hold.visible=false;danceFrame(m,t);}
   else{m.hold.visible=true;m.body.position.y=1+Math.sin(t*2)*0.012;m.body.rotation.set(0,0,0);m.head.rotation.set(Math.sin(t*0.7)*0.08,Math.sin(t*0.5)*0.3,0);
@@ -3395,9 +3453,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dat
   if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();
   if(lobbyChar)lobbyChar.glider.visible=gliderShown();});
 document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.onclick=()=>{lockerView=b.dataset.lt;renderLocker();});
-document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{shopView=b.dataset.st;shopPreview=null;buildLobbyChar();renderShop();});
-$('shopGrid').addEventListener('click',e=>{const c=e.target.closest('.oc');if(!c)return;const k=c.dataset.kind;shopPreview=shopView!=='daily'&&c.dataset.id===equippedOf(prog(),k)?null:{kind:k,id:c.dataset.id};buildLobbyChar();renderShop();});
-$('siBtn').onclick=()=>{const s=shopSelected();shopAction(s.kind,s.id);};
+$('shopCard').addEventListener('click',e=>{const bd=e.target.closest('[data-bundle]'),c=e.target.closest('.sc');if(!bd&&!c)return;shopPreview=bd?{kind:'bundle',id:+bd.dataset.bundle}:{kind:c.dataset.kind,id:c.dataset.id};buildLobbyChar();renderShop();});
+$('siBtn').onclick=()=>{const s=shopSelected();if(s.kind==='bundle')buyBundle(s.id);else shopAction(s.kind,s.id);};
 $('lockerGrid').addEventListener('click',e=>lockerClick(e,'outfit'));
 $('gliderGrid').addEventListener('click',e=>lockerClick(e,'glider'));
 $('pickaxeGrid').addEventListener('click',e=>lockerClick(e,'pickaxe'));
