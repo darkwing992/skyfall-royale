@@ -355,9 +355,9 @@ nav button:hover{color:#fff}
     <div id="shopCard" class="card">
       <div class="lhead">
         <h3 class="title">Item Shop</h3>
-        <div class="ltabs" id="shopTabs"><button data-st="outfits" class="on">Outfits</button><button data-st="gliders">Gliders</button><button data-st="pickaxes">Pickaxes</button></div>
+        <div class="ltabs" id="shopTabs"><button data-st="daily" class="on">Daily</button><button data-st="outfits">Outfits</button><button data-st="gliders">Gliders</button><button data-st="pickaxes">Pickaxes</button></div>
       </div>
-      <p class="sub">Click something to try it on. Earn coins from quests and matches.</p>
+      <p class="sub" id="shopSub">Click something to try it on. Earn coins from quests and matches.</p>
       <div id="shopGrid"></div>
     </div>
     <div id="shopInfo" class="card">
@@ -3129,9 +3129,14 @@ function shopAction(kind,id){
   else{const b=$('siBtn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('click');return;}
   saveProg();shopPreview=null;refreshLobby();
 }
-let shopPreview=null,shopView='outfits'; // shopPreview = {kind,id} being tried on; shopView = which Shop button is selected
+let shopPreview=null,shopView='daily'; // shopPreview = {kind,id} being tried on; shopView = which Shop button is selected
 const shopKind=()=>shopView==='gliders'?'glider':shopView==='pickaxes'?'pickaxe':'outfit';
-function shopSelected(){const k=shopKind();return shopPreview&&shopPreview.kind===k?shopPreview:{kind:k,id:equippedOf(prog(),k)};}
+function shopSelected(){if(shopView==='daily'){const d=dailyPicks()[0];return shopPreview||{kind:d.kind,id:d.o.id};}const k=shopKind();return shopPreview&&shopPreview.kind===k?shopPreview:{kind:k,id:equippedOf(prog(),k)};}
+// Daily tab: 2 outfits, 2 gliders and 2 pickaxes picked from the date, so everyone sees the same ones and they change at midnight
+function dailyPicks(){
+  const day=todayKey(),r=mulberry([...('shop'+day)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261));
+  return ['outfit','glider','pickaxe'].flatMap(kind=>DEFS(kind).filter(o=>!o.only&&!o.hidden&&o.price>0).map(o=>({kind,o,k:r()})).sort((a,b)=>a.k-b.k).slice(0,2));
+}
 function outfitSwatch(o){
   const suit=o.id==='default'?S.suit:o.suit,acc=o.id==='default'?S.accent:o.accent;
   const pat={stripes:'repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 6px,transparent 6px 14px),',camo:'radial-gradient(circle at 30% 40%,rgba(0,0,0,.3) 0 14px,transparent 15px),radial-gradient(circle at 70% 65%,rgba(255,255,255,.18) 0 12px,transparent 13px),',
@@ -3144,13 +3149,16 @@ function itemCard(kind,o,state,sel,own,extra=''){
   return `<div class="oc r${o.rar}${sel?' sel':''}${own?' own':''}" data-id="${o.id}">${pv}<b>${esc(o.name)}</b><span>${state}</span>${extra}</div>`;
 }
 function renderShop(){
-  const p=prog(),k=shopKind(),own=ownedOf(p,k),eq=equippedOf(p,k),sel=shopSelected();
+  const p=prog(),k=shopKind(),sel=shopSelected();
   $('coinN').textContent=p.coins;
   document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===shopView));
-  const forSale=DEFS(k).filter(o=>!o.only&&!o.hidden);
-  $('shopGrid').innerHTML=forSale.map(o=>itemCard(k,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.id===o.id,own[o.id])).join('');
-  const o=forSale.find(x=>x.id===sel.id)||forSale[0],isOwn=own[o.id],isEq=eq===o.id;
-  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+' '+k;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
+  const daily=shopView==='daily',items=daily?dailyPicks():DEFS(k).filter(o=>!o.only&&!o.hidden).map(o=>({kind:k,o}));
+  const card=({kind,o})=>{const own=ownedOf(p,kind),eq=equippedOf(p,kind);return itemCard(kind,o,eq===o.id?'EQUIPPED':own[o.id]?'OWNED':'<i class="coin"></i>'+o.price,sel.kind===kind&&sel.id===o.id,own[o.id]).replace('<div class="oc','<div data-kind="'+kind+'" class="oc');};
+  $('shopGrid').innerHTML=items.map(card).join('');
+  const now=new Date(),mins=Math.ceil((new Date(now.getFullYear(),now.getMonth(),now.getDate()+1)-now)/60000);
+  $('shopSub').textContent=daily?`Today's picks · new items in ${Math.floor(mins/60)}h ${mins%60}m`:'Click something to try it on. Earn coins from quests and matches.';
+  const pick=items.find(x=>x.kind===sel.kind&&x.o.id===sel.id)||items[0],o=pick.o,kn=pick.kind,isOwn=ownedOf(p,kn)[o.id],isEq=equippedOf(p,kn)===o.id;
+  $('siName').textContent=o.name;$('siRar').textContent=RAR[o.rar].n+' '+kn;$('siRar').style.color=RAR[o.rar].c;$('siDesc').textContent=o.desc;
   const b=$('siBtn');b.disabled=isEq;b.innerHTML=isEq?'Equipped':isOwn?'Equip':(p.coins>=o.price?'Buy · ':'Need ')+'<i class="coin"></i> '+o.price;
   b.classList.toggle('y',!isEq&&(isOwn||p.coins>=o.price));
 }
@@ -3166,7 +3174,7 @@ function renderQuests(){
 // Locker: the outfits and gliders you own; the basic ones (Skydiver, Hang Glider) have an Edit button for their colours
 let lobbyLookY=1.0;
 let lockerEditing=false,lockerView='outfits'; // lockerEditing: false | 'outfit' | 'glider'; lockerView: outfits / glider / skin
-const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&shopView==='gliders')||(lobbyTab==='admin'&&skKind==='glider');
+const gliderShown=()=>(lobbyTab==='locker'&&((lockerView==='glider'&&!lockerEditing)||lockerEditing==='glider'))||(lobbyTab==='shop'&&(shopView==='gliders'||(shopView==='daily'&&shopSelected().kind==='glider')))||(lobbyTab==='admin'&&skKind==='glider');
 function lockerGridHTML(kind){
   const p=prog(),list=DEFS(kind).filter(o=>ownedOf(p,kind)[o.id]),eq=equippedOf(p,kind),word=kind==='outfit'?['WEARING','Wear']:['USING','Use'];
   return list.map(o=>itemCard(kind,o,eq===o.id?word[0]:word[1],eq===o.id,false,o.id==='default'&&kind!=='pickaxe'?`<button class="editBtn" data-edit="1" title="Change its colours">Edit</button>`:'')).join('')
@@ -3388,7 +3396,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dat
   if(lobbyChar)lobbyChar.glider.visible=gliderShown();});
 document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.onclick=()=>{lockerView=b.dataset.lt;renderLocker();});
 document.querySelectorAll('#shopTabs button').forEach(b=>b.onclick=()=>{shopView=b.dataset.st;shopPreview=null;buildLobbyChar();renderShop();});
-$('shopGrid').addEventListener('click',e=>{const c=e.target.closest('.oc');if(!c)return;const k=shopKind();shopPreview=c.dataset.id===equippedOf(prog(),k)?null:{kind:k,id:c.dataset.id};buildLobbyChar();renderShop();});
+$('shopGrid').addEventListener('click',e=>{const c=e.target.closest('.oc');if(!c)return;const k=c.dataset.kind;shopPreview=shopView!=='daily'&&c.dataset.id===equippedOf(prog(),k)?null:{kind:k,id:c.dataset.id};buildLobbyChar();renderShop();});
 $('siBtn').onclick=()=>{const s=shopSelected();shopAction(s.kind,s.id);};
 $('lockerGrid').addEventListener('click',e=>lockerClick(e,'outfit'));
 $('gliderGrid').addEventListener('click',e=>lockerClick(e,'glider'));
