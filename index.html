@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skyfall Royale</title>
+<!-- ads: filled in by "Add Ads.bat". While these are empty there are no ads and nothing is loaded from Google Ads -->
+<meta name="google-adsense-account" content="ca-pub-7348752097015109">
+<meta name="ad-slots" content="1948646410,">
 <script>
 /* The game's address is https:// (the padlock). Anyone who opens the old http:// address is moved there, and this
    browser's save comes along: http:// and https:// keep separate saves, so otherwise coins and skins earned on
@@ -64,6 +67,10 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 .wShop{display:flex;gap:12px;align-items:center;background:linear-gradient(120deg,#ffb21e33,#bb62ff33)}
 #wShopArt{width:64px;height:76px;flex:none;border-radius:10px;background:radial-gradient(ellipse at 50% 35%,#ffffff40,#00000030);display:flex;justify-content:center;overflow:hidden}#wShopArt img{height:100%}
 .wsTxt{display:flex;flex-direction:column;gap:3px}.wsTxt small{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--gold)}.wsTxt b{font-family:Bungee,Rubik,sans-serif;font-size:15px;line-height:1.1}.wsTxt span{font-size:12px;color:#c8d0f5}
+.adBox{pointer-events:auto;width:300px;text-align:center;font-size:10px;letter-spacing:1px;color:#aab4e8}.adBox ins{display:block;width:300px;height:100px;margin-top:3px}
+#adLobby{position:absolute;right:24px;top:18px}#adEnd{margin:34px auto 0}
+@media(max-height:560px){#adLobby{display:none}}
+.adBox:has(ins[data-ad-status=unfilled]){visibility:hidden}
 #playBox{position:absolute;right:24px;bottom:24px;width:370px;display:flex;flex-direction:column;align-items:stretch;gap:10px;pointer-events:auto;background:linear-gradient(160deg,#151d4ef0,#0a1030eb);border:1px solid #ffffff1f;border-radius:18px;padding:14px;box-shadow:0 12px 32px #0007;backdrop-filter:blur(6px)}
 #playBox .mode{border-left:4px solid var(--gold);background:#ffffff0d;border-radius:8px;padding:8px 12px;font-weight:800;font-size:15px;letter-spacing:.5px}
 #playBox .mode small{display:block;font-weight:400;color:#c8d0f5;font-size:12px;letter-spacing:0;margin-top:2px}
@@ -342,6 +349,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
       <div class="widget wShop" data-go="shop"><div id="wShopArt"></div><div class="wsTxt"><small>ITEM SHOP · <span id="wShopT"></span></small><b id="wShopName"></b><span>See today's items ›</span></div></div>
     </div>
     <div id="nameTag"><input id="nameInput" maxlength="16" spellcheck="false"><div>DRAG TO SPIN · READY UP</div></div>
+    <div id="adLobby" class="adBox hidden"></div>
     <div id="playBox">
       <div id="partyBar" class="hidden"></div>
       <div class="modes"><button class="modeBtn on" data-m="bots">Bot lobby</button><button class="modeBtn" data-m="online">Online</button><button class="modeBtn" data-m="train">Training</button></div>
@@ -512,6 +520,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
           <div class="setSec"><h4>Graphics</h4>
             <div class="seg" id="sGfx"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div>
             <p class="hint">Low runs smoothest on Chromebooks. Some changes start next match.</p>
+            <p class="hint"><a href="privacy.html" target="_blank" rel="noopener" style="color:#ffe066">Privacy page</a></p>
           </div>
         </div>
         <div class="setCol">
@@ -590,6 +599,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
     <div class="endStats" id="endStats"></div>
     <div id="endQuests"></div>
     <button class="btn y" id="endBtn">Return to lobby</button>
+    <div id="adEnd" class="adBox hidden"></div>
   </div>
 </div>
 
@@ -660,7 +670,7 @@ let saveLoaded=false,saveExisted=false,movedSave=null;
 (function takeMovedSave(){
   const m=/^#movesave=(.+)$/.exec(location.hash);if(!m)return;
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}       // tidy the address bar
-  const r=document.referrer;if(r&&r.indexOf('http://'+location.host+'/')!==0)return;    // only from this game's own http:// page
+  const r=document.referrer;if(r&&r.indexOf('http://'+location.host+'/')!==0&&!/^https?:\/\/play\.darkwingsgames\.com\//.test(r))return;    // only from this game's own http:// page or its old address
   try{movedSave=JSON.parse(decodeURIComponent(m[1]));}catch(e){}
 })();
 // how much a progress record is worth: coins + every owned item. Buying only ever raises this (an item is worth
@@ -3101,6 +3111,22 @@ function startMatch(opts={}){
     showPause(true);startAmbience();
   },40);
 }
+/* Ads: one on the Play screen and one after a match, never while playing. Off until "Add Ads.bat" fills in the two meta tags.
+   Players may be children, so every request is marked child-directed and non-personalised. */
+const adMeta=n=>(document.querySelector(`meta[name="${n}"]`)||{content:''}).content.trim(),AD_ID=/^ca-pub-\d{16}$/.test(adMeta('google-adsense-account'))?adMeta('google-adsense-account'):'',AD_SLOTS=adMeta('ad-slots').split(',');
+function showAd(box,slot){
+  if(!AD_ID||!/^\d{6,14}$/.test(slot||''))return;
+  if(!window.adsbygoogle){window.adsbygoogle=[];window.adsbygoogle.requestNonPersonalizedAds=1;
+    const s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+AD_ID;document.head.appendChild(s);}
+  const ins=document.createElement('ins'),at={'data-ad-client':AD_ID,'data-ad-slot':slot,'data-tag-for-child-directed-treatment':'1'};
+  if(/^(localhost|127\.)/.test(location.hostname))at['data-adtest']='on';   // never count views from your own test copy
+  ins.className='adsbygoogle';for(const k in at)ins.setAttribute(k,at[k]);
+  box.textContent='ADVERTISEMENT';box.appendChild(ins);box.classList.remove('hidden');window.adsbygoogle.push({});
+}
+// the Play screen's ad waits until the log-in box is gone, so nothing covers it
+// (checked a moment later, because the log-in box opens just after the page does)
+let lobbyAdT=0;
+function showLobbyAd(){clearTimeout(lobbyAdT);lobbyAdT=setTimeout(()=>{const b=$('adLobby');if(!b.firstChild&&mode==='lobby'&&lobbyTab==='play'&&$('auth').classList.contains('hidden'))showAd(b,AD_SLOTS[0]);},2500);}
 function endMatch(won){
   if(!G||G.over)return;G.over=true;
   if(G.training){toLobby();return;}   // practice: no stats, coins or quests
@@ -3121,7 +3147,7 @@ function endMatch(won){
   const qd=G.questsDone||[];
   $('endQuests').innerHTML=qd.length?qd.map(q=>`Quest complete: ${esc(q[0])} <span style="white-space:nowrap">· <i class="coin"></i> +${q[1]}</span>`).join('<br>'):'';
   if(won){sfx('win',0.8);confetti();}
-  $('pause').classList.add('hidden');$('endScreen').classList.remove('hidden');
+  $('pause').classList.add('hidden');$('endScreen').classList.remove('hidden');showAd($('adEnd'),AD_SLOTS[1]);
   if(document.pointerLockElement)document.exitPointerLock();
 }
 function toLobby(){
@@ -4287,7 +4313,7 @@ function refreshLobby(){
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
   $('nameTag').querySelector('div').textContent=NET.user?'SIGNED IN · DRAG TO SPIN':'GUEST · DRAG TO SPIN';
   $('acctName').textContent=NET.user?NET.user.name:'Guest';$('acctBtn').textContent=NET.user?'Log out':'Log in';
-  renderShop();renderQuests();renderLocker();renderPlayWidgets();
+  renderShop();renderQuests();renderLocker();renderPlayWidgets();showLobbyAd();
   const online=S.mode==='online',train=S.mode==='train';
   document.querySelectorAll('.modeBtn').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train?S.mode:'bots')));
   const P=NET.social.party,party=!!P&&P.members.length>1,ts=P&&P.leader!==P.me?P.size:teamSize();
