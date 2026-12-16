@@ -353,7 +353,10 @@
             await db.ref('gifts/' + uid).push(m.item ? { item: m.item, kind: m.kind, from: profile.name, t: SV.TIMESTAMP } : { coins: Math.floor(m.coins), from: profile.name, t: SV.TIMESTAMP });
             return onNet({ t: 'admin', msg: 'Sent ' + (m.item ? '"' + m.itemName + '"' : Math.floor(m.coins) + ' coins') + ' to ' + m.name + '. They get it next time they log in (or right away if online).' });
           }
-          case 'adminMatches': return onNet({ t: 'matches', list: await liveMatches() });
+          case 'adminMatches': {
+            let r; try { r = { list: await liveMatches() }; } catch (e) { r = { err: errText(e) }; }
+            return onNet(Object.assign({ t: 'matches' }, r));
+          }
           case 'shopPut': await db.ref('shop/' + m.id).set(m.item); return onNet({ t: 'admin', msg: '"' + m.item.name + '" is in the store' });
           case 'shopDel': await db.ref('shop/' + m.id).remove(); return onNet({ t: 'admin', msg: 'Removed from the store' });
           case 'friendAdd': return await friendAdd(m.name);

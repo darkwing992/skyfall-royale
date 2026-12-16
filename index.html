@@ -630,7 +630,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="net-firebase.js"></script>
+<!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
+<script src="net-firebase.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -3714,7 +3715,7 @@ function onNet(m){
       lobbyToast((m.from||'Someone')+' sent you '+(m.coins?m.coins.toLocaleString()+' coins':'')+(m.coins&&m.item?' and ':'')+(m.item?(it?'"'+it.name+'"':'an item')+' · check your Locker':'')+'!');
       if(mode==='lobby')refreshLobby();}break;
     case 'admin':$('adMsg').textContent=m.msg;break;
-    case 'matches':renderMatches(m.list);break;
+    case 'matches':clearTimeout(matchWait);matchWait=0;if(m.err)matchNote('Could not load matches: '+m.err);else renderMatches(m.list);break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
     case 'start':if(mode==='lobby')startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size});break;
@@ -4255,7 +4256,13 @@ function renderMatches(list){
   $('adMatches').innerHTML=list.length?list.map(m=>`<div class="amatch"><div class="top"><span>${TEAM_NAMES[m.size]||'Solo'}</span><span>${m.bots+m.players.filter(p=>p.st==='alive'||p.st==='down'||p.st==='loading').length} alive · ${fmtT(m.age)}</span></div>
     <div class="who">${m.players.map(p=>`<span class="${p.st}">${esc(p.name)} · ${note[p.st](p)}</span>`).join('')}<span class="out">${m.bots} bots</span></div></div>`).join(''):'<p class="hint">No online matches right now.</p>';
 }
-function askMatches(){if(isAdmin()&&lobbyTab==='admin'&&mode==='lobby'&&!document.hidden)netSend({t:'adminMatches'});}
+let matchWait=0;
+function matchNote(t){$('adMatchN').textContent='';$('adMatches').innerHTML=`<p class="hint">${esc(t)}</p>`;}
+function askMatches(){
+  if(!isAdmin()||lobbyTab!=='admin'||mode!=='lobby'||document.hidden)return;
+  if(!matchWait)matchWait=setTimeout(()=>{matchWait=0;matchNote('No answer from the online service. Check your internet, or refresh with Ctrl + Shift + R.');},12000);
+  netSend({t:'adminMatches'});
+}
 setInterval(askMatches,5000);
 $('adGiftBtn').onclick=()=>{const n=$('adGiftName').value.trim(),c=Math.floor(+$('adGiftCoins').value);if(!n||!(c>0))return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,coins:Math.min(c,1e7)});};
 $('skPut').onclick=()=>{
