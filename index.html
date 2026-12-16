@@ -304,6 +304,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 .arow .btn,#skPut{margin:0;padding:8px 16px;font-size:14px}#skPut{margin-top:12px}
 .aitem{display:flex;justify-content:space-between;align-items:center;background:#ffffff10;border-radius:10px;padding:6px 10px;margin-top:6px;font-size:13px}
 .aitem .btn{margin:0;padding:4px 10px;font-size:12px}
+.amatch{background:#ffffff10;border-radius:10px;padding:8px 10px;margin-top:6px;font-size:13px}.amatch .top{display:flex;justify-content:space-between;font-weight:800}
+.amatch .who{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.amatch .who span{background:#5be37a2e;border-radius:7px;padding:2px 8px;font-weight:600}.amatch .who .down{background:#ffb21e40}.amatch .who .out,.amatch .who .left,.amatch .who .loading{background:#ffffff14;color:#aab4e8}
 #skKind{margin-top:4px}#adminCard input[type=range]{width:100%}
 #skParts{display:flex;flex-wrap:wrap;gap:6px}#skParts button{padding:5px 10px;border-radius:8px;background:#ffffff18;color:#fff;font-weight:700;font-size:12px}
 #skParts button.on{background:#ffcf3f;color:#2a1600}#skPart{margin-top:8px;background:#ffffff0c;border-radius:10px;padding:8px}#skPart .btn{margin:0;padding:4px 10px;font-size:12px}
@@ -441,6 +443,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
     <div id="adminCard" class="card">
       <h3 class="title">Admin</h3>
       <div id="adMsg"></div>
+      <h4>Matches right now <small id="adMatchN"></small></h4>
+      <div id="adMatches"><p class="hint">Loading…</p></div>
       <h4>Give coins</h4>
       <div class="arow"><input id="adGiftName" placeholder="Username" maxlength="16" spellcheck="false"><input id="adGiftCoins" type="number" min="1" max="10000000" value="1000"><button class="btn y" id="adGiftBtn">Send</button></div>
       <h4>Skin maker <small>(your character shows it)</small></h4>
@@ -3710,6 +3714,7 @@ function onNet(m){
       lobbyToast((m.from||'Someone')+' sent you '+(m.coins?m.coins.toLocaleString()+' coins':'')+(m.coins&&m.item?' and ':'')+(m.item?(it?'"'+it.name+'"':'an item')+' · check your Locker':'')+'!');
       if(mode==='lobby')refreshLobby();}break;
     case 'admin':$('adMsg').textContent=m.msg;break;
+    case 'matches':renderMatches(m.list);break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
     case 'start':if(mode==='lobby')startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size});break;
@@ -4243,6 +4248,15 @@ $('ptDup').onclick=()=>{if(skParts.length>=16)return;const q=JSON.parse(JSON.str
 $('skPart').addEventListener('input',()=>{const q=skParts[skSel];if(!q)return;q.s=$('ptS').value;q.on=$('ptOn').value;q.c=$('ptC').value;q.g=$('ptG').checked;
   for(const [id,k,i] of PT_SL)q[k][i]=+$(id).value/100;$('skParts').children[skSel].textContent=(skSel+1)+'. '+q.s;buildLobbyChar();});
 $('adminCard').addEventListener('input',e=>{if(e.target.closest('.agrid')&&!e.target.closest('#skPart')){renderSkForm();buildLobbyChar();}});
+// admin: online matches being played right now, refreshed every 5 seconds while the Admin tab is open
+function renderMatches(list){
+  const people=list.reduce((n,m)=>n+m.players.filter(p=>p.st!=='left').length,0),note={alive:p=>p.hp+' HP',down:()=>'knocked',out:()=>'out, watching',left:()=>'left',loading:()=>'loading'};
+  $('adMatchN').textContent=list.length?`(${list.length} going, ${people} online player${people===1?'':'s'})`:'';
+  $('adMatches').innerHTML=list.length?list.map(m=>`<div class="amatch"><div class="top"><span>${TEAM_NAMES[m.size]||'Solo'}</span><span>${m.bots+m.players.filter(p=>p.st==='alive'||p.st==='down'||p.st==='loading').length} alive · ${fmtT(m.age)}</span></div>
+    <div class="who">${m.players.map(p=>`<span class="${p.st}">${esc(p.name)} · ${note[p.st](p)}</span>`).join('')}<span class="out">${m.bots} bots</span></div></div>`).join(''):'<p class="hint">No online matches right now.</p>';
+}
+function askMatches(){if(isAdmin()&&lobbyTab==='admin'&&mode==='lobby'&&!document.hidden)netSend({t:'adminMatches'});}
+setInterval(askMatches,5000);
 $('adGiftBtn').onclick=()=>{const n=$('adGiftName').value.trim(),c=Math.floor(+$('adGiftCoins').value);if(!n||!(c>0))return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,coins:Math.min(c,1e7)});};
 $('skPut').onclick=()=>{
   const d=skDraft(),dest=$('skDest').value,to=$('skTo').value.trim();if(!d.name.trim())return;if(dest==='one'&&!to){$('adMsg').textContent='Type who gets it';return;}
@@ -4287,7 +4301,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dat
   if(lobbyTab!=='shop'&&shopPreview)shopPreview=null;
   buildLobbyChar();   // the Admin tab shows the skin maker's outfit, the Shop shows what you try on
   if(lockerEditing&&lobbyTab!=='locker'){lockerEditing=false;renderLocker();}
-  if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();if(lobbyTab==='play')renderPlayWidgets();
+  if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();if(lobbyTab==='play')renderPlayWidgets();askMatches();
   if(lobbyChar)lobbyChar.glider.visible=gliderShown();});
 document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.onclick=()=>{lockerView=b.dataset.lt;renderLocker();});
 $('shopCard').addEventListener('click',e=>{const bd=e.target.closest('[data-bundle]'),c=e.target.closest('.sc');if(!bd&&!c)return;shopPreview=bd?{kind:'bundle',id:+bd.dataset.bundle}:{kind:c.dataset.kind,id:c.dataset.id};buildLobbyChar();renderShop();});

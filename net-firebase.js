@@ -163,6 +163,25 @@
       m.base.child('st/' + m.me).remove();
       setPresence('lobby');
     }
+    // Matches being played right now, for the admin panel. Only the match ids are listed first ("shallow"),
+    // then a few small parts of each: a whole match also holds every shot fired and can be megabytes.
+    async function liveMatches() {
+      const res = await fetch(db.ref('matches').toString() + '.json?shallow=true&auth=' + await user.getIdToken());
+      if (!res.ok) throw new Error('could not read the matches (' + res.status + ')');
+      const ids = Object.keys(await res.json() || {}).sort().slice(-40), get = async p => (await db.ref('matches/' + p).once('value')).val();   // ids sort by time, newest last
+      const list = await Promise.all(ids.map(async id => {
+        const [created, st, left] = await Promise.all(['created', 'st', 'left'].map(k => get(id + '/' + k)));
+        const on = st || {}, gone = left || {}, age = Math.max(0, (now() - created) / 1000);
+        // someone must still be connected; a match that is only just loading has no updates yet
+        if (!created || (!Object.keys(on).some(k => !gone[k]) && (age > 60 || left))) return null;
+        const [players, size, bots] = await Promise.all(['players', 'size', 'bots'].map(k => get(id + '/' + k)));
+        if (!players) return null;
+        const who = Object.keys(players).map(k => ({ name: String(players[k].name || '?'), hp: on[k] && on[k].hp || 0,
+          st: gone[k] ? 'left' : !on[k] ? (age > 60 ? 'left' : 'loading') : on[k].out ? 'out' : on[k].dn ? 'down' : 'alive' }));
+        return { id, age, size: size || 1, players: who, bots: bots ? Object.keys(bots).length : Math.max(0, MAX_PLAYERS - who.length) };
+      }));
+      return list.filter(Boolean).reverse();
+    }
     async function saveResult(r) {
       if (!user) return;
       const k = Math.max(0, Math.min(99, r.kills | 0)), pl = Math.max(1, Math.min(100, r.placement | 0));
@@ -314,7 +333,10 @@
           case 'ev':
             if (!match || !m.e) return;
             match.base.child('ev').push({ from: match.me, e: m.e });
-            if (m.e.k === 'dead') match.alive.delete(m.e.bot || match.me);
+            if (m.e.k === 'dead') {
+              match.alive.delete(m.e.bot || match.me);
+              if (!m.e.bot) match.base.child('st/' + match.me + '/out').set(true);   // still connected, but only watching (shown in the admin's match list)
+            }
             return;
           case 'bots': if (match) match.base.child('bots').set(m.d || []); return;
           case 'leave': return leaveMatch();
@@ -331,6 +353,7 @@
             await db.ref('gifts/' + uid).push(m.item ? { item: m.item, kind: m.kind, from: profile.name, t: SV.TIMESTAMP } : { coins: Math.floor(m.coins), from: profile.name, t: SV.TIMESTAMP });
             return onNet({ t: 'admin', msg: 'Sent ' + (m.item ? '"' + m.itemName + '"' : Math.floor(m.coins) + ' coins') + ' to ' + m.name + '. They get it next time they log in (or right away if online).' });
           }
+          case 'adminMatches': return onNet({ t: 'matches', list: await liveMatches() });
           case 'shopPut': await db.ref('shop/' + m.id).set(m.item); return onNet({ t: 'admin', msg: '"' + m.item.name + '" is in the store' });
           case 'shopDel': await db.ref('shop/' + m.id).remove(); return onNet({ t: 'admin', msg: 'Removed from the store' });
           case 'friendAdd': return await friendAdd(m.name);
