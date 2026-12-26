@@ -1,0 +1,17 @@
+Sounds for the live event. All of them are CC0 (public domain), from OpenGameArt.org. Cut and adjusted for this game.
+
+drums     Horde War Drums loop, William Hector        https://opengameart.org/content/horde-war-drums-loop
+choir     Epic Endgame Cinematic, cynicmusic          https://opengameart.org/content/epic-endgame-cinematic
+flight    Eclipse Legion, vitalezzz                   https://opengameart.org/content/eclipse-legion
+arrive    Triumphant, Emma_MA                         https://opengameart.org/content/triumphant
+horn      Their Coming, StumpyStrust                  https://opengameart.org/content/their-coming-generic-horn-sound
+blast     Battle at sea, Thimras                      https://opengameart.org/content/battle-at-sea
+crack     Battle at sea, Thimras                      https://opengameart.org/content/battle-at-sea
+boom      Muffled Distant Explosion, NenadSimic       https://opengameart.org/content/muffled-distant-explosion
+meteor    Chunky Explosion, Joth                      https://opengameart.org/content/chunky-explosion
+thunder1  Rain + Long Thunder, WuxiaScrub             https://opengameart.org/content/rain-long-thunder
+thunder2  100 CC0 SFX #2, rubberduck                  https://opengameart.org/content/100-cc0-sfx-2
+whoosh    100 CC0 SFX #2, rubberduck                  https://opengameart.org/content/100-cc0-sfx-2
+portal    4 Space / Portal Sounds, Ecrivain           https://opengameart.org/content/4-space-portal-sounds
+quake     Earthquake and Open sesame, mieki256        https://opengameart.org/content/earthquake-and-open-sesame
+wind      Space Winds, aquinn                         https://opengameart.org/content/space-winds

@@ -3566,7 +3566,7 @@ function startMatch(opts={}){
   initAudio();if(!opts.arrive)showLoading(opts);clearTimeout(dailyT);if(!$('daily').classList.contains('hidden')){$('daily').classList.add('hidden');dailyAsked='';}   // a match can start while it's open: ask again afterwards
   setTimeout(()=>{
     if(opts.arrive&&mode!=='game')return;   // left the event during the flight
-    disposeWorld();
+    if(!opts.arrive)evHush();disposeWorld();
     scene=new THREE.Scene();
     const arr=!!opts.event&&(opts.arrive||(evNow()-opts.event)/1000>T_OUT-1);   // the second half of the event is on the new island
     if(opts.event)opts=Object.assign({},opts,{map:arr?'prism':'isle',nb:true});
@@ -3632,7 +3632,7 @@ function startMatch(opts={}){
     else if(!cm&&!opts.training&&!opts.event)G.rec={ev:[],n:0,t:0,k:4};
     if(opts.training){ // no bus, no storm: start on the ground with every gun and 6 dummies that pop back up
       G.training=true;G.bus.t=G.bus.len;busMesh.visible=false;
-      let sx=0,sz=0;for(let k=0;k<300;k++){const x=rand(-80,80),z=rand(-80,80);if(getH(x,z)>1.5&&slopeAt(x,z)<0.35){sx=x;sz=z;break;}}
+      let sx=0,sz=0;for(let k=0;k<300;k++){const x=rand(-80,80),z=rand(-80,80);if(getH(x,z)>1.5&&slopeAt(x,z)<0.35&&!(G.lava&&Math.hypot(x,z)<45)){sx=x;sz=z;break;}}
       pl.state='ground';pl.pos.set(sx,getH(sx,sz)+0.3,sz);pl.model.group.visible=true;pl.shield=100;
       ['ar','smg','shotgun','pistol','sniper'].forEach((id,i)=>{pl.slots[i+1]={kind:'weapon',id,rarity:2,ammoIn:WEAPONS[id].mag};});
       for(const k in pl.ammo)pl.ammo[k]=9999;for(const k of MATKEYS)pl.mats[k]=999;selectSlot(pl,1);
@@ -3714,6 +3714,7 @@ function duelEnd(won){
   if(TOUCH)setLocked(false);
 }
 function toLobby(){
+  evHush();
   editSave();
   stopAmbience();
   if(G&&G.online)netSend({t:'leave'});
@@ -5741,6 +5742,25 @@ const EVENT_AT=Date.UTC(2027,0,4,19,20),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,
 const evNow=()=>Date.now()+NET.off,two=n=>String(n).padStart(2,'0');
 const evTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return (d?d+'d ':'')+(s>=3600?two(h)+':':'')+two(m)+':'+two(s%60);};
 const SHOW_TXT=[[0,'The sky is breaking open!'],[14,'Meteors! Look up!'],[22,'The island is cracking apart!'],[34,'Something is pulling at the island…'],[46,'Hold on!']],RIFT_Y=112;
+/* ---- the event's own sounds: recorded files from sounds/ (see CREDITS.txt there). If one can't load, the game's built-in sounds play instead ---- */
+const EVS={},EV_LOOP={quake:3.367,wind:11.5};let evBus=null,evCue=[];   // loop lengths in seconds
+const EV_CUES=[['drums',-14.8,0.4,0.75],['choir',1.6,67.4,0.45],['flight',67,90,0.7],['arrive',89,115,0.8],['quake',21,66.5,0.45],['wind',66.5,89.5,0.55]];   // what plays, from, to (event seconds), how loud
+function evLoad(){
+  if(!AC||evBus)return;evBus=AC.createDynamicsCompressor();evBus.threshold.value=-6;evBus.knee.value=6;evBus.ratio.value=14;evBus.attack.value=0.002;evBus.release.value=0.2;const out=AC.createGain();out.gain.value=0.85;evBus.connect(out);out.connect(master);   // a limiter, so thunder, meteors and music together never crackle
+  for(const n of ['drums','horn','blast','boom','choir','thunder1','thunder2','meteor','crack','whoosh','quake','portal','wind','flight','arrive'])
+    fetch('sounds/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{EVS[n]=b;}).catch(()=>{});
+}
+function evHit(n,vol=1,rate=1,delay=0){   // one sound. false: not loaded, so the caller plays a built-in one
+  if(!EVS[n])return false;if(vol<0.03)return true;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=EVS[n];s.playbackRate.value=rate;g.gain.value=vol;s.connect(g);g.connect(evBus);s.start(AC.currentTime+delay);return true;
+}
+function evSound(t,E){   // music and long sounds follow the event clock, so coming in late picks them up in the right place
+  EV_CUES.forEach(([n,a,b,v],i)=>{const on=t>=a&&t<b&&(E||t<66),c=evCue[i],T=AC?AC.currentTime:0;
+    if(on&&!c&&EVS[n]&&(EV_LOOP[n]||t-a<EVS[n].duration-0.5)){const s=AC.createBufferSource(),g=AC.createGain();s.buffer=EVS[n];g.gain.value=0;g.gain.setTargetAtTime(E?v:v*0.5,T,t-a<0.5&&!EV_LOOP[n]?0.02:0.5);if(EV_LOOP[n]){s.loop=true;s.loopStart=0.1;s.loopEnd=0.1+EV_LOOP[n];}
+      s.connect(g);g.connect(evBus);s.start(T,EV_LOOP[n]?0:t-a);evCue[i]={s,g};}
+    else if(!on&&c)evStop(i,0.35);});
+}
+function evStop(i,k){const c=evCue[i];if(!c)return;evCue[i]=null;c.g.gain.cancelScheduledValues(AC.currentTime);c.g.gain.setTargetAtTime(0,AC.currentTime,k);c.s.stop(AC.currentTime+k*5);}
+const evHush=()=>evCue.forEach((c,i)=>evStop(i,0.25));
 let riftTex=null;
 // little floating islands: a piece of the old one, and the three maps of Season 2 (used in the flight and in the lobby)
 const ISLEGEO={};
@@ -5801,12 +5821,12 @@ function tunnelTick(q,t,dt){   // the flight through the rift: everyone rides th
     q.exit=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffe9ff',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));q.exit.position.z=-150;T.add(q.exit);
     q.junk=Array.from({length:22},(_,i)=>{const o=i%4===0?miniIsle('old'):new THREE.Mesh(GEO.dodec,M(['#7a5434','#8a8f96','#5fb548','#c0603a'][i%4],{fog:false})),a=r()*6.283,d=10+r()*4;o.scale.setScalar(i%4===0?1.5+r():0.4+r()*1.1);T.add(o);return {o,x:Math.cos(a)*d,y:Math.sin(a)*d,z:r()*200,v:34+r()*26,w:r()*2-1};});
     q.vis=VISIONS.map(([k,t0],i)=>{const o=miniIsle(k);o.scale.setScalar(5.4);o.visible=false;T.add(o);return {o,k,t0,x:i%2?11:-11};});
-    p.yaw=0;p.pitch=0;sfx('horn',2,0.25);notify('Through the rift!',3);
+    p.yaw=0;p.pitch=0;if(!evHit('portal',1))sfx('horn',2,0.25);evHit('boom',0.9);notify('Through the rift!',3);
   }
   q.tt.forEach(({x,m},i)=>{x.offset.y-=dt*(i?1.5:0.7);m.rotation.z+=dt*(i?0.25:-0.12);});
-  for(const j of q.junk){j.z+=j.v*dt;if(j.z>200)j.z-=200;j.o.position.set(j.x,j.y,j.z-170);j.o.rotation.set(j.w*t*0.5,t*0.4,j.w*t*0.3);}
+  for(const j of q.junk){j.z+=j.v*dt;if(j.z>200)j.z-=200;if(j.z>158&&!j.w8){j.w8=1;if((q.whT||0)<t){q.whT=t+0.45;evHit('whoosh',0.45,rand(0.8,1.4));}}else if(j.z<100)j.w8=0;j.o.position.set(j.x,j.y,j.z-170);j.o.rotation.set(j.w*t*0.5,t*0.4,j.w*t*0.3);}
   for(const v of q.vis){const k=(t-v.t0)/6.2;v.o.visible=k>0&&k<1;if(!v.o.visible)continue;const u=2*k-1;v.o.position.set(v.x,1.5,-25+(u<0?-130:75)*Math.pow(Math.abs(u),2.2));v.o.rotation.y=t*0.5;
-    if(k>0.2&&!v.said){v.said=true;const m=mapOf(v.k);notify(m.name+' · '+m.sub,3.4);sfx('open',0.9);}}
+    if(k>0.2&&!v.said){v.said=true;const m=mapOf(v.k);notify(m.name+' · '+m.sub,3.4);if(!evHit('portal',0.8,1.25))sfx('open',0.9);}}
   const e=smooth(82,88.5,t),z=26+e*260;q.exit.scale.set(z,z,1);
   // the move keys steer you around inside the tunnel
   const mx=stick.x||(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),my=stick.y||(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0);q.sx=clamp(q.sx+mx*7*dt,-6,6);q.sy=clamp(q.sy+my*7*dt,-5,5);
@@ -5814,24 +5834,24 @@ function tunnelTick(q,t,dt){   // the flight through the rift: everyone rides th
     const w=f.tn||(f.tn=(()=>{const n=f.crowd===undefined,i=n?Math.max(0,f.team):f.crowd+40,a=i*2.39996,R=n?(i%5)*1.2:4+i%4*1.5;return {x:Math.cos(a)*R+evSlot(f)*2.6,y:Math.sin(a)*R*0.7,z:n?-(i%5)*3:-10-(i%8)*5,p:i*1.7};})());
     f.pos.set(w.x+Math.sin(t*0.9+w.p)*0.4+(f===p?q.sx:0),TUN_Y-1+w.y+Math.sin(t*1.3+w.p)*0.4+(f===p?q.sy:0),w.z);f.vel.set(0,0,0);f.onGround=false;f.state='glide';f.emoteT=0;if(f!==p)f.yaw=0;}
   $('evWhite').style.opacity=Math.max(1-smooth(T_IN,T_IN+2.2,t),smooth(86.4,88.2,t));
-  if((q.rumT=(q.rumT||0)-dt)<=0){q.rumT=2;sfx('storm',0.35);}
+  if(!EVS.wind&&(q.rumT=(q.rumT||0)-dt)<=0){q.rumT=2;sfx('storm',0.35);}
   if(t>=T_OUT&&!q.go){q.go=true;$('evWhite').style.opacity=1;   // the new island is built behind the white light. Friends who left stay out
     startMatch(Object.assign({},E.opts,{arrive:true},G.online?{players:E.opts.players.filter(o=>o.id===G.me||(G.remote.get(o.id)||{}).alive)}:{}));}
 }
 function arriveTick(q,t,dt){   // the drop onto the new island, then the Season 2 card. After that you can look around as long as you like
   const E=G.ev;q.s=(q.s||0)+dt;
-  if(!q.said){q.said=true;notify('Welcome to Season 2 · '+G.map.name,6);sfx('win',0.9);sfx('horn',2,0.2);}
+  if(!q.said){q.said=true;notify('Welcome to Season 2 · '+G.map.name,6);if(!EVS.arrive){sfx('win',0.9);sfx('horn',2,0.2);}evHit('blast',0.6,1.1);}
   if(!E.done)$('evWhite').style.opacity=1-smooth(0.1,1.8,q.s);
   for(const f of G.fighters){if(f.crowd===undefined||f.landed)continue;const k=clamp(q.s/(11+f.crowd%9*0.7),0,1),y=Math.max(f.gy,lerp(f.y0,f.gy,k));f.pos.y=y;f.state='glide';f.onGround=false;if(k>=1){f.landed=true;f.state='ground';f.onGround=true;f.emoteId=EMOTES[f.crowd%EMOTES.length].id;f.emoteT=f.crowd%3?1e9:0;}}
-  if(t>=EV_LEN&&q.s>9&&!E.done){E.done=true;if(E.test)PREVIEW=true;applySeason();$('evWhite').style.opacity=0;$('evMaps').innerHTML=mapCards(null,null,2);$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('evEnd').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();sfx('win',1);sfx('open',0.8);}
+  if(t>=EV_LEN&&q.s>9&&!E.done){E.done=true;if(E.test)PREVIEW=true;applySeason();$('evWhite').style.opacity=0;$('evMaps').innerHTML=mapCards(null,null,2);$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('evEnd').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();if(!EVS.arrive)sfx('win',1);sfx('open',0.6);}
 }
 function evBolt(q,x,z){
   const a=new V3(Math.cos(x)*20,q.gy+RIFT_Y,Math.sin(z)*20),b=new V3(x,getH(x,z),z),N=9,mat=M('#ffffff',{emissive:'#d9b8ff',fog:false}),list=[];let p=a;
   for(let i=1;i<=N;i++){const n=a.clone().lerp(b,i/N);if(i<N){n.x+=rand(-6,6);n.z+=rand(-6,6);}const m=new THREE.Mesh(GEO.box,mat);m.position.copy(p).lerp(n,0.5);m.lookAt(n);m.scale.set(0.45,0.45,p.distanceTo(n));scene.add(m);list.push(m);p=n;}
-  q.bolts.push({list,t:0.16});flashAt(b.clone().setY(b.y+1),16,'#d9b8ff');const v=clamp(1-b.distanceTo(camera.position)/260,0.1,1);sfx('crash',0.5*v);sfx('storm',0.6*v);G.shake=Math.max(G.shake||0,v*0.9);
+  q.bolts.push({list,t:0.16});flashAt(b.clone().setY(b.y+1),16,'#d9b8ff');const d=b.distanceTo(camera.position),v=clamp(1-d/260,0.1,1);if(!evHit(d<70?'thunder2':'thunder1',v*0.9,rand(0.85,1.12),Math.min(d/340,0.6))){sfx('crash',0.5*v);sfx('storm',0.6*v);}G.shake=Math.max(G.shake||0,v*0.9);
 }
 function showTick(dt){
-  const q=G.show;if(q.gone)return;const t=(evNow()-q.at)/1000,E=G.ev;
+  const q=G.show;if(q.gone)return;const t=(evNow()-q.at)/1000,E=G.ev;if(t>-90)evLoad();evSound(t,E);
   if(q.arr)return arriveTick(q,t,dt);if(E&&t>=T_IN){q.lift=true;return tunnelTick(q,t,dt);}
   if(t<0){
     const s=Math.ceil(-t),txt=evTxt(-t*1000),k=clamp(1+t/3600,0,1);
@@ -5845,17 +5865,17 @@ function showTick(dt){
     return;
   }
   const end=!E?smooth(66,73,t):0,rise=smooth(33,62,t),up=smooth(0,12,t)*(1-end),R=Math.max(0.01,(52*up+34*rise)*(1-end));   // people in a normal match see the rift close again
-  if(!q.rift.visible){q.rift.visible=true;q.holo.visible=false;if(t<3){const c=new V3(0,q.gy+46,0);flashAt(c,60,'#ffffff');flashAt(c,40,'#d08aff',true);for(let i=0;i<4;i++)burst(c,pick(['#d08aff','#7af5ff','#ffffff']),12);sfx('boom',1.2);sfx('horn',2,0.25);G.shake=2.5;}}
+  if(!q.rift.visible){q.rift.visible=true;q.holo.visible=false;if(t<3){const c=new V3(0,q.gy+46,0);flashAt(c,60,'#ffffff');flashAt(c,40,'#d08aff',true);for(let i=0;i<4;i++)burst(c,pick(['#d08aff','#7af5ff','#ffffff']),12);if(!evHit('blast',1)){sfx('boom',1.2);sfx('horn',2,0.25);}evHit('boom',1,0.8);evHit('horn',1,1,0.25);G.shake=2.5;}}
   q.rift.scale.set(R,R,R);q.disc[0].rotation.y=t*0.25;q.disc[1].rotation.y=-t*0.5;q.disc[1].position.y=-0.02;
   ['#12042e','#5a1f8a','#ff5a8a'].forEach((c,i)=>q.u[['top','mid','bot'][i]].value.copy(q.sky[i]).lerp(_tc.set(c),up*0.92));G.map.sky[3]='#'+_tc2.copy(q.fog).lerp(_tc.set('#6a2f96'),up*0.85).getHexString();sun.intensity=lerp(q.sun,q.sun*0.45,up);
-  const say=SHOW_TXT.filter(x=>t>=x[0]&&t<x[0]+4).length?SHOW_TXT.findIndex((x,i)=>t>=x[0]&&!(SHOW_TXT[i+1]&&t>=SHOW_TXT[i+1][0])):-1;if(say>=0&&say!==q.said){q.said=say;notify(SHOW_TXT[say][1],4);if(say)sfx('horn',1.6,0.2);}
+  const say=SHOW_TXT.filter(x=>t>=x[0]&&t<x[0]+4).length?SHOW_TXT.findIndex((x,i)=>t>=x[0]&&!(SHOW_TXT[i+1]&&t>=SHOW_TXT[i+1][0])):-1;if(say>=0&&say!==q.said){q.said=say;notify(SHOW_TXT[say][1],4);if(say&&!(say===2?evHit('crack',1,0.7)&&evHit('blast',0.7,0.8):evHit('horn',0.9,[1,1,1,0.85,1.15][say])))sfx('horn',1.6,0.2);}
   for(let i=q.bolts.length-1;i>=0;i--){const b=q.bolts[i];b.t-=dt;if(b.t<=0){for(const m of b.list)scene.remove(m);q.bolts.splice(i,1);}}
   if(t<64&&(q.boltT=(q.boltT||1.5)-dt)<=0){q.boltT=rand(0.7,2.4)*(t>33?0.6:1);const a=rand(0,6.28),d=rand(15,120);evBolt(q,Math.cos(a)*d,Math.sin(a)*d);}
-  if((q.rumT=(q.rumT||0)-dt)<=0&&t<66){q.rumT=2.2;sfx('storm',0.5+rise*0.6);G.shake=Math.max(G.shake||0,0.2+rise*0.7);}
+  if((q.rumT=(q.rumT||0)-dt)<=0&&t<66){q.rumT=2.2;if(!EVS.quake)sfx('storm',0.5+rise*0.6);else if(t>22&&t<46)evHit('crack',rand(0.25,0.6),rand(0.6,1));G.shake=Math.max(G.shake||0,0.2+rise*0.7);}
   if(E&&t>20){if(!q.crack)buildCracks(q);q.crack.geometry.setDrawRange(0,Math.floor(q.crackN/66*smooth(20,44,t))*66);q.crack.material.color.set('#ff7af0').lerp(_tc.set('#7a1fff'),0.5+Math.sin(t*5)*0.4);}
   for(const m of q.mets){if(m.end||t<m.t)continue;const k=(t-m.t)/1.7,y=getH(m.x,m.z);
-    if(k>=1){m.end=true;if(m.o)scene.remove(m.o);if(k<1.5){const p=new V3(m.x,Math.max(y,0)+1,m.z),v=clamp(1-p.distanceTo(camera.position)/220,0.08,1);flashAt(p,22,'#ffd0a0',true);flashAt(p,30,'#ff7a3a');for(let i=0;i<3;i++)burst(p,['#ff7a2a','#ffc14a','#3a2a30'][i],7);dust(p,8,5,'#6a5048');sfx('boom',1.1*v);G.shake=Math.max(G.shake||0,1.8*v);}continue;}
-    if(!m.o){m.o=new THREE.Group();const b=new THREE.Mesh(GEO.dodec,M('#ff8a3a',{emissive:'#ff5a10'}));b.scale.setScalar(m.s);const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a4a',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));g.scale.set(m.s*9,m.s*9,1);m.o.add(b,g);scene.add(m.o);}
+    if(k>=1){m.end=true;if(m.o)scene.remove(m.o);if(k<1.5){const p=new V3(m.x,Math.max(y,0)+1,m.z),v=clamp(1-p.distanceTo(camera.position)/220,0.08,1);flashAt(p,22,'#ffd0a0',true);flashAt(p,30,'#ff7a3a');for(let i=0;i<3;i++)burst(p,['#ff7a2a','#ffc14a','#3a2a30'][i],7);dust(p,8,5,'#6a5048');if(!evHit(v>0.45?'meteor':'boom',Math.min(1,v*1.2),rand(0.85,1.15)))sfx('boom',1.1*v);G.shake=Math.max(G.shake||0,1.8*v);}continue;}
+    if(!m.o){evHit('whoosh',0.4,rand(0.6,0.9));m.o=new THREE.Group();const b=new THREE.Mesh(GEO.dodec,M('#ff8a3a',{emissive:'#ff5a10'}));b.scale.setScalar(m.s);const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a4a',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));g.scale.set(m.s*9,m.s*9,1);m.o.add(b,g);scene.add(m.o);}
     m.o.position.set(m.x*lerp(0.15,1,k),lerp(q.gy+RIFT_Y,y,k*k*0.6+k*0.4),m.z*lerp(0.15,1,k));m.o.children[0].rotation.set(t*5,t*3,0);if((m.d=(m.d||0)-dt)<=0){m.d=0.05;dust(m.o.position,1,m.s*2,'#ff9a4a');}}
   for(const r of q.rocks){if(t<r.t||r.end)continue;const k=(t-r.t)/16;if(k>=1){r.end=true;if(r.o)scene.remove(r.o);continue;}
     if(!r.o){r.o=new THREE.Mesh(GEO.dodec,M(r.c));r.o.scale.setScalar(r.s);r.y=getH(Math.cos(r.a)*r.d,Math.sin(r.a)*r.d);scene.add(r.o);}
@@ -5867,7 +5887,7 @@ function showTick(dt){
         const k=clamp((t-46-L.w)/21,0,1),a=L.a+k*k*3.5,d=lerp(L.d,5,smooth(0,1,k));f.pos.set(Math.cos(a)*d,lerp(L.y,q.gy+RIFT_Y-9,k*k*0.75+k*0.25),Math.sin(a)*d);f.vel.set(0,0,0);f.onGround=false;f.emoteT=1;f.emoteId='zerog';}
     }
     $('evWhite').style.opacity=smooth(63.5,T_IN,t);
-  }else if(t>74){q.gone=true;q.rift.visible=false;}
+  }else if(t>74){q.gone=true;evHush();q.rift.visible=false;}
 }
 function eventStart(opts,arr){   // everyone starts on the ground around the countdown, or in the air over the new island
   const at=opts.event;G.ev={at,opts,test:at!==EVENT_AT,done:false};G.started=true;G.bus.t=G.bus.len;busMesh.visible=false;stormMesh.visible=stormMesh2.visible=false;if(arr)G.show={at,arr:true};
@@ -5878,7 +5898,7 @@ function eventStart(opts,arr){   // everyone starts on the ground around the cou
 }
 let evWait=0;
 function joinEvent(at=EVENT_AT){
-  const left=at-evNow(),P=NET.social.party;
+  const left=at-evNow(),P=NET.social.party;initAudio();if(left<EV_DOORS)evLoad();
   if(at!==EVENT_AT)return isAdmin()&&startMatch({event:at});   // the test is only ever on the admin's own screen
   if(left>EV_DOORS||evNow()>=SWITCH_AT)return;
   const net=NET.be&&NET.on&&NET.user;
@@ -6732,7 +6752,7 @@ function refreshLobby(){
   const me=party&&P.members.find(x=>x.uid===P.me),mem=party&&P.leader!==P.me,left=party?P.members.filter(x=>x.uid!==P.leader&&!x.ready).length:0;
   $('playBtn').innerHTML=mem?(me&&me.ready?'READY ✓<small>Waiting for your leader</small>':'READY UP'):'PLAY'+(party?`<small>${left?left+' not ready yet':'Everyone is ready'}</small>`:'');$('playBtn').classList.toggle('rdy',!!(mem&&me&&me.ready));
   $('modeSub').textContent=party?(P.leader===P.me?'You start the match for your party':'Waiting for your party leader to start'):online?(!NET.be?'Not available here yet':NET.user?(ts>1?'Real players · bots fill empty team spots':'Real players · bots fill empty spots'):'Log in to play online'):(ts>1?'You + bot teammates vs bot teams':'You vs '+(MAX_FIGHTERS-1)+' bots · works offline');
-  if(train&&!party){$('modeTitle').textContent='TRAINING';$('modeSub').textContent='Target dummies · unlimited ammo and mats · no storm';}
+  if(train){$('playBtn').textContent='PLAY';$('playBtn').classList.remove('rdy');$('modeTitle').textContent='TRAINING';$('modeSub').textContent='Target dummies · unlimited ammo and mats · no storm';}
   if(duel&&!mem){$('modeTitle').textContent='1V1 ARENA'+(S.nobuild?' · ZERO BUILD':'');$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · first to '+DUEL_WINS+' rounds':'You vs a bot · to duel a friend, invite them in Friends';}
   refreshSocial();renderAdmin();
   const lvl=1+Math.floor(totalXp()/XP_LEVEL);$('lvlN').textContent=lvl;$('xpFill').style.width=(ST.xp%XP_LEVEL)/XP_LEVEL*100+'%';
@@ -6780,7 +6800,7 @@ $('hairSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.hair=
 $('sMusic').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.music=b.dataset.v;musI=0;persist();refreshLobby();};
 // map vote cards: how many votes each map has, and which one is yours
 const mapCards=(votes,mine,n=VIEW)=>mapsOf(n).map(m=>`<button data-m="${m.id}" class="${m.id===mine?'on':''}"><i style="background:${m.bg}"></i><span><b>${m.name}</b>${m.sub}</span>${votes&&votes[m.id]?`<em>${votes[m.id]} vote${votes[m.id]>1?'s':''}</em>`:''}</button>`).join('');
-$('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ar=ARENAS.find(a=>a.id===b.dataset.m);if(ar){if(playSmallMap(ar.m,true)!==false)$('voteOverlay').classList.add('hidden');return;}$('voteOverlay').classList.add('hidden');S.map=b.dataset.m;persist();startMatch({map:S.map,nb:!!S.nobuild});};
+$('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ar=ARENAS.find(a=>a.id===b.dataset.m);if(ar){if(playSmallMap(ar.m,true)!==false)$('voteOverlay').classList.add('hidden');return;}$('voteOverlay').classList.add('hidden');S.map=b.dataset.m;persist();startMatch(S.mode==='train'?{training:true,map:S.map}:{map:S.map,nb:!!S.nobuild});};
 $('voteBack').onclick=()=>$('voteOverlay').classList.add('hidden');
 $('mmMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.vote=b.dataset.m;sfx('click');netSend({t:'vote',map:NET.vote});for(const x of $('mmMaps').children)x.classList.toggle('on',x===b);};
 let startAnyway=0;
@@ -6797,7 +6817,7 @@ $('playBtn').onclick=async()=>{
   $('nameInput').blur();
   const P=NET.social.party;
   if(S.mode==='duel'&&!(P&&P.leader!==P.me))return voteFor('Pick an arena',P&&P.members.length>1?'You against your friend. First to '+DUEL_WINS+' rounds wins.':'You against a bot. Invite a friend in Friends to duel them instead.',ARENAS.map(a=>`<button data-m="${a.id}"><i style="background:${mapOf(a.m.t).bg}"></i><span><b>${a.m.n}</b>${a.sub}</span></button>`).join(''));
-  if(S.mode==='train'&&!(P&&P.members.length>1))return startMatch({training:true});
+  if(S.mode==='train')return voteFor('Pick a map to train on','Only you are in there. Leave any time from the pause menu.',mapCards(null,S.map));
   if(S.mode!=='online'&&!(P&&P.members.length>1)){voteFor('Vote for the map','You\'re the only real player in a bot lobby, so your vote wins.',mapCards(null,S.map));return;}   // a party always plays online
   if(!NET.be)return alert(NET.why);
   if(!NET.user)return showAuth('Log in or sign up to play online');
