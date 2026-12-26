@@ -279,6 +279,10 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 #invGhost{position:fixed;z-index:9;pointer-events:none;width:110px;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px #000)}#invGhost img,#invGhost svg{width:100%}
 
 /* ---------- OVERLAYS ---------- */
+.banner.s2{background:linear-gradient(120deg,#7a3dff,#d04ad0 55%,#ff9a5a)!important}#evBox{position:relative;z-index:1;margin-top:10px;padding:8px 12px;border-radius:12px;background:#12063ab8;display:grid;gap:2px}#evBox.hidden{display:none}#evBox small{color:#e6ccff;font-weight:600}#evT{font:26px Bungee,Rubik,sans-serif;color:#fff;letter-spacing:.5px;font-variant-numeric:tabular-nums}#evJoin{margin:6px 0 2px;padding:9px;font-size:15px}
+#evWhite{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
+#evEnd{z-index:9;background:radial-gradient(circle at 50% 40%,#7a3dff,#2a0f6a 45%,#0a0424 80%);text-align:center}#evEnd .evIn{animation:evIn 1.4s cubic-bezier(.2,.9,.3,1)}@keyframes evIn{from{transform:scale(.3);opacity:0}}#evEnd small{letter-spacing:6px;font-weight:800;color:#e6ccff}#evEnd h2{font:clamp(44px,9vw,104px)/1 Bungee,Rubik,sans-serif;margin:6px 0;color:#fff;text-shadow:0 0 40px #d08aff}#evEnd h3{font:clamp(20px,3.4vw,40px)/1 Bungee,Rubik,sans-serif;margin:0 0 18px;color:#ffcf3f}#evEnd .maps{margin:0 auto 12px;max-width:760px}#evEnd .maps button{pointer-events:none}#evEnd p{color:#e6dcff}
+@media(max-height:640px){#evEnd h2{font-size:52px}#evEnd h3{font-size:22px;margin-bottom:8px}#evEnd p{margin:4px}#evT{font-size:18px}#evBox{margin-top:5px;padding:5px 10px}}
 .overlay{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#050a20aa;}
 .ocard{background:var(--panel2);border:1px solid #ffffff2a;border-radius:20px;padding:28px 36px;text-align:center;min-width:360px}
 .ocard h2{font-family:Bungee;font-size:34px;margin-bottom:8px}
@@ -472,7 +476,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 
   <div class="pane" id="tab-play">
     <div id="news" class="card">
-      <div class="banner"><span class="tag">SEASON 1</span><h3>First Drop</h3></div>
+      <div class="banner"><span class="tag" id="seTag">SEASON 1</span><h3 id="seName">First Drop</h3><div id="evBox" class="hidden"><small id="evWhen"></small><b id="evT"></b><button class="btn y hidden" id="evJoin">Join the event</button></div></div>
       <div class="widget wPass" data-go="pass"><div class="wHead"><b>Battle Pass</b><span id="wPassT"></span></div><div class="pbar"><i id="wPassBar"></i></div><small id="wPassN"></small></div>
       <div class="widget" data-go="quests"><div class="wHead"><b>Daily quests</b><span id="wqDone"></span></div><div id="wQuests"></div></div>
       <div class="widget wShop" data-go="shop"><div id="wShopArt"></div><div class="wsTxt"><small>ITEM SHOP · <span id="wShopT"></span></small><b id="wShopName"></b><span>See today's items ›</span></div></div>
@@ -491,7 +495,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 
   <div class="pane hidden" id="tab-pass">
     <div id="passCard" class="card">
-      <div id="passHead"><div class="plv"><small>LEVEL</small><b id="passLv">1</b></div><div class="pmid"><h3>Battle Pass <span>Season 1 · First Drop</span></h3><div class="pbar"><i id="passBar"></i></div><small id="passNext"></small></div><button class="btn y" id="passBtn"></button></div>
+      <div id="passHead"><div class="plv"><small>LEVEL</small><b id="passLv">1</b></div><div class="pmid"><h3>Battle Pass <span id="sePass">Season 1 · First Drop</span></h3><div class="pbar"><i id="passBar"></i></div><small id="passNext"></small></div><button class="btn y" id="passBtn"></button></div>
       <div id="passGrid"></div>
       <div id="passInfo"></div>
     </div>
@@ -632,6 +636,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
       <div id="adMsg"></div>
       <h4>Matches right now <small id="adMatchN"></small></h4>
       <div id="adMatches"><p class="hint">Loading…</p></div>
+      <h4>Live event <small>(only you can test it)</small></h4>
+      <div id="adEv"><p class="hint" id="adEvT"></p><div class="arow"><button class="btn y" data-ev="full">Test the event</button><button class="btn" data-ev="end">Skip to the ending</button><button class="btn" data-ev="peek" id="adPeek"></button></div></div>
       <h4>Maps to check</h4>
       <div id="adMaps"></div>
       <h4>Give coins</h4>
@@ -823,6 +829,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
   </div>
 </div>
 
+<div id="evWhite"></div>
+<div id="evEnd" class="overlay hidden"><div class="evIn"><small>A NEW SEASON</small><h2>SEASON 2</h2><h3>SHATTERED SKIES</h3><div id="evMaps" class="maps"></div><p>New maps, a new Battle Pass and new places to find.</p><button class="btn y" id="evDone">Go to the lobby</button></div></div>
 <div id="endScreen" class="overlay hidden">
   <div class="ocard">
     <div id="endTitle">#1</div>
@@ -884,7 +892,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
-<script src="net-firebase.js?v=5"></script>
+<script src="net-firebase.js?v=6"></script>
 <script>
 (function(){
 'use strict';
@@ -1141,8 +1149,10 @@ function rawH(x,z){
   let h=3+(n-0.42)*44;
   const r=1-Math.abs(fbm(x*0.004-7,z*0.004+3,3)*2-1);h+=r*r*9;
   if(MOUNTAIN){const dx=x-MOUNTAIN.x,dz=z-MOUNTAIN.z;h+=MOUNTAIN.h*Math.exp(-(dx*dx+dz*dz)/(2*MOUNTAIN.s*MOUNTAIN.s));}
+  if(SHAPE==='prism'){const k=Math.floor(h/6);h=(k+smooth(0.45,0.95,h/6-k))*6;}   // flat steps with cliffs between them
+  else if(SHAPE==='ember'){const d=Math.hypot(x,z);if(d<32)h=lerp(33,h,smooth(15,32,d));}   // the crater
   h=Math.max(h,1.8);
-  if(RIVER.length){const d=riverDist(x,z);if(d<13)h=lerp(h,-1.7,1-smooth(3.5,13,d));}   // river at sea level: a canyon through the hills
+  if(RIVER.length){const d=riverDist(x,z),w=SHAPE==='reef'?25:13;if(d<w)h=lerp(h,-1.7,1-smooth(w*0.27,w,d));}   // river at sea level: a canyon through the hills
   for(const L of LAKES){if(Math.abs(x-L.x)>L.r+14||Math.abs(z-L.z)>L.r+14)continue;
     const d=Math.hypot(x-L.x,z-L.z)+(vnoise(x*0.08+L.r,z*0.08)-0.5)*7;if(d<L.r+10)h=lerp(h,L.ice?L.lv:-1.9,1-smooth(L.r*0.7,L.r+10,d));}   // a frozen lake is flat ice you can walk on
   const edge=d+(fbm(x*0.018+90,z*0.018+40,3)-0.5)*0.22;
@@ -1404,7 +1414,7 @@ function genLayout(){
   LOOK='';
   SEED=(rng()*2147483647)|0;
   const ma=rand(0,Math.PI*2),mr=rand(0.25,0.42)*HALF;
-  MOUNTAIN={x:Math.cos(ma)*mr,z:Math.sin(ma)*mr,h:50,s:48};
+  MOUNTAIN=SHAPE==='ember'?{x:0,z:0,h:62,s:60}:{x:Math.cos(ma)*mr,z:Math.sin(ma)*mr,h:SHAPE==='reef'?24:50,s:SHAPE==='reef'?38:48};
   // biomes: snow around the mountain, desert on the far side, autumn woods off to one side
   const da=ma+Math.PI+rand(-0.4,0.4),aa=ma+(rng()<0.5?1:-1)*Math.PI/2+rand(-0.3,0.3);
   BIOMES={f:{x:MOUNTAIN.x,z:MOUNTAIN.z,r:200},d:{x:Math.cos(da)*HALF*0.5,z:Math.sin(da)*HALF*0.5,r:190},a:{x:Math.cos(aa)*HALF*0.5,z:Math.sin(aa)*HALF*0.5,r:155}};
@@ -1416,8 +1426,12 @@ function genLayout(){
     const out=Math.atan2(z-MOUNTAIN.z,x-MOUNTAIN.x);ang+=rand(-0.4,0.4)+Math.atan2(Math.sin(out-ang),Math.cos(out-ang))*0.18;   // wander, but keep flowing away from the mountain
     const nx=x+Math.cos(ang)*14,nz=z+Math.sin(ang)*14;RIVER.push(seg(x,z,nx,nz,30));x=nx;z=nz;
   }
+  if(SHAPE==='reef'){   // a lagoon in the middle and three channels to the sea cut the land in three
+    RIVER=[];LAKES=[{x:0,z:0,r:38,name:'Glimmer Lake'}];
+    for(let c=0;c<3;c++){const to=ma+Math.PI/3+c*Math.PI*2/3;let a=to,px=0,pz=0;while(Math.hypot(px,pz)<HALF*1.04){a+=rand(-0.35,0.35)+(to-a)*0.3;const nx=px+Math.cos(a)*14,nz=pz+Math.sin(a)*14;RIVER.push(seg(px,pz,nx,nz,60));px=nx;pz=nz;}}
+  }
   // a lake in the green meadows and a frozen one in the snow
-  for(let k=0;k<500;k++){const a=rand(0,Math.PI*2),d=rand(0.15,0.58)*HALF,lx=Math.cos(a)*d,lz=Math.sin(a)*d,b=biomeAt(lx,lz);
+  if(SHAPE!=='reef')for(let k=0;k<500;k++){const a=rand(0,Math.PI*2),d=rand(0.15,0.58)*HALF,lx=Math.cos(a)*d,lz=Math.sin(a)*d,b=biomeAt(lx,lz);
     if(b.d>0.2||b.f>0.2||b.a>0.5||riverDist(lx,lz)<60||Math.hypot(lx-MOUNTAIN.x,lz-MOUNTAIN.z)<MOUNTAIN.s*2.2)continue;LAKES.push({x:lx,z:lz,r:rand(24,32),name:'Glimmer Lake'});break;}
   for(let k=0;k<500;k++){const a=rand(0,Math.PI*2),d=MOUNTAIN.s*rand(2.4,3),lx=MOUNTAIN.x+Math.cos(a)*d,lz=MOUNTAIN.z+Math.sin(a)*d;
     if(Math.hypot(lx,lz)>0.7*HALF||riverDist(lx,lz)<50||LAKES.some(L=>Math.hypot(L.x-lx,L.z-lz)<L.r+40))continue;
@@ -1434,15 +1448,19 @@ function genLayout(){
   place('Sunscorch Ruins','ruins',22,(px,pz,h)=>h>2.4&&h<20&&biomeAt(px,pz).d>0.7);
   place('Fernwood Farm','farm',30,(px,pz,h)=>{const b=biomeAt(px,pz);return h>2.4&&h<14&&b.d<0.2&&b.f<0.2&&Math.hypot(px,pz)<0.66*HALF;});
   place('Rustgate Yard','yard',32,(px,pz,h)=>h>1.9&&h<24&&Math.hypot(px,pz)<0.64*HALF);
-  const names=shuffle(POI_NAMES.filter(n=>!POIS.some(p=>p.name===n)&&n!=='Fernwood Farm'&&n!=='Brightwater Docks'&&n!=='Rustgate Yard'));
+  const names=G.map.s===2?shuffle(TOWNS2.slice()):shuffle(POI_NAMES.filter(n=>!POIS.some(p=>p.name===n)&&n!=='Fernwood Farm'&&n!=='Brightwater Docks'&&n!=='Rustgate Yard'));
   for(let k=0;k<6000&&POIS.length<16&&names.length;k++){
     const a=rand(0,Math.PI*2),d=rand(30,0.64*HALF),px=Math.cos(a)*d,pz=Math.sin(a)*d,n=rng()<0.5?3:2,r=n===3?35:29;
     if(!free(px,pz,r))continue;const h=rawH(px,pz);if(h<1.9||h>24)continue;
     const p={name:names.pop(),x:px,z:pz,r,h:clamp(h,2.4,22),type:'town'};planTown(p,n);POIS.push(p);
   }
+  if(G.map.s===2)for(const q of [...POIS,...LAKES])q.name=placeName(q.name);
   // dirt roads: each place links to its two nearest neighbours along a gently winding line
   ROADS=[];const seen=new Set();
-  POIS.forEach((P,i)=>{POIS.map((q,j)=>({j,d:Math.hypot(P.x-q.x,P.z-q.z)})).filter(o=>o.j!==i).sort((a,b)=>a.d-b.d).slice(0,2).forEach(o=>{
+  const over=[];   // Broken Reef: the shortest ways across the water always get a road, so there are bridges
+  if(SHAPE==='reef'){const L=[];POIS.forEach((P,i)=>POIS.forEach((q,j)=>{if(j<=i)return;const h=RIVER.map(v=>segHit(seg(P.x,P.z,q.x,q.z,1),v)).filter(Boolean);if(h.length===1)L.push({i,j,d:Math.hypot(P.x-q.x,P.z-q.z),x:h[0].x,z:h[0].z});}));
+    for(const o of L.sort((a,b)=>a.d-b.d))if(over.length<7&&!over.some(v=>Math.hypot(v.x-o.x,v.z-o.z)<70))over.push(o);}
+  POIS.forEach((P,i)=>{[...POIS.map((q,j)=>({j,d:Math.hypot(P.x-q.x,P.z-q.z)})).filter(o=>o.j!==i).sort((a,b)=>a.d-b.d).slice(0,2),...over.filter(o=>o.i===i)].forEach(o=>{
     const k=Math.min(i,o.j)+'-'+Math.max(i,o.j);if(seen.has(k))return;seen.add(k);const p=streetEnd(P,POIS[o.j]),q=streetEnd(POIS[o.j],P),L=Math.hypot(p.x-q.x,p.z-q.z),nx=-(q.z-p.z)/L,nz=(q.x-p.x)/L;
     const amp=rand(-0.12,0.12)*L,amp2=rand(-0.05,0.05)*L,K=Math.max(3,Math.ceil(L/36));let px=p.x,pz=p.z;
     for(let s=1;s<=K;s++){const t=s/K,off=amp*Math.sin(Math.PI*t)+amp2*Math.sin(2*Math.PI*t),rx=p.x+(q.x-p.x)*t+nx*off,rz=p.z+(q.z-p.z)*t+nz*off;ROADS.push(seg(px,pz,rx,rz,12));px=rx;pz=rz;}});});
@@ -1536,7 +1554,7 @@ function buildGrass(){
   disposables.push(mat);
   const N=Math.round(26000*gfx().grass),im=new THREE.InstancedMesh(geo,mat,N);im.frustumCulled=false;im.receiveShadow=true;
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
-  const greens=['#6fbf45','#5aa83c','#86cf55','#4f9a36','#9bd65e'],goldens=['#c2b04a','#cfa645','#b5b04c','#d49a42'];
+  const greens=G.map.grass||['#6fbf45','#5aa83c','#86cf55','#4f9a36','#9bd65e'],goldens=['#c2b04a','#cfa645','#b5b04c','#d49a42'];
   let n=0;
   for(let k=0;k<N*4&&n<N;k++){
     const x=rand(-HALF*0.9,HALF*0.9),z=rand(-HALF*0.9,HALF*0.9),h=getH(x,z);
@@ -1579,7 +1597,7 @@ function buildSky(){
   const wg=new THREE.PlaneGeometry(3200,3200);wg.rotateX(-Math.PI/2);disposables.push(wg);
   // water: rippling normal map that scrolls every frame, so the sun glints off moving waves
   const wn=waterNormals();wn.repeat.set(90,90);
-  water=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:Q.night?'#1c4f86':'#2a9fd0',transparent:true,opacity:0.86,roughness:0.12,metalness:0.15,normalMap:wn,normalScale:new THREE.Vector2(0.7,0.7)}));water.position.y=0;water.receiveShadow=true;scene.add(water);
+  water=new THREE.Mesh(wg,new THREE.MeshStandardMaterial({color:Q.water||(Q.night?'#1c4f86':'#2a9fd0'),transparent:true,opacity:0.86,roughness:0.12,metalness:0.15,normalMap:wn,normalScale:new THREE.Vector2(0.7,0.7)}));water.position.y=0;water.receiveShadow=true;scene.add(water);
   // shallow-water tint ring around the island
   const sg2=new THREE.RingGeometry(HALF*0.78,HALF*1.08,96);sg2.rotateX(-Math.PI/2);disposables.push(sg2);
   const shallow=new THREE.Mesh(sg2,new THREE.MeshBasicMaterial({color:'#7fe3e8',transparent:true,opacity:0.22,depthWrite:false}));shallow.position.y=0.03;scene.add(shallow);
@@ -1599,10 +1617,36 @@ function buildSky(){
   }
 }
 
+const LAVA={color:'#ff5a14',emissive:'#ff4a08',emissiveIntensity:0.9,roughness:0.6};
+// Season 2 extras: lava, crystal spikes you can hide behind or harvest, and rocks floating high above
+function buildExtras(){
+  const Q=G.map,e=new THREE.Euler(),q=new THREE.Quaternion(),m4=new THREE.Matrix4(),c=new THREE.Color();
+  if(SHAPE==='ember'){
+    G.lava=[{x:0,z:0,r:27,y:38},...LAKES.filter(L=>L.ice).map(L=>({x:L.x,z:L.z,r:L.r*0.72,y:L.lv+0.6}))];
+    const g=new THREE.CircleGeometry(27,40);g.rotateX(-Math.PI/2);disposables.push(g);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial(LAVA));m.position.y=38;scene.add(m);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff6a2a',transparent:true,opacity:0.6,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));s.scale.set(130,90,1);s.position.y=62;scene.add(s);
+  }
+  if(Q.crystals){
+    const L=[],C=Q.crystals;
+    for(let k=0;k<9000&&L.length<C.n*3;k++){const x=rand(-HALF*0.9,HALF*0.9),z=rand(-HALF*0.9,HALF*0.9),h=getH(x,z);
+      if(h<2||slopeAt(x,z)>0.7||onLake(x,z)||riverDist(x,z)<14||roadDist(x,z)<6||(G.lava&&Math.hypot(x,z)<45)||POIS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+4))continue;
+      const s=rand(0.8,2.1),a=rand(0,6.28),col=pick(C.cols);L.push([x,z,s,rand(3,4.6),0,col]);
+      for(const sg of [1,-1])L.push([x+Math.cos(a)*s*sg*1.1,z+Math.sin(a)*s*sg*1.1,s*rand(0.45,0.7),rand(2.4,3.6),sg*0.35,col]);}
+    const g=new THREE.OctahedronGeometry(1,0);disposables.push(g);const im=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:'#ffffff',emissive:C.glow,roughness:0.18,metalness:0.1,flatShading:true}),Math.max(1,L.length));
+    im.castShadow=im.receiveShadow=true;im.frustumCulled=false;im.userData.refs=[];im.count=L.length;im.visible=L.length>0;scene.add(im);rayTargets.push(im);
+    L.forEach(([x,z,s,t,tilt,col],i)=>{const y=getH(x,z),H=s*t;e.set(tilt*0.7,rand(0,6),tilt);q.setFromEuler(e);im.setMatrixAt(i,m4.compose(new V3(x,y+H*0.55,z),q,new V3(s,H,s)));im.setColorAt(i,c.set(col));
+      im.userData.refs[i]=makeSolid({inst:[[im,i]],aabb:{minX:x-s*0.6,maxX:x+s*0.6,minZ:z-s*0.6,maxZ:z+s*0.6,minY:y-1,maxY:y+H*1.2},hp:260,mat:'stone',kind:'rock',harvest:'stone',color:col});});
+    im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;
+  }
+  for(let i=0;i<(Q.isles||0);i++){const a=i/Q.isles*6.28+rand(-0.2,0.2),d=rand(0.3,0.9)*HALF,w=rand(9,20),g=new THREE.Group();   // only to look at: they hang above where anyone walks or builds
+    const top=new THREE.Mesh(GEO.dodec,M(pick(Q.grass)));top.scale.set(w,w*0.18,w);const under=new THREE.Mesh(GEO.dodec,M(Q.pal.rock));under.scale.set(w*0.8,w*0.7,w*0.8);under.position.y=-w*0.42;g.add(under,top);
+    for(let k=0;k<3;k++){const m=new THREE.Mesh(GEO.cone,M(pick(Q.crystals.cols),{emissive:'#3a2f80'}));m.scale.set(1.2,rand(4,8),1.2);m.position.set(rand(-w,w)*0.5,w*0.1,rand(-w,w)*0.5);g.add(m);}
+    g.position.set(Math.cos(a)*d,rand(82,112),Math.sin(a)*d);scene.add(g);}
+}
 function buildNature(){
   // frozen lakes get a glossy sheet of ice on top
   for(const L of LAKES)if(L.ice){const g=new THREE.CircleGeometry(L.r*0.72,40);g.rotateX(-Math.PI/2);disposables.push(g);
-    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#b9e6f7',roughness:0.08,metalness:0.25,transparent:true,opacity:0.88}));m.position.set(L.x,L.lv+0.04,L.z);m.receiveShadow=true;scene.add(m);}
+    const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial(SHAPE==='ember'?LAVA:{color:G.map.ice||'#b9e6f7',roughness:0.08,metalness:0.25,transparent:true,opacity:0.88}));m.position.set(L.x,L.lv+0.04,L.z);m.receiveShadow=true;scene.add(m);}
   const trees=[];
   for(let k=0;k<2200*MAPK&&trees.length<290*MAPK;k++){
     const x=rand(-HALF*0.93,HALF*0.93),z=rand(-HALF*0.93,HALF*0.93);const h=getH(x,z);
@@ -1610,6 +1654,8 @@ function buildNature(){
     if(POIS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+3))continue;
     if(roadDist(x,z)<4.5||onLake(x,z))continue;
     const b=biomeAt(x,z),bd=b.d,bf=b.f,ba=b.a;
+    if(SHAPE==='ember'&&Math.hypot(x,z)<60)continue;
+    if(G.map.palms&&rng()<G.map.palms){if(rng()<0.45)trees.push({x,z,y:h,kind:'palm',H:rand(5.5,9),lean:rand(0,6.28)});continue;}
     if(bd>0.5){if(rng()<0.6)continue;trees.push({x,z,y:h,kind:'cactus',H:rand(2.6,4.4)});continue;}
     if(rng()<fbm(x*0.012+3,z*0.012+8,2)*(ba>0.5?0.45:0.9))continue;   // autumn woods grow thicker
     const pine=bf>0.45||(h>14?rng()<0.75:rng()<0.4);
@@ -1630,7 +1676,7 @@ function buildNature(){
   const frondIM=new THREE.InstancedMesh(GEO.box,leafMat,cnt('palm')*6);
   for(const im of [trunkIM,coneIM,canIM,cacIM,frondIM]){im.castShadow=true;im.frustumCulled=false;im.userData.refs=[];im.userData.n=0;scene.add(im);rayTargets.push(im);}
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),UP=new V3(0,1,0);
-  const pineCols=['#2f7d4a','#3b8f55','#2a6e45','#46995a'],roundCols=['#5fb548','#7ccf4f','#4fa63f','#8fd15a'],fallCols=['#e0a43a','#d9673b','#f0c23a'],autumnCols=['#e0a43a','#d9673b','#f0c23a','#c0392b','#e8823a'];
+  const pineCols=G.map.pine||['#2f7d4a','#3b8f55','#2a6e45','#46995a'],roundCols=G.map.round||['#5fb548','#7ccf4f','#4fa63f','#8fd15a'],fallCols=G.map.round||['#e0a43a','#d9673b','#f0c23a'],autumnCols=['#e0a43a','#d9673b','#f0c23a','#c0392b','#e8823a'];
   // add one instance (position, rotation, size) to a tree part mesh
   const put=(im,inst,px,py,pz,sx,sy,sz,col)=>{const i=im.userData.n++;   // (count stays full until the end: the colour buffer is sized from it)
     m4.compose(new V3(px,py,pz),q,new V3(sx,sy,sz));im.setMatrixAt(i,m4);if(col)im.setColorAt(i,col);inst.push([im,i]);};
@@ -1673,13 +1719,13 @@ function buildNature(){
     rocks.push({x,z,y:h,s:rand(2.6,5),tall:rand(1.8,3),mesa:true,col:pick(['#c4744a','#b5623c','#d18a5a'])});n++;}
   const rockIM=new THREE.InstancedMesh(GEO.dodec,rockMat,Math.max(1,rocks.length));rockIM.castShadow=true;rockIM.receiveShadow=true;rockIM.frustumCulled=false;rockIM.userData.refs=[];scene.add(rockIM);rayTargets.push(rockIM);
   rocks.forEach((r,i)=>{e.set(r.mesa?0:rand(0,3),rand(0,6),r.mesa?0:rand(0,3));q.setFromEuler(e);const sy=r.s*0.75*r.tall;
-    m4.compose(new V3(r.x,r.y+r.s*0.2*r.tall,r.z),q,new V3(r.s,sy,r.s*rand(0.8,1.2)));rockIM.setMatrixAt(i,m4);rockIM.setColorAt(i,c.set(r.col||pick(['#9aa0a6','#8a8f96','#a8a49c','#7f858c'])));
+    m4.compose(new V3(r.x,r.y+r.s*0.2*r.tall,r.z),q,new V3(r.s,sy,r.s*rand(0.8,1.2)));rockIM.setMatrixAt(i,m4);rockIM.setColorAt(i,c.set(r.col||pick(G.map.rocks||['#9aa0a6','#8a8f96','#a8a49c','#7f858c'])));
     const s=makeSolid({inst:[[rockIM,i]],aabb:{minX:r.x-r.s*0.8,maxX:r.x+r.s*0.8,minZ:r.z-r.s*0.8,maxZ:r.z+r.s*0.8,minY:r.y-1,maxY:r.y+r.s*0.2*r.tall+sy*0.9},hp:r.mesa?600:280,mat:'stone',kind:'rock',harvest:'stone',color:r.col||'#9aa0a6'});rockIM.userData.refs[i]=s;});
   rockIM.instanceMatrix.needsUpdate=true;if(rockIM.instanceColor)rockIM.instanceColor.needsUpdate=true;
   // bushes (decor - you can hide in them), dry in the desert and frosty in the snow
   const hedge=POIS.flatMap(p=>p.bushes||[]),nb=Math.round(170*MAPK)+hedge.length;const bushIM=new THREE.InstancedMesh(GEO.ico,leafMat,nb);bushIM.castShadow=true;bushIM.frustumCulled=false;scene.add(bushIM);
   for(let i=0;i<nb;i++){let x,z,h,tries=0;const hb=hedge[i];if(hb){x=hb.x;z=hb.z;h=getH(x,z);}else do{x=rand(-HALF*0.9,HALF*0.9);z=rand(-HALF*0.9,HALF*0.9);h=getH(x,z);tries++;}while((h<1.8||h>30||onLake(x,z)||POIS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r*(p.SL?1.05:0.85)))&&tries<30);const s=hb?rand(0.55,0.68):rand(0.8,1.4);e.set(rand(0,3),rand(0,3),0);q.setFromEuler(e);m4.compose(new V3(x,h+s*0.45,z),q,new V3(s*1.2,s,s*1.2));bushIM.setMatrixAt(i,m4);
-    const b=biomeAt(x,z);bushIM.setColorAt(i,c.set(pick(b.d>0.5?['#9c8f55','#a89a5c','#8f8a4f']:b.f>0.5?['#8fa89a','#a3b8ad']:b.a>0.5?['#c8873a','#b5662f','#d4a23d']:['#4f9e3f','#5cb048','#3f8a3a'])));}
+    const b=biomeAt(x,z);bushIM.setColorAt(i,c.set(pick(b.d>0.5?['#9c8f55','#a89a5c','#8f8a4f']:b.f>0.5?['#8fa89a','#a3b8ad']:b.a>0.5?['#c8873a','#b5662f','#d4a23d']:G.map.bush||['#4f9e3f','#5cb048','#3f8a3a'])));}
   bushIM.instanceMatrix.needsUpdate=true;if(bushIM.instanceColor)bushIM.instanceColor.needsUpdate=true;
 }
 
@@ -2081,7 +2127,7 @@ function buildBridges(){
     if(s.x1<r.x0||s.x0>r.x1||s.z1<r.z0||s.z0>r.z1)continue;
     const hit=segHit(s,r);if(!hit||BRIDGES.some(b=>Math.hypot(b.x-hit.x,b.z-hit.z)<30))continue;
     const L=Math.hypot(s.bx-s.ax,s.bz-s.az),ux=(s.bx-s.ax)/L,uz=(s.bz-s.az)/L,rl=Math.hypot(r.bx-r.ax,r.bz-r.az),sin=Math.abs(ux*(r.bz-r.az)/rl-uz*(r.bx-r.ax)/rl);
-    const half=Math.min(26,15/Math.max(0.55,sin)),ax=hit.x-ux*half,az=hit.z-uz*half,bx=hit.x+ux*half,bz=hit.z+uz*half;
+    const half=SHAPE==='reef'?Math.min(42,27/Math.max(0.6,sin)):Math.min(26,15/Math.max(0.55,sin)),ax=hit.x-ux*half,az=hit.z-uz*half,bx=hit.x+ux*half,bz=hit.z+uz*half;
     const hA=Math.max(getH(ax,az),0.8),hB=Math.max(getH(bx,bz),0.8),n=Math.ceil(half*2/2.4),l=half*2/n,W=3.8,yaw=Math.atan2(ux,uz);
     BRIDGES.push({x:hit.x,z:hit.z,ax,az,bx,bz});
     for(let k=0;k<n;k++){const t=(k+0.5)/n,px=ax+(bx-ax)*t,pz=az+(bz-az)*t,y=lerp(hA,hB,t)+0.15+Math.sin(Math.PI*t)*0.8;
@@ -2102,6 +2148,7 @@ function renderMapImage(){
   }
   ctx.putImageData(img,0,0);
   const s=N/(HALF*2);
+  for(const L of G.lava||[]){ctx.fillStyle='#ff6a1f';ctx.strokeStyle='#ffd08a';ctx.lineWidth=2;ctx.beginPath();ctx.arc((L.x+HALF)*s,(L.z+HALF)*s,L.r*s,0,7);ctx.fill();ctx.stroke();}
   ctx.fillStyle='#777c84';for(const p of POIS)if(p.SL){const w=p.ax?4.6:p.SL,d=p.ax?p.SL:4.6;ctx.fillRect((p.x-w+HALF)*s,(p.z-d+HALF)*s,w*2*s,d*2*s);}
   for(const hz of HOUSES){ctx.fillStyle=hz.c;ctx.fillRect((hz.x0+HALF)*s,(hz.z0+HALF)*s,(hz.x1-hz.x0)*s,(hz.z1-hz.z0)*s);}
   ctx.strokeStyle='#8a5a32';ctx.lineWidth=3;for(const b of BRIDGES){ctx.beginPath();ctx.moveTo((b.ax+HALF)*s,(b.az+HALF)*s);ctx.lineTo((b.bx+HALF)*s,(b.bz+HALF)*s);ctx.stroke();}
@@ -2360,6 +2407,8 @@ const PICKAXES=[
   {id:'sword',name:'Crystal Blade',price:420,rar:3,shape:'sword',col:'#9fe8ff',hc:'#2b2f45',glow:'#3fb8ff',desc:'A glowing crystal sword'},
   {id:'magma',name:'Magma Hammer',price:580,rar:4,shape:'hammer',col:'#1d1414',hc:'#2a1a14',glow:'#ff5a1f',desc:'Black rock cracked with glowing lava'},
   {id:'voltblade',name:'Volt Blade',price:0,rar:3,pass:true,shape:'sword',col:'#c79bff',hc:'#1c1838',glow:'#8d3bff',desc:'Hums when it is near stone. Season 1 Battle Pass'},
+  {id:'emberaxe',name:'Ember Axe',price:0,rar:2,pass:true,s:2,shape:'axe',col:'#ff6a1f',hc:'#2b2222',glow:'#ff4a10',desc:'Still warm from the crater. Season 2 Battle Pass'},
+  {id:'prismscythe',name:'Prism Scythe',price:0,rar:3,pass:true,s:2,shape:'scythe',col:'#c9a2ff',hc:'#3a2f7a',glow:'#7af5ff',desc:'Cut from a single crystal. Season 2 Battle Pass'},
   {id:'galaxy',name:'Galaxy Pick',price:600,rar:4,shape:'pick',col:'#6b3dff',hc:'#120c24',glow:'#ff5ad8',shards:true,desc:'Made from a slice of the night sky'},
 ];
 const findPickaxe=id=>PICKAXES.find(x=>x.id===id)||PICKAXES[0];
@@ -2505,6 +2554,12 @@ const OUTFITS=[
     parts:[{s:'box',on:'armL',c:'#ffcf3f',g:false,p:[0,-0.05,0],z:[0.36,0.12,0.36],r:[0,0,0]},{s:'box',on:'armR',c:'#ffcf3f',g:false,p:[0,-0.05,0],z:[0.36,0.12,0.36],r:[0,0,0]}]},
   {id:'vanguard',name:'Storm Vanguard',price:0,rar:4,pass:true,suit:'#2a1a5e',accent:'#141833',pattern:'flames',acc:'helmet',accCol:'#8d5bff',glow:'#49e6ff',desc:'Walked out of the Ember Storm glowing. Season 1 Battle Pass',
     parts:[{s:'gem',on:'armL',c:'#49e6ff',g:true,p:[0,0.08,0],z:[0.26,0.2,0.26],r:[0,0,0]},{s:'gem',on:'armR',c:'#49e6ff',g:true,p:[0,0.08,0],z:[0.26,0.2,0.26],r:[0,0,0]},{s:'cone',on:'body',c:'#8d5bff',g:true,p:[-0.22,0.3,0.36],z:[0.14,0.7,0.1],r:[0,0,0]},{s:'cone',on:'body',c:'#8d5bff',g:true,p:[0.22,0.3,0.36],z:[0.14,0.7,0.1],r:[0,0,0]}]},
+  {id:'riftwalker',name:'Rift Walker',price:0,rar:2,pass:true,s:2,suit:'#3b2a8a',accent:'#14102e',pattern:'stars',acc:'ninja',accCol:'#1c1540',glow:'#b18cff',desc:'Went through the rift and came back with a tan. Season 2 Battle Pass',
+    parts:[{s:'gem',on:'body',c:'#b18cff',g:true,p:[0,0.2,-0.3],z:[0.22,0.3,0.12],r:[0,0,0]},{s:'box',on:'body',c:'#241a5c',g:false,p:[0,0.1,0.34],z:[0.6,0.8,0.12],r:[0,0,0]}]},
+  {id:'cinderguard',name:'Cinder Guard',price:0,rar:3,pass:true,s:2,suit:'#2b2222',accent:'#4a1d12',pattern:'flames',acc:'horns',accCol:'#ff6a1f',glow:'#ff7a2a',desc:'Keeps watch over the Ember Crater. Season 2 Battle Pass',
+    parts:[{s:'box',on:'armL',c:'#ff6a1f',g:true,p:[0,0.05,0],z:[0.36,0.1,0.36],r:[0,0,0]},{s:'box',on:'armR',c:'#ff6a1f',g:true,p:[0,0.05,0],z:[0.36,0.1,0.36],r:[0,0,0]},{s:'gem',on:'body',c:'#ffb03a',g:true,p:[0,0.2,-0.3],z:[0.24,0.24,0.12],r:[0,0,0]}]},
+  {id:'prismarch',name:'Prism Monarch',price:0,rar:4,pass:true,s:2,suit:'#f2e6ff',accent:'#7a5cff',pattern:'checker',acc:'crown',accCol:'#ff9af0',glow:'#7af5ff',desc:'Rules the wilds where the sky fell. Season 2 Battle Pass',
+    parts:[{s:'gem',on:'armL',c:'#7af5ff',g:true,p:[0,0.12,0],z:[0.3,0.36,0.3],r:[0,0,0]},{s:'gem',on:'armR',c:'#ff9af0',g:true,p:[0,0.12,0],z:[0.3,0.36,0.3],r:[0,0,0]},{s:'cone',on:'body',c:'#7af5ff',g:true,p:[-0.26,0.3,0.36],z:[0.14,0.8,0.1],r:[0,0,0]},{s:'cone',on:'body',c:'#ff9af0',g:true,p:[0,0.4,0.36],z:[0.14,0.95,0.1],r:[0,0,0]},{s:'cone',on:'body',c:'#7af5ff',g:true,p:[0.26,0.3,0.36],z:[0.14,0.8,0.1],r:[0,0,0]}]},
   // account exclusives: only = the one username (lower case) that gets it; never sold in the shop
   {id:'shredder',name:'Thunder Shredder',price:0,rar:4,only:'dimebaglover5',suit:'#151515',accent:'#5d6b3a',legPat:'camo',bareArms:true,acc:'rocker',accCol:'#4a2c17',back:'guitar',
     desc:'Wild curls, a red goatee and a lightning guitar. Only for dimebaglover5'},
@@ -2607,6 +2662,8 @@ const GLIDERS=[
   {id:'aurora',name:'Aurora Foil',price:580,rar:4,shape:'foil',col:'#1ec8a0',acc:'#6b3dff',glow:'#3fffd0',desc:'Northern lights in a canopy'},
   {id:'windwake',name:'Windwake',price:0,rar:2,pass:true,shape:'kite',col:'#1fd1b9',acc:'#22304f',glow:'#0f8f7e',desc:'Rides the wind behind the Skybarge. Season 1 Battle Pass'},
   {id:'stormwing',name:'Storm Wings',price:0,rar:4,pass:true,shape:'bat',col:'#2a1a5e',acc:'#49e6ff',glow:'#5a3cff',desc:'Lightning in the shape of wings. Season 1 Battle Pass'},
+  {id:'riftkite',name:'Rift Kite',price:0,rar:2,pass:true,s:2,shape:'kite',col:'#6a4dff',acc:'#ff8ae0',glow:'#4a2fd0',desc:'Pulls a little toward the sky. Season 2 Battle Pass'},
+  {id:'prismwing',name:'Prism Wings',price:0,rar:4,pass:true,s:2,shape:'bat',col:'#e6d4ff',acc:'#7af5ff',glow:'#b48cff',desc:'Wings of thin bright glass. Season 2 Battle Pass'},
   {id:'hotdog',name:'Hot Dog Rider',price:0,rar:4,only:'mich9711',shape:'hotdog',ride:true,col:'#e0a85a',acc:'#b8432c',desc:'Sit on a giant hot dog and ride it down. Only for mich9711'},
   {id:'starfoil',name:'Starfoil',price:600,rar:4,shape:'foil',col:'#1b2350',acc:'#2e3a7a',stars:true,glow:'#ffe27a',desc:'A night-sky canopy full of glowing stars'},
 ];
@@ -2878,6 +2935,20 @@ const MAPS=[
   {id:'dune',name:'Sunscorch',sub:'Sand, cactus and heat',bg:'linear-gradient(#ffc56b 45%,#e8a55a 45%,#b8673f)',look:'d',sky:['#4a8fd8','#ffdca6','#ffc98a','#f2d3a0'],hemi:'#ffeccb',ground:'#a5713f',sun:'#ffe2ae',sunI:1.15},
   {id:'night',name:'Midnight Isle',sub:'Skyfall Isle under the moon',bg:'linear-gradient(#141d4a 45%,#2c5a4a 45%,#1b3a34)',sky:['#0a1238','#2c3f80','#1c2753','#26356b'],hemi:'#8fa6ff',ground:'#26324f',sun:'#b9caff',sunI:0.6,night:true},
 ];
+// Season 2. shape: how the land is formed, pal: ground colours, tree/grass/rocks: what grows there, s: the season the map belongs to
+MAPS.push(
+  {id:'ember',s:2,name:'Ember Crater',sub:'A volcano full of lava in the middle',bg:'linear-gradient(#ff8a4a 40%,#4a3a38 40%,#ff5a1f 95%)',shape:'ember',look:'x',sky:['#4a2440','#e8764a','#ffb56a','#d98a66'],hemi:'#ffd2b0',ground:'#4a3230',sun:'#ffc48a',sunI:1.05,water:'#3d6a78',ice:'#ff6a1f',
+    pal:{sandWet:'#4a4140',sand:'#5f5351',g1:'#504744',g2:'#3d3635',g3:'#74513c',rock:'#4b4040',snow:'#2e2525',dirt:'#8a7262',road:'#a08a76',lawn:'#73624f',ice:'#ff6a1f'},pine:['#3a3532','#4a3b34','#2f2b2a'],round:['#e0602a','#f08a2c','#c23f22','#ffb03a'],grass:['#b5703a','#8f5a34','#d08a40'],bush:['#8a4a2a','#a85a2c','#5a4438'],rocks:['#4a4242','#3a3333','#5c4e4a'],crystals:{n:90,cols:['#2c2430','#3a2c34','#241d26'],glow:'#5a1a08'}},
+  {id:'reef',s:2,name:'Broken Reef',sub:'Three islands joined by bridges',bg:'linear-gradient(#7fe0ff 40%,#f6e6b8 40%,#19c7c9 80%)',shape:'reef',look:'x',sky:['#1f9be0','#a6ecff','#e8fbff','#b8eefa'],hemi:'#dffaff',ground:'#6f9a6a',sun:'#fff6da',sunI:1.12,water:'#12c2c6',ice:'#f3f0dc',palms:0.7,
+    pal:{sandWet:'#e2cf98',sand:'#f8e9bd',g1:'#62cf6a',g2:'#35b06c',g3:'#b2df5e',rock:'#d8b39c',snow:'#ffe9d8',dirt:'#e6cf9c',road:'#e0c48a',lawn:'#74d067',ice:'#f3f0dc'},grass:['#5fd06a','#8be06a','#3fb866'],bush:['#ff8a9a','#ffb06a','#4fc070'],rocks:['#e8a08a','#f0b8a0','#d98a9a','#cfc4b8']},
+  {id:'prism',s:2,name:'Prism Wilds',sub:'Giant crystals, cliffs and floating rocks',bg:'linear-gradient(#ff9ad8 40%,#8f7be0 40%,#5a4fd6)',shape:'prism',look:'x',sky:['#3a2a9a','#e79ae8','#ffc9ec','#d3a2ea'],hemi:'#f0dcff',ground:'#6a58a8',sun:'#ffe6f6',sunI:1.0,water:'#6a5fe8',ice:'#cbb0ff',
+    pal:{sandWet:'#b8a4dc',sand:'#e2d2f6',g1:'#8f80e6',g2:'#6f66d2',g3:'#c691ea',rock:'#6a6296',snow:'#efe4ff',dirt:'#c9b2e8',road:'#dcc6f2',lawn:'#9a86e8',ice:'#cbb0ff'},pine:['#3fc4c0','#57d6d0','#2fa8b0'],round:['#ff9ad8','#ff7ac8','#ffb8e8','#c98aff'],grass:['#a88cff','#7f9cff','#d79aff'],bush:['#ff8ad0','#7ad6ff','#b48cff'],rocks:['#7a72a8','#8f86bd','#665e94'],crystals:{n:170,cols:['#7af5ff','#ff9af0','#b48cff','#9affd8'],glow:'#4a3a90'},isles:9});
+const mapsOf=n=>MAPS.filter(m=>(m.s||1)===n);
+const NAMES2={'Beacon Point':'Splinter Light','Brightwater Docks':'Wreckers Dock','Stormwatch Keep':'Riftguard Keep','Sunscorch Ruins':'Fallen Arches','Fernwood Farm':'Patchwork Farm','Rustgate Yard':'Magnet Yard','Frostfang Peak':'Shatterpeak','Glimmer Lake':'Mirrorwell','Frostmirror Lake':'Glowglass Lake','Silverrun River':'Riftwater'},
+  TOWNS2=['Echo Row','Halfmoon Harbor','Tumbledown','Skyshard Square','Driftmoor','Lowgrav Lane','Comet Corner','Quartz Hollow','New Copperfield','Tiltside','Cloudfoot','Wander Wharf','Fable Street','Starling Steps','Afterglow'];
+const placeName=n=>G.map.s===2?NAMES2[n]||n:n;
+let SHAPE='';const COL0={};
+function setGround(m){SHAPE=m.shape||'';for(const k in COL){if(!COL0[k])COL0[k]=COL[k].clone();COL[k].copy(COL0[k]);if(m.pal&&m.pal[k])COL[k].set(m.pal[k]);}}
 MAPS[0].sky=['#3f8fe6','#9fd4ff','#ffe2c4','#a9d8ff'];Object.assign(MAPS[0],{hemi:'#cfe9ff',ground:'#4a6a32',sun:'#fff1d6',sunI:1.05});
 const mapOf=id=>MAPS.find(m=>m.id===id)||MAPS[0];
 const STORMS=[
@@ -3061,7 +3132,7 @@ function applyHeal(f,slot){
   if(f.isPlayer){sfx('heal',0.6);questEvent('heal');}
 }
 function hurt(t,amt,by,o={}){
-  if(G.duel&&!duelLive()||G.edit)return;   // between rounds, and in the map editor, nobody gets hurt
+  if(G.duel&&!duelLive()||G.edit||G.ev)return;   // between rounds, and in the map editor, nobody gets hurt
   if(t.isPlayer&&G.vic!==undefined)return;   // nothing can spoil the victory dance
   if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fire
   amt=Math.max(1,Math.round(amt));
@@ -3144,7 +3215,7 @@ const aliveCount=()=>G.fighters.reduce((n,f)=>n+(f.alive?1:0),0);
 const teamsAlive=()=>new Set(G.fighters.filter(f=>f.alive).map(f=>f.team)).size;
 // after every death: your whole team is out -> you lose; only your team is left -> you all win
 function checkTeamEnd(){
-  if(!G||G.over||G.won||G.lost||G.duel||G.edit||G.replay)return;
+  if(!G||G.over||G.won||G.lost||G.duel||G.edit||G.replay||G.ev)return;
   const p=G.player,alive=G.fighters.filter(f=>f.alive),mine=alive.filter(f=>f.team===p.team);
   if(!mine.length){G.lost=true;G.placement=teamsAlive()+1;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);return;}
   if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name);}
@@ -3466,12 +3537,13 @@ function nextCircle(st){
   st.ncx=st.cx;st.ncz=st.cz;
 }
 function updateStorm(dt){
-  if(G.training||G.edit){stormMesh.visible=stormMesh2.visible=false;return;}
+  if(G.training||G.edit||G.ev){stormMesh.visible=stormMesh2.visible=false;return;}
   const st=G.storm;
   if(G.duel)duelStorm(st,dt);
   else if(st.state==='wait'){st.t-=dt;if(st.t<=0){st.state='shrink';st.t=PH[st.phase].shrink;st.sr=st.r;st.scx=st.cx;st.scz=st.cz;notify(`The ${st.type.name} is closing in! ${st.type.tip}`,3.5);sfx('storm',0.8);}}
   else if(st.state==='shrink'){st.t-=dt;const k=1-Math.max(0,st.t)/PH[st.phase].shrink;st.r=lerp(st.sr,st.nr,k);st.cx=lerp(st.scx,st.ncx,k);st.cz=lerp(st.scz,st.ncz,k);
     if(st.t<=0){st.phase++;if(st.phase<PH.length){nextCircle(st);if(st.phase<4)launchDrop();st.state='wait';st.t=PH[st.phase].wait;notify('Storm eye shrinking — check your map',2.5);}else{st.state='final';st.t=0;}}}
+  if(G.lava&&(G.lavaT=(G.lavaT||0)-dt)<=0){G.lavaT=0.5;for(const f of G.fighters)if(f.alive&&!f.isRemote&&f.state==='ground'&&G.lava.some(L=>f.pos.y<L.y+0.7&&Math.hypot(f.pos.x-L.x,f.pos.z-L.z)<L.r)){hurt(f,12,null,{storm:true});if(f.isPlayer)notify('Lava! Get out',1);if(f.alive&&f.onGround)f.vel.y=7;}}
   st.tick-=dt;
   if(st.tick<=0){st.tick=1;const dmg=st.state==='final'?10:PH[st.phase].dmg;for(const f of G.fighters){if(!f.alive||f.state==='bus'||f.isRemote)continue;
     f.inStorm=st.state==='final'||Math.hypot(f.pos.x-st.cx,f.pos.z-st.cz)>st.r;if(!f.inStorm)continue;
@@ -3495,15 +3567,16 @@ function startMatch(opts={}){
   setTimeout(()=>{
     disposeWorld();
     scene=new THREE.Scene();
-    const seed=opts.seed!==undefined?opts.seed:(rng()*2147483647)|0;
+    if(opts.event)opts=Object.assign({},opts,{map:'isle',nb:true});
+    const seed=opts.event?EV_SEED:opts.seed!==undefined?opts.seed:(rng()*2147483647)|0;
     const online=!!opts.online,R=opts.replay||null;
     G={fighters:[],time:0,started:online,over:false,won:false,stats:{dmg:0},msg:'',camShotMin:2,placement:MAX_FIGHTERS,doorsOpen:false,forceDrop:false,notifyT:0,feedT:0,
        online,me:opts.you||'local',itemSeq:0,rtSeq:0,itemById:new Map(),solidById:new Map(),remote:new Map(),stormRng:mulberry(seed^0x5eed),netT:0,seed,map:mapOf(opts.map),nb:!!opts.nb&&!opts.training,drops:[]};
     const cm=opts.custom?cleanMap(opts.custom):null;if(cm){G.custom={n:cm.n,t:cm.t,ps:parsePieces(cm.d),meshes:[],solid:null,cells:null};G.map=mapOf(cm.t);}
     G.stormType=cm?STORMS[0]:STORMS[Math.floor(mulberry(seed^0x57a2)()*STORMS.length)];
     let busA,busOff;
-    if(cm)withSeed(seed,()=>{buildSmallMap();busA=busOff=0;});
-    else withSeed(seed,()=>{genLayout();buildTerrain();buildSky();buildNature();buildPOIs();busA=rand(0,Math.PI*2);busOff=rand(-60,60);buildGarages(seed);buildGrass();buildAmbient();});freezeWorld();if(!cm)spawnCars(seed);   // grass amount depends on the graphics setting, so it comes after anything every player must share
+    setGround(G.map);if(cm)withSeed(seed,()=>{buildSmallMap();busA=busOff=0;});
+    else withSeed(seed,()=>{genLayout();buildTerrain();buildSky();buildNature();if(SHAPE)buildExtras();buildPOIs();busA=rand(0,Math.PI*2);busOff=rand(-60,60);buildGarages(seed);buildGrass();buildAmbient();});freezeWorld();if(!cm)spawnCars(seed);   // grass amount depends on the graphics setting, so it comes after anything every player must share
     mapCanvas=renderMapImage();
     // storm
     const sg=new THREE.CylinderGeometry(1,1,320,96,1,true);disposables.push(sg);
@@ -3539,21 +3612,22 @@ function startMatch(opts={}){
     G.botsById=new Map();
     // bots: 99 in a bot lobby; online they fill every empty spot up to 100 fighters.
     // Names and looks come from the match seed, so every player's game makes exactly the same bots.
-    const botCount=R?0:cm?(online||opts.edit?0:1):opts.training?0:online?Math.max(0,MAX_FIGHTERS-opts.players.length):MAX_FIGHTERS-1;
+    const botCount=R?0:cm?(online||opts.edit?0:1):opts.training?0:opts.event?Math.max(0,EV_CROWD-(online?opts.players.length:1)):online?Math.max(0,MAX_FIGHTERS-opts.players.length):MAX_FIGHTERS-1;
     const looks=withSeed(seed^0x0b075,()=>{const L=[];for(let i=0;i<botCount;i++){
       let n;do{n=pick(NA)+pick(NB)+(rng()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=rng();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
       // about a third of the bots wear shop outfits
-      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),hair:pick(['short','short','spiky','long','bun','mohawk','buzz','bald']),hairCol:pick(SWATCH.hairCol),glider:pick(SWATCH.glider),outfit:rng()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id:'default',/* full models are heavy: bots never wear them */gliderType:rng()<0.4?pick(GLIDERS.slice(1).filter(g=>!g.custom)).id:'default',pickaxe:rng()<0.3?pick(PICKAXES.slice(1).filter(x=>!x.custom)).id:'default'}});}
+      L.push({n,c:{suit,accent:acc,skin:pick(SKINS),hair:pick(['short','short','spiky','long','bun','mohawk','buzz','bald']),hairCol:pick(SWATCH.hairCol),glider:pick(SWATCH.glider),outfit:rng()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id:'default',/* full models are heavy: bots never wear them */gliderType:rng()<0.4?pick(GLIDERS.slice(1).filter(g=>!g.custom&&!g.s)).id:'default',pickaxe:rng()<0.3?pick(PICKAXES.slice(1).filter(x=>!x.custom&&!x.s)).id:'default'}});}
       return L;});
     const botTeams=teamPlan(online?opts.players.map(p=>p.team):[0],G.teamSize,botCount);
     looks.forEach((l,i)=>{
       const b=makeFighter(l.n,false,l.c);b.isBot=true;b.netId='b'+(i+1);b.team=botTeams[i];G.botsById.set(b.netId,b);G.fighters.push(b);
+      if(opts.event){b.crowd=i;return;}   // they only stand and watch, each player's game has its own
       if(!online||G.botHostId===G.me){b.ai=makeBotAI();planBotDrop(b);}   // this game runs the bot
       else{b.isRemote=true;b.netPos=new V3();}                             // another player's game runs it
     });
     if(R)for(const q of R.fighters){const f=makeFighter(q.n,false,q.c);f.isRemote=true;f.netPos=new V3();f.netId=q.id;f.team=q.t;f.isBot=q.id[0]==='b';(f.isBot?G.botsById:G.remote).set(q.id,f);G.fighters.push(f);if(q.id===R.me)G.spectate=f;}
-    else if(!cm&&!opts.training)G.rec={ev:[],n:0,t:0,k:4};
+    else if(!cm&&!opts.training&&!opts.event)G.rec={ev:[],n:0,t:0,k:4};
     if(opts.training){ // no bus, no storm: start on the ground with every gun and 6 dummies that pop back up
       G.training=true;G.bus.t=G.bus.len;busMesh.visible=false;
       let sx=0,sz=0;for(let k=0;k<300;k++){const x=rand(-80,80),z=rand(-80,80);if(getH(x,z)>1.5&&slopeAt(x,z)<0.35){sx=x;sz=z;break;}}
@@ -3567,6 +3641,7 @@ function startMatch(opts={}){
     if(G.training){let i=0;for(const k of Object.keys(CARS)){for(let n=0;n<60;n++){const a=i*1.57+rand(-0.7,0.7),d=rand(8,16),x=pl.pos.x+Math.sin(a)*d,z=pl.pos.z+Math.cos(a)*d;if(getH(x,z)>1.2&&slopeAt(x,z)<0.3&&!queryColliders(x,z,3,cq).length){makeVehicle(k,x,z,a,CARS[k].paints[0]);break;}}i++;}}
     if(cm){stormMesh.visible=stormMesh2.visible=false;G.bus.t=G.bus.len;busMesh.visible=false;for(const f of G.fighters)f.state='ground';document.body.classList.add('custom');
       if(opts.edit){document.body.classList.add('editing','editFly');pl.model.group.visible=true;editStart(opts.edit);}else duelStart();}
+    if(!cm&&!R&&!opts.training&&!G.map.s&&(opts.event||evNow()<SWITCH_AT))buildShow(opts.event||EVENT_AT);if(opts.event)eventStart(opts.event);
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     for(const f of G.fighters)if(f!==pl&&f.team===pl.team)f.model.group.add(teamTag(f.name));   // teammates get a name over their head
     buildTeamPanel();
@@ -3641,7 +3716,7 @@ function toLobby(){
   stopAmbience();
   if(G&&G.online)netSend({t:'leave'});
   mode='lobby';G=null;document.body.classList.remove('replaying');disposeWorld();
-  $('hud').classList.remove('vic');$('endScreen').classList.add('hidden');$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');
+  $('evWhite').style.opacity=0;$('evEnd').classList.add('hidden');$('hud').classList.remove('vic');$('endScreen').classList.add('hidden');$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');
   $('hud').classList.add('hidden');$('lobby').classList.remove('hidden');document.body.classList.add('lobbyBg');
   if(TOUCH)for(const [k,t] of TOUCH_NAMES)document.querySelector(`#touch [data-t=${k}]`).textContent=t;
   renderer.setClearColor(0x000000,0);refreshLobby();
@@ -3786,12 +3861,13 @@ function showPause(first){
   if(first&&G&&G.training){$('pauseTitle').textContent='Training';$('pauseSub').textContent='Shoot the dummies. Unlimited ammo and mats, no storm. Leave from the pause menu.';$('resumeBtn').textContent='Start';}
   if(first&&G&&G.custom){const e=G.edit;$('pauseTitle').textContent=G.custom.n;$('resumeBtn').textContent='Start';
     $('pauseSub').textContent=e?(e.id==='look'?'Fly around and check this map. Nothing you change here is saved.':'Fly around and build. Everything saves by itself. Put down at least 2 spawns so people can play it.'):'Same guns for everyone. Last one standing wins the round, first to '+DUEL_WINS+' rounds wins.';}
+  if(first&&G&&G.ev){$('pauseTitle').textContent='The live event';$('pauseSub').textContent='Walk around, dance and watch the sky. Nobody can get hurt here.';$('resumeBtn').textContent='Go in';}
   if(G&&G.replay){$('pauseTitle').textContent='Replay';$('pauseSub').textContent=G.replay.name+' · '+G.map.name+' · '+fmtT(G.replay.dur);$('resumeBtn').textContent=first?'Watch':'Keep watching';$('leaveBtn').classList.toggle('hidden',!!first);$('leaveBtn').textContent='Stop watching';}
   renderQuick();$('quick').classList.toggle('hidden',!!first);
   $('pause').classList.remove('hidden');
 }
 $('resumeBtn').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();grab();};
-$('leaveBtn').onclick=()=>{if(G&&(G.edit||G.replay))return toLobby();if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=teamsAlive();endMatch(false);}};
+$('leaveBtn').onclick=()=>{if(G&&(G.edit||G.replay||G.ev))return toLobby();if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=teamsAlive();endMatch(false);}};
 $('endBtn').onclick=toLobby;
 canvas.addEventListener('click',()=>{if(!TOUCH&&mode==='game'&&G&&!G.over&&!locked)canvas.requestPointerLock();});
 
@@ -3877,6 +3953,7 @@ function updatePlayer(dt){
   if(G.vic!==undefined){G.vic+=dt;p.crouch=false;p.vel.x=p.vel.z=0;p.vel.y-=22*dt;physics(p,dt);p.emoteT=1;p.emoteId=prog().vEquip;p.animT=G.vic;
     if((G.vicB=(G.vicB||0)-dt)<=0){G.vicB=0.45;const a=rand(0,6.28);burst(new V3(p.pos.x+Math.cos(a)*2.5,p.pos.y+rand(1.5,3),p.pos.z+Math.sin(a)*2.5),pick(['#ffd23f','#ff6b4a','#5fd3ff','#bb62ff']),7);}
     return;}
+  if(G.ev&&G.show.lift)return;   // the rift has you
   p.fireCd-=dt;p.buildCd-=dt;p.bloom=Math.max(0,p.bloom-dt*2.6);
   if(G.edit&&editTick(p,dt))return;
   if(pressed[KB('inv')]&&!G.edit)openInv(!invOpen);
@@ -4067,6 +4144,7 @@ function updateCamera(dt){
   }
   updateViewModel(dt);
   updateInteriors();
+  if(G.shake>0.01){G.shake*=Math.exp(-dt*2.2);const k=G.shake*0.25;camera.position.x+=Math.sin(G.time*47)*k;camera.position.y+=Math.sin(G.time*59)*k;}
   skyDome.position.copy(camera.position);
   const sp=(p.alive?p.pos:camera.position);
   sun.position.set(sp.x+90,sp.y+150,sp.z+50);sun.target.position.set(sp.x,sp.y,sp.z);
@@ -4272,8 +4350,9 @@ let roundShown='';function showRound(t){if(t===roundShown)return;roundShown=t;co
 function updateHUD(dt){
   const p=G.player,st=G.storm;if(G.replay)replayHUD();
   setT(hud.aliveN,String(aliveCount()));setT(hud.killN,String(p.kills));
+  if(G.ev){setT(hud.stormLbl,evNow()<G.show.at?'Event in':'Live event');setT(hud.stormTime,evNow()<G.show.at?evTxt(G.show.at-evNow()):'NOW');}else{
   setT(hud.stormLbl,st.state==='wait'?(st.phase===0?'Storm forms in':'Storm shrinks in'):st.state==='shrink'?'Storm closing':'Final circle');
-  setT(hud.stormTime,st.state==='final'?'—':fmtT(st.t));
+  setT(hud.stormTime,st.state==='final'?'—':fmtT(st.t));}
   hud.shFill.style.width=p.shield+'%';setT(hud.shTxt,String(Math.ceil(p.shield)));
   const hpv=p.down?p.downHp:p.hp;$('bottomLeft').classList.toggle('down',!!p.down);
   hud.hpFill.style.width=Math.max(0,hpv)+'%';setT(hud.hpTxt,String(Math.max(0,Math.ceil(hpv))));
@@ -4336,10 +4415,10 @@ function drawMini(){
   const ctx=miniCtx,s=mapCanvas.width/(HALF*2);ctx.fillStyle='#2a8db5';ctx.fillRect(0,0,W,W);
   ctx.drawImage(mapCanvas,(c.x-view/2+HALF)*s,(c.z-view/2+HALF)*s,view*s,view*s,0,0,W,W);
   const ts=W/view,tx=(x,z)=>[(x-c.x)*ts+W/2,(z-c.z)*ts+W/2];
-  drawStormOnMap(ctx,W,tx,ts);
+  if(!G.ev)drawStormOnMap(ctx,W,tx,ts);
   if(p.state==='bus')drawBusPath(ctx,tx);
   ctx.font='bold 10px Rubik';ctx.textAlign='center';for(const q of POIS){const a=tx(q.x,q.z);if(a[0]<-40||a[0]>W+40||a[1]<-10||a[1]>W+10)continue;ctx.lineWidth=3;ctx.strokeStyle='#0008';ctx.strokeText(q.name,a[0],a[1]);ctx.fillStyle='#fff';ctx.fillText(q.name,a[0],a[1]);}
-  drawGarages(ctx,tx,7);drawCars(ctx,tx,4.5);drawDrops(ctx,tx,5);drawMates(ctx,tx,4);
+  drawGarages(ctx,tx,7);drawCars(ctx,tx,4.5);drawDrops(ctx,tx,5);drawMates(ctx,tx,4);drawEvent(ctx,tx);
   if(p.alive&&p.state!=='bus')drawArrow(ctx,W/2,W/2,p.yaw,7);
 }
 function buildTeamPanel(){
@@ -4352,6 +4431,12 @@ function updateTeamPanel(){
   G.mates.forEach((f,i)=>{const r=rows[i];if(!r)return;r.className='tm'+(!f.alive?' out':f.down?' down':'');setT(r.children[1],!f.alive?'OUT':f.down?'KNOCKED':'');
     r.children[2].firstChild.style.width=(f.alive&&!f.down?clamp(f.shield,0,100):0)+'%';r.children[3].firstChild.style.width=(f.alive?clamp(f.down?f.downHp:f.hp,0,100):0)+'%';});
 }
+function drawEvent(ctx,tx,big){   // the countdown in the middle of the map
+  if(!G.show||G.show.gone)return;const a=tx(0,0),left=G.show.at-evNow(),r=big?13:9,p=1+Math.sin(performance.now()/260)*0.15;if(!big&&(a[0]<-60||a[0]>274||a[1]<-40||a[1]>254))return;
+  ctx.save();ctx.strokeStyle='#e6b3ff';ctx.fillStyle='#8a3dffcc';ctx.lineWidth=big?3:2;ctx.beginPath();ctx.arc(a[0],a[1],r*p,0,7);ctx.fill();ctx.stroke();
+  ctx.textAlign='center';ctx.font=(big?'17px':'11px')+' Bungee, Rubik';ctx.lineWidth=big?5:3;ctx.strokeStyle='#1a0638';ctx.fillStyle='#f3dcff';const t=left>0?evTxt(left):'LIVE NOW',y=a[1]+(big?36:23);ctx.strokeText(t,a[0],y);ctx.fillText(t,a[0],y);
+  if(big){ctx.font='bold 12px Rubik';ctx.strokeText('LIVE EVENT',a[0],a[1]-22);ctx.fillText('LIVE EVENT',a[0],a[1]-22);}ctx.restore();
+}
 function drawMates(ctx,tx,r){for(const f of G.fighters){if(f===G.player||!f.alive||f.team!==G.player.team&&!G.replay||f.state==='bus')continue;const a=tx(f.pos.x,f.pos.z);ctx.fillStyle=G.replay&&f===G.spectate?'#ffd23f':'#5fd3ff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);ctx.fill();ctx.stroke();}}
 function drawBigMap(){
   const ctx=bigCtx,W=700,s=W/(HALF*2),tx=(x,z)=>[(x+HALF)*s,(z+HALF)*s];
@@ -4359,12 +4444,12 @@ function drawBigMap(){
   // grid: A–J across, 1–10 down, so teammates can call out spots
   ctx.strokeStyle='rgba(255,255,255,.13)';ctx.lineWidth=1;ctx.beginPath();for(let i=1;i<10;i++){const g=i*W/10;ctx.moveTo(g,0);ctx.lineTo(g,W);ctx.moveTo(0,g);ctx.lineTo(W,g);}ctx.stroke();
   ctx.font='bold 11px Rubik';ctx.textAlign='center';ctx.fillStyle='rgba(255,255,255,.8)';for(let i=0;i<10;i++){ctx.fillText('ABCDEFGHIJ'[i],(i+0.5)*W/10,14);ctx.fillText(String(i+1),10,(i+0.5)*W/10+4);}
-  drawStormOnMap(ctx,W,tx,s);
+  if(!G.ev)drawStormOnMap(ctx,W,tx,s);
   if(G.player.state==='bus')drawBusPath(ctx,tx);
   const label=(t,x,y,font,fill,stroke)=>{ctx.font=font;ctx.lineWidth=4;ctx.strokeStyle=stroke;ctx.strokeText(t,x,y);ctx.fillStyle=fill;ctx.fillText(t,x,y);};
   for(const L of LAKES)if(L.name){const a=tx(L.x,L.z);label(L.name,a[0],a[1]+4,'italic bold 12px Rubik','#d6f3ff','#0a3a5acc');}
-  if(RIVER.length>4){const r=RIVER[Math.floor(RIVER.length*0.55)],a=tx(r.ax,r.az);label('Silverrun River',a[0],a[1]-8,'italic bold 12px Rubik','#d6f3ff','#0a3a5acc');}
-  const m=tx(MOUNTAIN.x,MOUNTAIN.z);label('Frostfang Peak',m[0],m[1],'italic bold 13px Rubik','#e8f4ff','#000a');
+  if(RIVER.length>4){const r=RIVER[Math.floor(RIVER.length*0.55)],a=tx(r.ax,r.az);label(placeName('Silverrun River'),a[0],a[1]-8,'italic bold 12px Rubik','#d6f3ff','#0a3a5acc');}
+  const m=tx(MOUNTAIN.x,MOUNTAIN.z);label(placeName('Frostfang Peak'),m[0],m[1],'italic bold 13px Rubik','#e8f4ff','#000a');
   const taken=[],seen=prog().found;
   for(const q of POIS){const a=tx(q.x,q.z),lm=LANDMARKS.has(q.type);
     ctx.font=lm?'13px Bungee, Rubik':'bold 13px Rubik';const w=ctx.measureText(q.name.toUpperCase()).width+6;
@@ -4372,7 +4457,7 @@ function drawBigMap(){
     taken.push({x:a[0],y:ly,w});
     ctx.save();ctx.translate(a[0],a[1]+9);ctx.rotate(Math.PI/4);ctx.fillStyle=lm?'#ffcf3f':'#ffffff';ctx.strokeStyle='#000a';ctx.lineWidth=2;ctx.fillRect(-4,-4,8,8);ctx.strokeRect(-4,-4,8,8);ctx.restore();
     label((seen[q.name]?'':'? ')+q.name.toUpperCase(),a[0],ly,lm?'13px Bungee, Rubik':'bold 13px Rubik',lm?'#ffe27a':'#ffffff','#000b');}
-  drawGarages(ctx,tx,9);drawCars(ctx,tx,5);drawDrops(ctx,tx,8);drawMates(ctx,tx,6);
+  drawGarages(ctx,tx,9);drawCars(ctx,tx,5);drawDrops(ctx,tx,8);drawMates(ctx,tx,6);drawEvent(ctx,tx,true);
   const p=G.player;if(p.alive&&p.state!=='bus'){const a=tx(p.pos.x,p.pos.z);drawArrow(ctx,a[0],a[1],p.yaw,10);}
   ctx.textAlign='left';label('M — close map',12,W-14,'bold 13px Rubik','#ffffff','#000a');
 }
@@ -5351,9 +5436,9 @@ function updateGame(dt){
   }
   if(G.online){
     G.netT-=dt;if(G.netT<=0){G.netT=1/10;sendState();}
-    if(amBotHost()&&!G.custom){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.25;sendBots();}/* 4 a second: 99 bots is a lot of online traffic */}
+    if(amBotHost()&&!G.custom&&!G.ev){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.25;sendBots();}/* 4 a second: 99 bots is a lot of online traffic */}
   }
-  updateCars(dt);exploreTick(dt);padTick(dt);
+  updateCars(dt);exploreTick(dt);padTick(dt);if(G.show)showTick(dt);
   for(const f of G.fighters)animateFighter(f,dt);
   if(G.edit&&!G.edit.walk)G.player.model.group.visible=false;
   // far-away fighters skip the small stuff (held item, hats, eyes): you can't see it, and it costs draw calls
@@ -5447,7 +5532,7 @@ function placeDummy(d){ // somewhere 8-28m around the player, facing them
 }
 
 /* ================= ONLINE (Google Firebase: free, always on, no PC needed) ================= */
-const NET={gifts:new Set(),be:null,user:null,authWait:null,ready:false,why:'',social:{friends:[],requests:[],invites:[],party:null}};
+const NET={off:0,gifts:new Set(),be:null,user:null,authWait:null,ready:false,why:'',social:{friends:[],requests:[],invites:[],party:null}};
 (function initNet(){
   // accept either window.FIREBASE_CONFIG or the "const firebaseConfig = {...}" block Firebase shows you
   let cfg=window.FIREBASE_CONFIG||(typeof firebaseConfig!=='undefined'?firebaseConfig:null);
@@ -5472,6 +5557,7 @@ function onNet(m){
     case 'social':onSocial(m);break;
     case 'profile':onProfile(m);break;
     case 'net':NET.on=m.on;NET.was=NET.was||m.on;if(!m.on)NET.ms=0;renderNet();break;
+    case 'time':NET.off=m.off;break;
     case 'ping':NET.ms=m.ms;renderNet();break;
     case 'conn':{const t=m.on?'Back online':'Connection lost. Trying again…';if(mode==='game'&&G&&G.online)notify(t,3);else if(mode==='lobby')lobbyToast(t);break;}
     case 'shop':applyShop(m.items);break;
@@ -5487,7 +5573,7 @@ function onNet(m){
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
     case 'start':if(G&&(G.edit||G.training||G.replay)&&!G.online)toLobby();   // your party's match begins while you're building or training
-      if(mode!=='lobby')netSend({t:'leave'});else startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,custom:m.custom});break;
+      if(mode!=='lobby')netSend({t:'leave'});else startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,custom:m.custom,event:m.ev?EVENT_AT:0});break;
     case 'cmaps':onMapList(m);break;
     case 'mapMsg':lobbyToast(m.msg);break;
     case 'st':if(G&&G.online)onRemoteState(m);break;
@@ -5608,10 +5694,12 @@ function updateMM(m){
   if(mode!=='lobby')return;
   $('mmOverlay').classList.remove('hidden');
   const bots=Math.max(0,MAX_FIGHTERS-m.players.length);
-  $('mmMaps').innerHTML=mapCards(m.votes,NET.vote);
-  $('mmInfo').textContent=TEAM_NAMES[m.size||1]+(m.nb?' · Zero Build':'')+' · '+(m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}${bots?` + ${bots} bots`:''}`:`Waiting for players… (${m.players.length}/${MAX_FIGHTERS}). Bots fill any empty spots.`);
+  $('mmMaps').innerHTML=m.ev?'':mapCards(m.votes,NET.vote,SEASON);
+  $('mmStart').classList.toggle('hidden',!!m.ev||!isAdmin()||m.countdown==null);
+  if(m.ev)$('mmInfo').textContent=`Live event · everyone goes in together in ${fmtT(m.countdown||0)} · ${m.players.length} player${m.players.length>1?'s':''} waiting`;
+  else $('mmInfo').textContent=TEAM_NAMES[m.size||1]+(m.nb?' · Zero Build':'')+' · '+(m.countdown!=null?`Match starts in ${m.countdown}s · ${m.players.length} player${m.players.length>1?'s':''}${bots?` + ${bots} bots`:''}`:`Waiting for players… (${m.players.length}/${MAX_FIGHTERS}). Bots fill any empty spots.`);
   $('mmList').innerHTML=m.players.map(n=>`<span${n===myName()?' class="me"':''}>${esc(n)}${n===m.host?' ★':''}</span>`).join('');
-  $('mmStart').classList.toggle('hidden',!isAdmin()||m.countdown==null);if(m.countdown<=5&&m.countdown>0&&m.countdown!=null&&NET.tick!==m.countdown)sfx('tick');NET.tick=m.countdown;
+  if(m.countdown<=5&&m.countdown>0&&m.countdown!=null&&NET.tick!==m.countdown)sfx('tick');NET.tick=m.countdown;
 }
 $('mmCancel').onclick=()=>{netSend({t:NET.mmParty?'leaveParty':'unqueue'});$('mmOverlay').classList.add('hidden');};
 $('mmStart').onclick=()=>netSend({t:'startNow'});
@@ -5643,8 +5731,115 @@ $('acctBtn').onclick=()=>{
 };
 document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;persist();refreshLobby();});
 
+/* ================= LIVE EVENT: a countdown over the middle of the island, then the sky breaks open and Season 2 begins =================
+   Everything follows the clock (the server's, when connected), so every player sees the same thing at the same moment. */
+const EVENT_AT=Date.UTC(2027,0,4,19,20),EV_LEN=70,SWITCH_AT=EVENT_AT+EV_LEN*1000,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_CROWD=36;   // January 4, 2027, 2:20 PM US Eastern
+const evNow=()=>Date.now()+NET.off,two=n=>String(n).padStart(2,'0');
+const evTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return (d?d+'d ':'')+(s>=3600?two(h)+':':'')+two(m)+':'+two(s%60);};
+const SHOW_TXT=[[0,'The sky is breaking open!'],[14,'Meteors! Look up!'],[34,'Something is pulling at the island…'],[46,'Hold on!']],RIFT_Y=112;
+let riftTex=null;
+function riftTexture(){
+  if(riftTex)return riftTex;const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.translate(256,256);
+  const r=g.createRadialGradient(0,0,40,0,0,256);r.addColorStop(0,'#08001a');r.addColorStop(0.3,'#2a0a6a');r.addColorStop(0.65,'#8a3dff');r.addColorStop(0.85,'rgba(255,138,224,.5)');r.addColorStop(1,'rgba(255,138,224,0)');g.fillStyle=r;g.beginPath();g.arc(0,0,256,0,7);g.fill();
+  g.lineCap='round';for(let k=0;k<26;k++){const a0=k/26*6.283;g.strokeStyle=['rgba(255,255,255,.5)','rgba(122,245,255,.45)','rgba(255,154,240,.45)'][k%3];g.lineWidth=2+k%4*2;g.beginPath();for(let i=0;i<=30;i++){const R=50+i*6.4,a=a0+i*0.075;g.lineTo(Math.cos(a)*R,Math.sin(a)*R);}g.stroke();}
+  return riftTex=new THREE.CanvasTexture(c);
+}
+function buildShow(at){
+  const q=G.show={at,gy:Math.max(getH(0,0),0),txt:'',said:-1,tick:-99,bolts:[],rocks:[],mets:[]},add={transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending},own=x=>{disposables.push(x);return x;};
+  G.map=Object.assign({},G.map,{sky:G.map.sky.slice()});q.fog=new THREE.Color(G.map.sky[3]);q.u=skyDome.material.uniforms;q.sky=['top','mid','bot'].map(k=>q.u[k].value.clone());q.sun=sun.intensity;
+  // the hologram: big numbers over a beam of light, with two rings turning around it
+  const h=q.holo=new THREE.Group();h.position.set(0,q.gy+46,0);
+  q.cv=document.createElement('canvas');q.cv.width=1024;q.cv.height=320;q.tex=own(new THREE.CanvasTexture(q.cv));
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:q.tex,transparent:true,depthWrite:false,fog:false}));sp.scale.set(64,20,1);sp.renderOrder=3;h.add(sp);
+  q.orb=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:glowTex,color:'#8a3dff',opacity:0.75},add)));h.add(q.orb);
+  q.rings=[25,31].map((R,i)=>{const m=new THREE.Mesh(own(new THREE.TorusGeometry(R,0.35,6,64)),new THREE.MeshBasicMaterial(Object.assign({color:i?'#7af5ff':'#d08aff',opacity:0.8},add)));h.add(m);return m;});
+  const bm=new THREE.Mesh(own(new THREE.CylinderGeometry(2.2,3.4,46,20,1,true)),new THREE.MeshBasicMaterial(Object.assign({color:'#a86bff',opacity:0.28,side:THREE.DoubleSide},add)));bm.position.y=-23;h.add(bm);scene.add(h);
+  // the rift, hidden until zero
+  const g=own(new THREE.CircleGeometry(1,64));g.rotateX(Math.PI/2);q.rift=new THREE.Group();q.rift.position.set(0,q.gy+RIFT_Y,0);q.rift.visible=false;
+  q.disc=[0,1].map(i=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial(Object.assign({map:riftTexture(),side:THREE.DoubleSide},i?Object.assign({opacity:0.55},add):{transparent:true,depthWrite:false,fog:false})));m.position.y=-i;m.renderOrder=i+1;q.rift.add(m);return m;});
+  q.halo=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:glowTex,color:'#b06bff',opacity:0.8},add)));q.halo.scale.set(4.4,2.6,1);q.rift.add(q.halo);scene.add(q.rift);
+  const r=mulberry(77);for(let i=0;i<34;i++){const a=r()*6.283,d=22+r()*150;q.mets.push({t:14+r()*30,x:Math.cos(a)*d,z:Math.sin(a)*d,s:1.2+r()*1.8});}
+  for(let i=0;i<54;i++){const a=r()*6.283,d=14+r()*110;q.rocks.push({t:33+r()*16,a,d,s:0.6+r()*2.6,c:['#7a5434','#8a8f96','#5fb548','#c0603a'][i%4]});}
+}
+function evBolt(q,x,z){
+  const a=new V3(Math.cos(x)*20,q.gy+RIFT_Y,Math.sin(z)*20),b=new V3(x,getH(x,z),z),N=9,mat=M('#ffffff',{emissive:'#d9b8ff',fog:false}),list=[];let p=a;
+  for(let i=1;i<=N;i++){const n=a.clone().lerp(b,i/N);if(i<N){n.x+=rand(-6,6);n.z+=rand(-6,6);}const m=new THREE.Mesh(GEO.box,mat);m.position.copy(p).lerp(n,0.5);m.lookAt(n);m.scale.set(0.45,0.45,p.distanceTo(n));scene.add(m);list.push(m);p=n;}
+  q.bolts.push({list,t:0.16});flashAt(b.clone().setY(b.y+1),16,'#d9b8ff');const v=clamp(1-b.distanceTo(camera.position)/260,0.1,1);sfx('crash',0.5*v);sfx('storm',0.6*v);G.shake=Math.max(G.shake||0,v*0.9);
+}
+function showTick(dt){
+  const q=G.show;if(q.gone)return;const t=(evNow()-q.at)/1000,E=G.ev;
+  if(t<0){
+    const s=Math.ceil(-t),txt=evTxt(-t*1000),k=clamp(1+t/3600,0,1);
+    if(q.txt!==txt){q.txt=txt;const c=q.cv.getContext('2d');c.clearRect(0,0,1024,320);c.textAlign='center';c.lineJoin='round';
+      c.font='700 54px Rubik, sans-serif';c.lineWidth=12;c.strokeStyle='#1a0638';c.strokeText('LIVE EVENT',512,70);c.fillStyle='#d9b8ff';c.fillText('LIVE EVENT',512,70);
+      c.font=(txt.length>9?'128px':'190px')+' Bungee, Rubik, sans-serif';c.lineWidth=22;c.strokeText(txt,512,250);c.fillStyle=s<=10?'#ff8ae0':'#ffffff';c.fillText(txt,512,250);q.tex.needsUpdate=true;}
+    q.rings[0].rotation.set(1.2+Math.sin(G.time*0.4)*0.2,G.time*0.5,0);q.rings[1].rotation.set(1.8,-G.time*0.35,Math.sin(G.time*0.3)*0.3);
+    const o=54+k*50+Math.sin(G.time*2)*4;q.orb.scale.set(o,o,1);q.holo.position.y=q.gy+46+Math.sin(G.time*0.8)*1.2;
+    if(s<=10&&q.tick!==s){q.tick=s;sfx('tick',1.2);sfx('heart',0.9);G.shake=Math.max(G.shake||0,0.25);if(E)notify(String(s),1);}
+    else if((s===600||s===120)&&!E&&q.tick!==s){q.tick=s;notify('The live event starts in '+s/60+' minutes. Join from the lobby!',5);}
+    return;
+  }
+  const end=!E?smooth(66,73,t):0,rise=smooth(33,62,t),up=smooth(0,12,t)*(1-end),R=Math.max(0.01,(52*up+34*rise)*(1-end));   // people in a normal match see the rift close again
+  if(!q.rift.visible){q.rift.visible=true;q.holo.visible=false;if(t<3){const c=new V3(0,q.gy+46,0);flashAt(c,60,'#ffffff');flashAt(c,40,'#d08aff',true);for(let i=0;i<4;i++)burst(c,pick(['#d08aff','#7af5ff','#ffffff']),12);sfx('boom',1.2);sfx('horn',2,0.25);G.shake=2.5;}}
+  q.rift.scale.set(R,R,R);q.disc[0].rotation.y=t*0.25;q.disc[1].rotation.y=-t*0.5;q.disc[1].position.y=-0.02;
+  ['#12042e','#5a1f8a','#ff5a8a'].forEach((c,i)=>q.u[['top','mid','bot'][i]].value.copy(q.sky[i]).lerp(_tc.set(c),up*0.92));G.map.sky[3]='#'+_tc2.copy(q.fog).lerp(_tc.set('#6a2f96'),up*0.85).getHexString();sun.intensity=lerp(q.sun,q.sun*0.45,up);
+  const say=SHOW_TXT.filter(x=>t>=x[0]&&t<x[0]+4).length?SHOW_TXT.findIndex((x,i)=>t>=x[0]&&!(SHOW_TXT[i+1]&&t>=SHOW_TXT[i+1][0])):-1;if(say>=0&&say!==q.said){q.said=say;notify(SHOW_TXT[say][1],4);if(say)sfx('horn',1.6,0.2);}
+  for(let i=q.bolts.length-1;i>=0;i--){const b=q.bolts[i];b.t-=dt;if(b.t<=0){for(const m of b.list)scene.remove(m);q.bolts.splice(i,1);}}
+  if(t<64&&(q.boltT=(q.boltT||1.5)-dt)<=0){q.boltT=rand(0.7,2.4)*(t>33?0.6:1);const a=rand(0,6.28),d=rand(15,120);evBolt(q,Math.cos(a)*d,Math.sin(a)*d);}
+  if((q.rumT=(q.rumT||0)-dt)<=0&&t<66){q.rumT=2.2;sfx('storm',0.5+rise*0.6);G.shake=Math.max(G.shake||0,0.2+rise*0.7);}
+  for(const m of q.mets){if(m.end||t<m.t)continue;const k=(t-m.t)/1.7,y=getH(m.x,m.z);
+    if(k>=1){m.end=true;if(m.o)scene.remove(m.o);if(k<1.5){const p=new V3(m.x,Math.max(y,0)+1,m.z),v=clamp(1-p.distanceTo(camera.position)/220,0.08,1);flashAt(p,22,'#ffd0a0',true);flashAt(p,30,'#ff7a3a');for(let i=0;i<3;i++)burst(p,['#ff7a2a','#ffc14a','#3a2a30'][i],7);dust(p,8,5,'#6a5048');sfx('boom',1.1*v);G.shake=Math.max(G.shake||0,1.8*v);}continue;}
+    if(!m.o){m.o=new THREE.Group();const b=new THREE.Mesh(GEO.dodec,M('#ff8a3a',{emissive:'#ff5a10'}));b.scale.setScalar(m.s);const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a4a',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));g.scale.set(m.s*9,m.s*9,1);m.o.add(b,g);scene.add(m.o);}
+    m.o.position.set(m.x*lerp(0.15,1,k),lerp(q.gy+RIFT_Y,y,k*k*0.6+k*0.4),m.z*lerp(0.15,1,k));m.o.children[0].rotation.set(t*5,t*3,0);if((m.d=(m.d||0)-dt)<=0){m.d=0.05;dust(m.o.position,1,m.s*2,'#ff9a4a');}}
+  for(const r of q.rocks){if(t<r.t||r.end)continue;const k=(t-r.t)/16;if(k>=1){r.end=true;if(r.o)scene.remove(r.o);continue;}
+    if(!r.o){r.o=new THREE.Mesh(GEO.dodec,M(r.c));r.o.scale.setScalar(r.s);r.y=getH(Math.cos(r.a)*r.d,Math.sin(r.a)*r.d);scene.add(r.o);}
+    const a=r.a+k*k*8,d=r.d*(1-k*k);r.o.position.set(Math.cos(a)*d,lerp(r.y-1,q.gy+RIFT_Y,Math.pow(k,1.5)),Math.sin(a)*d);r.o.rotation.set(t*0.8+r.a,t*0.6,0);}
+  if(E){
+    if(t>=46){   // everyone floats up in a slow spiral. Other real players move in their own game
+      if(!q.lift){q.lift=true;const p=G.player;if(p.car)exitCar(p,true);openInv(false);closeWheel();ghost.visible=false;p.buildMode=false;for(const f of G.fighters){f.lf=null;}}
+      for(const f of G.fighters){if(f.isRemote||!f.alive)continue;const L=f.lf||(f.lf={a:Math.atan2(f.pos.z,f.pos.x),d:Math.max(4,Math.hypot(f.pos.x,f.pos.z)),y:f.pos.y,w:f.crowd===undefined?0:(f.crowd%7)*0.35});
+        const k=clamp((t-46-L.w)/21,0,1),a=L.a+k*k*3.5,d=lerp(L.d,5,smooth(0,1,k));f.pos.set(Math.cos(a)*d,lerp(L.y,q.gy+RIFT_Y-9,k*k*0.75+k*0.25),Math.sin(a)*d);f.vel.set(0,0,0);f.onGround=false;f.emoteT=1;f.emoteId='zerog';}
+    }
+    $('evWhite').style.opacity=smooth(63.5,69,t)*(E.done?0:1);
+    if(t>=EV_LEN&&!E.done){E.done=true;if(E.test)PREVIEW=true;applySeason();$('evWhite').style.opacity=0;$('evMaps').innerHTML=mapCards(null,null,2);$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('evEnd').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();sfx('win',1);sfx('open',0.8);}
+  }else if(t>74){q.gone=true;q.rift.visible=false;}
+}
+function eventStart(at){   // everyone starts on the ground around the countdown
+  G.ev={at,test:at!==EVENT_AT,done:false};G.started=true;G.bus.t=G.bus.len;busMesh.visible=false;stormMesh.visible=stormMesh2.visible=false;
+  const n=G.online?+G.me.slice(1)||0:0;
+  for(const f of G.fighters){if(f.isRemote)continue;const i=f.crowd===undefined?n:f.crowd+101;let x=0,z=0;
+    for(let k=0;k<40;k++){const a=(i+k*0.37)*2.39996,d=(f.crowd===undefined?48:22)+((i*7+k*5)%26);x=Math.cos(a)*d;z=Math.sin(a)*d;if(getH(x,z)>1.4&&slopeAt(x,z)<0.5&&!queryColliders(x,z,1.2,cq).some(s=>s.aabb.maxY>getH(x,z)+0.4))break;}
+    f.state='ground';f.pos.set(x,getH(x,z)+0.05,z);f.vel.set(0,0,0);f.onGround=true;f.model.group.visible=true;f.yaw=Math.atan2(x,z);if(f.crowd!==undefined){f.emoteId=EMOTES[f.crowd%EMOTES.length].id;f.emoteT=f.crowd%3?1e9:0;}}
+  G.player.pitch=0.5;updateHeld(G.player);
+}
+function joinEvent(at=EVENT_AT){
+  const left=at-evNow(),P=NET.social.party;
+  if(at!==EVENT_AT)return isAdmin()&&startMatch({event:at});   // the test is only ever on the admin's own screen
+  if(left>EV_DOORS||evNow()>=SWITCH_AT)return;
+  if(left>EV_GO+3000&&NET.be&&NET.on&&NET.user){   // everyone who is waiting goes in together, a minute before it starts
+    if(P&&P.leader!==P.me)return lobbyToast('Your party leader takes you in. If they don\'t, you can join by yourself in the last minute');
+    netSend({t:'queue',colors:lookColors(),size:4,nb:true,ev:EVENT_AT-EV_GO});return updateMM({players:P?P.members.map(x=>x.name):[myName()],host:myName(),countdown:Math.ceil((left-EV_GO)/1000),ev:true});
+  }
+  startMatch({event:EVENT_AT});
+}
+// Admin only: look at Season 2 before it starts. Nothing is saved from it, and a refresh turns it off
+let PREVIEW=false;
+const SEASON_NAMES=['','First Drop','Shattered Skies'],PLACES1=['Beacon Point','Stormwatch Keep','Sunscorch Ruins','Frostfang Peak','Glimmer Lake','Frostmirror Lake',...POI_NAMES],PLACES2=[...Object.values(NAMES2).slice(0,9),...TOWNS2];
+function applySeason(){
+  if(PREVIEW&&!isAdmin())PREVIEW=false;const real=evNow()>=SWITCH_AT?2:1,v=PREVIEW?2:real;if(real===SEASON&&v===VIEW)return;
+  SEASON=real;VIEW=v;PASS=v===2?PASS2:PASS1;PLACES=v===2?PLACES2:PLACES1;passSel=PASS.length-1;
+  $('seTag').textContent='SEASON '+v+(peeking()?' · PREVIEW':'');$('seName').textContent=SEASON_NAMES[v];$('sePass').textContent='Season '+v+' · '+SEASON_NAMES[v];document.querySelector('#news .banner').classList.toggle('s2',v===2);
+  if(mode==='lobby')refreshLobby();
+}
+function eventTick(){
+  applySeason();if(mode!=='lobby')return;
+  const left=EVENT_AT-evNow(),on=evNow()<SWITCH_AT&&VIEW===1,open=on&&left<=EV_DOORS;$('evBox').classList.toggle('hidden',!on);
+  if(on){setT($('evWhen'),left>0?'Live event · '+new Date(EVENT_AT).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'The live event is on!');setT($('evT'),left>0?evTxt(left):'LIVE NOW');$('evJoin').classList.toggle('hidden',!open);}
+  if(lobbyTab==='admin'){setT($('adEvT'),evNow()<SWITCH_AT?'Starts '+new Date(EVENT_AT).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+' · '+(left>0?evTxt(left)+' to go':'on right now'):'The event is over. Season 2 is on.');setT($('adPeek'),PREVIEW?'Back to Season 1':'Look at Season 2');$('adPeek').classList.toggle('hidden',SEASON===2);}
+}
+
 /* ================= SEASON RANKS, DAILY REWARD, PLACES, MATCH HISTORY ================= */
-const SEASON=1,HIST_MAX=15;   // raise SEASON to start a new one: everybody keeps half their points
+const HIST_MAX=15;let SEASON=1,VIEW=1;   // SEASON: the real one, set by the clock. VIEW: the one on screen (an admin can peek at the next)
 const RANKS=[['Bronze','#c9824a'],['Silver','#c3cfdd'],['Gold','#ffcf3f'],['Platinum','#5fe0c8'],['Diamond','#6fb4ff'],['Skylord','#d47bff']],RANK_COINS=[0,150,250,400,600,1000];
 const rankOf=rp=>{const i=Math.min(15,Math.floor((rp|0)/100)),t=Math.floor(i/3);return {t,name:RANKS[t][0]+(t<5?' '+['III','II','I'][i%3]:''),c:RANKS[t][1],pc:t<5?rp%100:100};};
 const rankIcon=t=>`<svg viewBox="0 0 32 36"><path d="M16 1l14 5v13c0 8-6 13-14 16C8 32 2 27 2 19V6z" fill="${RANKS[t][1]}" stroke="#0008" stroke-width="1.500"/><path d="M16 1l14 5v13c0 8-6 13-14 16z" fill="#0002"/>${Array.from({length:Math.min(3,t%3+1)},(_,i)=>`<path d="M8 ${15+i*6-t%3*3}l8-5 8 5v4l-8-5-8 5z" fill="#fff"/>`).join('')}</svg>`;
@@ -5677,12 +5872,12 @@ let dailyT=0,dailyAsked='';
 function askDaily(){clearTimeout(dailyT);dailyT=setTimeout(()=>{   // once a day, when nothing else is open
   if(mode!=='lobby'||!$('loading').classList.contains('hidden')||lobbyTab!=='play'||dailyAsked===todayKey()||(NET.be&&!NET.ready)||document.querySelector('.overlay:not(.hidden)')||!loginReady())return;
   dailyAsked=todayKey();$('dailyDays').innerHTML=daysHTML();$('daily').classList.remove('hidden');},900);}
-const PLACES=['Beacon Point','Stormwatch Keep','Sunscorch Ruins','Frostfang Peak','Glimmer Lake','Frostmirror Lake',...POI_NAMES];
+let PLACES=['Beacon Point','Stormwatch Keep','Sunscorch Ruins','Frostfang Peak','Glimmer Lake','Frostmirror Lake',...POI_NAMES];
 const PLACE_TIERS=[[5,100],[12,250],[18,400],[PLACES.length,1000]],placesFound=p=>PLACES.filter(n=>p.found[n]).length;
 function exploreTick(dt){if(G.replay)return;   // walking into a named place for the first time ever
-  const f=G.player;if(G.custom||G.training||!f.alive||f.state!=='ground'||(G.exT=(G.exT||0)-dt)>0)return;G.exT=0.5;
+  const f=G.player;if(G.custom||G.training||G.ev||!f.alive||f.state!=='ground'||(G.exT=(G.exT||0)-dt)>0)return;G.exT=0.5;
   const near=(x,z,r)=>Math.hypot(f.pos.x-x,f.pos.z-z)<r;let n='';
-  for(const q of POIS)if(near(q.x,q.z,q.r))n=q.name;for(const L of LAKES)if(L.name&&near(L.x,L.z,L.r+6))n=L.name;if(near(MOUNTAIN.x,MOUNTAIN.z,MOUNTAIN.s*0.45))n='Frostfang Peak';
+  for(const q of POIS)if(near(q.x,q.z,q.r))n=q.name;for(const L of LAKES)if(L.name&&near(L.x,L.z,L.r+6))n=L.name;if(near(MOUNTAIN.x,MOUNTAIN.z,MOUNTAIN.s*0.45))n=placeName('Frostfang Peak');
   if(!n||!PLACES.includes(n))return;G.seenP=G.seenP||new Set();if(!G.seenP.has(n)){G.seenP.add(n);questEvent('visit');}
   const p=prog();if(p.found[n])return;
   p.found[n]=true;const k=placesFound(p),t=PLACE_TIERS.find(t=>t[0]===k),c=15+(t?t[1]:0);p.coins+=c;G.coinsEarned=(G.coinsEarned||0)+c;saveProg();
@@ -5724,8 +5919,8 @@ let heroSig='';
 function showLoading(o){
   const L=myLoad(),out=prog().outfit;if($('ldArt').dataset.l!==L.id){$('ldArt').dataset.l=L.id;$('ldArt').innerHTML=loadArt(L);}
   const sig=out+S.skin+S.hair+S.hairCol+S.suit+S.accent;if(heroSig!==sig){heroSig=sig;$('ldHero').src=outfitThumb(out,'',true,2.5);}
-  $('ldMode').textContent=o.edit?'CREATOR ISLAND':o.custom?'FIRST TO '+DUEL_WINS+' ROUNDS':o.training?'NO PRESSURE':(o.online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[o.size||teamSize()].toUpperCase()+(o.nb?' · ZERO BUILD':'');
-  $('ldName').textContent=o.custom?o.custom.n:o.training?'Training':mapOf(o.map).name;$('ldTip').textContent='Tip: '+pick(TIPS);$('loading').classList.remove('hidden');
+  $('ldMode').textContent=o.edit?'CREATOR ISLAND':o.custom?'FIRST TO '+DUEL_WINS+' ROUNDS':o.event?'LIVE EVENT':o.training?'NO PRESSURE':(o.online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[o.size||teamSize()].toUpperCase()+(o.nb?' · ZERO BUILD':'');
+  $('ldName').textContent=o.custom?o.custom.n:o.event?'The sky is breaking':o.training?'Training':mapOf(o.map).name;$('ldTip').textContent='Tip: '+pick(TIPS);$('loading').classList.remove('hidden');
 }
 
 /* ================= COINS, QUESTS & SHOP ================= */
@@ -5796,8 +5991,11 @@ function prog(){
   for(const kind of ['pet','wrap','victory']){const o=DEFS(kind).find(o=>o.id===equippedOf(p,kind));if(!o||!hasItem(p,kind,o))equipItem(p,kind,kind==='victory'?'v_champ':'default');}
   if(!p.miles||typeof p.miles!=='object')p.miles={};
   const num=(v,b)=>clamp(Math.floor(Number(v)||0),0,b),L=p.login&&typeof p.login==='object'?p.login:{};p.login={n:num(L.n,1e6),day:String(L.day||''),t:Number(L.t)||0};
-  const z=p.season&&typeof p.season==='object'?p.season:{};p.season=z.n===SEASON?{n:SEASON,rp:num(z.rp,99999),top:num(z.top,5)}:{n:SEASON,rp:Math.floor(num(z.rp,99999)/2),top:0};   // a new season starts from half your points
+  const z=p.season&&typeof p.season==='object'?p.season:{};p.season=z.n>=SEASON?{n:z.n,rp:num(z.rp,99999),top:num(z.top,5)}:{n:SEASON,rp:Math.floor(num(z.rp,99999)/2),top:0};   // a new season starts from half your points
   if(!p.found||typeof p.found!=='object')p.found={};if(!Array.isArray(p.hist))p.hist=[];
+  if((Number(p.passS)||1)<SEASON){   // a new season has a new pass: hand over what was earned on the old one, then start again at level 1
+    if(p.passOwn===true)for(let i=Math.floor(Number(p.passGot)||0);i<Math.min(PASS1.length,passLevel(p));i++){const r=PASS1[i];if(r.coins)p.coins+=r.coins;else ownedOf(p,r.kind)[r.id]=true;}
+    p.passS=SEASON;p.passOwn=false;p.passGot=0;p.passX=totalXp();}
   p.passOwn=p.passOwn===true||isAdmin();p.passGot=p.passOwn?clamp(Math.floor(Number(p.passGot)||0),0,PASS.length):0;
   const day=todayKey();if(!p.daily||p.daily.day!==day||!Array.isArray(p.daily.list))p.daily=newDaily(day);
   if(!p.weekly||p.weekly.w!==weekNo()||!Array.isArray(p.weekly.list))p.weekly=newWeekly(weekNo());
@@ -5828,7 +6026,7 @@ function mergeProgress(into,from){ // add another wallet's coins and items into 
   into.miles=Object.assign({},from.miles||{},into.miles||{});into.found=Object.assign({},from.found||{},into.found||{});into.fav=Object.assign({},from.fav||{},into.fav||{});into.mast=Object.assign({},into.mast||{});for(const k in from.mast||{})into.mast[k]=(Number(into.mast[k])||0)+(Number(from.mast[k])||0);
   into.hist=[...(Array.isArray(into.hist)?into.hist:[]),...(Array.isArray(from.hist)?from.hist:[])].sort((a,b)=>b.t-a.t).slice(0,HIST_MAX);
   if(from.season&&from.season.rp>((into.season||{}).rp||0))into.season=from.season;if(from.login&&from.login.day===todayKey())into.login=Object.assign({},into.login,{day:from.login.day,t:from.login.t});   // one daily reward a day, not one as a guest and one more after logging in
-  if(from.passOwn===true)into.passOwn=true;into.passGot=Math.max(Number(into.passGot)||0,Number(from.passGot)||0);   // rewards already collected came along with the coins and items
+  if((Number(from.passS)||1)===(Number(into.passS)||1)){if(from.passOwn===true)into.passOwn=true;into.passGot=Math.max(Number(into.passGot)||0,Number(from.passGot)||0);}   // rewards already collected came along with the coins and items
   return into;
 }
 // runs every time an account signs in (including automatically when the page opens)
@@ -5967,13 +6165,18 @@ function renderShop(){
 // Play screen: today's quests and the shop's top bundle; clicking one opens that tab
 /* ---- Battle Pass: bought once with coins, then one reward per player level (400 XP each) ---- */
 const PASS_PRICE=900,XP_LEVEL=400;
-const PASS=[['glider','windwake'],50,50,['emote','salute'],['outfit','courier'],50,50,60,60,['pickaxe','voltblade'],60,60,['outfit','hangarace'],70,70,['emote','zerog'],80,['glider','stormwing'],100,['outfit','vanguard']]   // a number is coins; all the coins together come to less than the price
+const PASS1=[['glider','windwake'],50,50,['emote','salute'],['outfit','courier'],50,50,60,60,['pickaxe','voltblade'],60,60,['outfit','hangarace'],70,70,['emote','zerog'],80,['glider','stormwing'],100,['outfit','vanguard']]   // a number is coins; all the coins together come to less than the price
   .map(x=>typeof x==='number'?{coins:x}:{kind:x[0],id:x[1]});
-const passLevel=()=>1+Math.floor((Number((NET.user?NET.user.stats:S).xp)||0)/XP_LEVEL);
-const passReady=p=>p.passOwn?Math.max(0,Math.min(passLevel(),PASS.length)-p.passGot):0;   // rewards waiting to be collected
+// Season 2's pass. Same length as the first one; its coins also come to less than the price
+const PASS2=[['glider','riftkite'],50,50,['pickaxe','emberaxe'],50,50,['outfit','riftwalker'],50,60,60,['pickaxe','prismscythe'],60,60,['outfit','cinderguard'],70,70,['glider','prismwing'],80,100,['outfit','prismarch']]
+  .map(x=>typeof x==='number'?{coins:x}:{kind:x[0],id:x[1]});
+let PASS=PASS1;
+const totalXp=()=>Number((NET.user?NET.user.stats:S).xp)||0,peeking=()=>VIEW>SEASON;
+const passLevel=p=>1+Math.floor(Math.max(0,totalXp()-(Number(p.passX)||0))/XP_LEVEL);   // each season's pass starts at level 1
+const passReady=p=>p.passOwn?Math.max(0,Math.min(passLevel(p),PASS.length)-p.passGot):0;   // rewards waiting to be collected
 let passSel=PASS.length-1;
 function passAction(){
-  initAudio();const p=prog();
+  initAudio();const p=prog();if(peeking())return lobbyToast('This pass opens when Season 2 starts');
   if(!p.passOwn){
     if(p.coins<PASS_PRICE){const b=$('passBtn');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');sfx('click');return;}
     p.coins-=PASS_PRICE;p.passOwn=true;p.passGot=0;sfx('win',0.6);lobbyToast('The Battle Pass is yours! Collect your rewards');
@@ -5985,7 +6188,7 @@ function passAction(){
   saveProg();refreshLobby();
 }
 function renderPass(){
-  const p=prog(),xp=Number((NET.user?NET.user.stats:S).xp)||0,lv=passLevel(),n=passReady(p),sel=PASS[passSel];
+  const real=prog(),p=peeking()?{passOwn:false,passGot:0,passX:totalXp()}:real,xp=Math.max(0,totalXp()-(Number(p.passX)||0)),lv=passLevel(p),n=passReady(p),sel=PASS[passSel];
   $('passBadge').textContent=n;$('passBadge').classList.toggle('hidden',!n);
   const next=lv>=PASS.length?'All levels reached':`${xp%XP_LEVEL} / ${XP_LEVEL} XP to level ${lv+1}`,pc=lv>=PASS.length?100:xp%XP_LEVEL/XP_LEVEL*100;
   $('wPassT').textContent=p.passOwn?(n?n+' to collect':'Level '+lv):PASS_PRICE+' coins';$('wPassBar').style.width=pc+'%';$('wPassN').textContent=next;
@@ -6009,7 +6212,7 @@ function renderProfile(){
 function openProfile(v){viewProf=v;document.querySelector('nav button[data-tab="career"]').click();viewProf=v;renderProfile();}
 // a friend's profile comes from their own save, so nothing in it is trusted
 function onProfile(m){
-  const q=m.progress&&typeof m.progress==='object'?m.progress:{},id=v=>typeof v==='string'?v:'default',z=q.season&&typeof q.season==='object'&&q.season.n===SEASON?q.season:{};
+  const q=m.progress&&typeof m.progress==='object'?m.progress:{},id=v=>typeof v==='string'?v:'default',z=q.season&&typeof q.season==='object'&&q.season.n>=SEASON?q.season:{};
   const p={outfit:id(q.outfit),gEquip:id(q.gEquip),pEquip:id(q.pEquip),found:q.found&&typeof q.found==='object'?q.found:{},hist:(Array.isArray(q.hist)?q.hist:[]).slice(0,HIST_MAX),season:{rp:clamp(Math.floor(Number(z.rp)||0),0,99999)}};
   if(mode==='lobby')openProfile({name:String(m.name||'?').slice(0,16),stats:m.stats&&typeof m.stats==='object'?m.stats:{},p,title:(TITLES.find(t=>t.id===q.title)||TITLES[0]).name});
 }
@@ -6437,7 +6640,7 @@ function refreshLobby(){
   if(train&&!party){$('modeTitle').textContent='TRAINING';$('modeSub').textContent='Target dummies · unlimited ammo and mats · no storm';}
   if(duel&&!mem){$('modeTitle').textContent='1V1 ARENA'+(S.nobuild?' · ZERO BUILD':'');$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · first to '+DUEL_WINS+' rounds':'You vs a bot · to duel a friend, invite them in Friends';}
   refreshSocial();renderAdmin();
-  const lvl=passLevel();$('lvlN').textContent=lvl;$('xpFill').style.width=(ST.xp%XP_LEVEL)/XP_LEVEL*100+'%';
+  const lvl=1+Math.floor(totalXp()/XP_LEVEL);$('lvlN').textContent=lvl;$('xpFill').style.width=(ST.xp%XP_LEVEL)/XP_LEVEL*100+'%';
   const rp=prog().season.rp;$('lvRank').innerHTML=$('rankTag').innerHTML=rankTag(rp);if(lobbyTab==='career')renderProfile();askDaily();
   document.querySelectorAll('.sw').forEach(el=>{const key=el.dataset.key;el.innerHTML=SWATCH[key].map(c=>`<i data-c="${c}" style="background:${c}" class="${S[key]===c?'on':''}"></i>`).join('');});
   if(TOUCH){const c=TC();$('sTLook').value=c.look||1;$('oTLook').textContent=(c.look||1).toFixed(2);for(const [id,k] of [['sTAssist','assist'],['sTRun','run']])document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',+b.dataset.v===(c[k]===0?0:1)));}
@@ -6481,7 +6684,7 @@ document.querySelectorAll('.nbBtn').forEach(b=>b.onclick=()=>{S.nobuild=b.datase
 $('hairSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.hair=b.dataset.v;persist();refreshLobby();};
 $('sMusic').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.music=b.dataset.v;musI=0;persist();refreshLobby();};
 // map vote cards: how many votes each map has, and which one is yours
-const mapCards=(votes,mine)=>MAPS.map(m=>`<button data-m="${m.id}" class="${m.id===mine?'on':''}"><i style="background:${m.bg}"></i><span><b>${m.name}</b>${m.sub}</span>${votes&&votes[m.id]?`<em>${votes[m.id]} vote${votes[m.id]>1?'s':''}</em>`:''}</button>`).join('');
+const mapCards=(votes,mine,n=VIEW)=>mapsOf(n).map(m=>`<button data-m="${m.id}" class="${m.id===mine?'on':''}"><i style="background:${m.bg}"></i><span><b>${m.name}</b>${m.sub}</span>${votes&&votes[m.id]?`<em>${votes[m.id]} vote${votes[m.id]>1?'s':''}</em>`:''}</button>`).join('');
 $('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ar=ARENAS.find(a=>a.id===b.dataset.m);if(ar){if(playSmallMap(ar.m,true)!==false)$('voteOverlay').classList.add('hidden');return;}$('voteOverlay').classList.add('hidden');S.map=b.dataset.m;persist();startMatch({map:S.map,nb:!!S.nobuild});};
 $('voteBack').onclick=()=>$('voteOverlay').classList.add('hidden');
 $('mmMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.vote=b.dataset.m;sfx('click');netSend({t:'vote',map:NET.vote});for(const x of $('mmMaps').children)x.classList.toggle('on',x===b);};
@@ -6492,6 +6695,9 @@ $('cmTheme').onclick=e=>{const b=e.target.closest('button');if(b){newTheme=b.dat
 $('cmAdd').onclick=()=>{const n=cleanMapName($('cmName').value);if(n.length<3)return lobbyToast('Give your map a name: at least 3 letters');const id=MAP_SLOTS.find(i=>!myMaps().some(m=>m.id===i));if(!id)return;
   $('cmName').value='';const m={id,n,t:newTheme,d:''};saveMyMap(m);renderCreate();startMatch({custom:m,edit:id});};
 $('cmName').addEventListener('keydown',e=>{if(e.key==='Enter')$('cmAdd').click();});
+$('evJoin').onclick=()=>{initAudio();joinEvent();};$('evDone').onclick=()=>{$('evEnd').classList.add('hidden');toLobby();};
+$('adEv').onclick=e=>{const b=e.target.closest('button');if(!b||!isAdmin())return;initAudio();if(b.dataset.ev==='peek'){PREVIEW=!PREVIEW;eventTick();lobbyToast(PREVIEW?'You see Season 2 now. Press PLAY in Bot lobby to try the new maps':'Back to Season 1');}else joinEvent(evNow()+(b.dataset.ev==='end'?-32000:15000));};
+setInterval(eventTick,1000);eventTick();
 $('playBtn').onclick=async()=>{
   $('nameInput').blur();
   const P=NET.social.party;
@@ -6504,7 +6710,7 @@ $('playBtn').onclick=async()=>{
   const wait=P?P.members.filter(x=>x.uid!==P.me&&!x.ready):[];
   if(wait.length&&performance.now()>startAnyway){startAnyway=performance.now()+6000;return lobbyToast(wait.map(x=>x.name).join(', ')+(wait.length>1?' are':' is')+' not ready. Press PLAY again to start anyway.');}
   NET.vote=null;
-  netSend({t:'queue',colors:lookColors(),size:teamSize(),nb:!!S.nobuild});
+  netSend({t:'queue',colors:lookColors(),size:teamSize(),nb:!!S.nobuild,maps:mapsOf(SEASON).map(m=>m.id)});
   updateMM({players:P?P.members.map(x=>x.name):[myName()],host:myName(),countdown:null,size:teamSize(),nb:!!S.nobuild});
 };
 /* ---- coins & items brought over from the old http:// address ----
@@ -6515,7 +6721,7 @@ function cleanProgress(p){
   if(!p||typeof p!=='object')return null;
   const own=(list,o)=>{const r={default:true};if(o&&typeof o==='object')for(const x of list)if(o[x.id]===true)r[x.id]=true;return r;};
   const q={coins:Math.floor(clamp(Number(p.coins)||0,0,1e7)),owned:own(OUTFITS,p.owned),gOwned:own(GLIDERS,p.gOwned),miles:{}};
-  q.passOwn=p.passOwn===true;q.passGot=q.passOwn?clamp(Math.floor(Number(p.passGot)||0),0,PASS.length):0;
+  q.passS=Number(p.passS)===2?2:1;q.passOwn=p.passOwn===true;q.passGot=q.passOwn?clamp(Math.floor(Number(p.passGot)||0),0,PASS.length):0;
   for(const [k,L] of [['pOwned',PICKAXES],['eOwned',EMOTES],['petOwned',PETS],['wOwned',WRAPS]])q[k]=own(L,p[k]);
   q.outfit=OUTFITS.some(o=>o.id===p.outfit)&&q.owned[p.outfit]===true?p.outfit:'default';
   q.gEquip=GLIDERS.some(g=>g.id===p.gEquip)&&q.gOwned[p.gEquip]===true?p.gEquip:'default';
@@ -6526,7 +6732,7 @@ function keepBestProgress(into,from){ // the best of both: the bigger coin balan
   into.coins=Math.max(Number(into.coins)||0,from.coins);
   into.owned=Object.assign({},into.owned||{},from.owned);into.gOwned=Object.assign({},into.gOwned||{},from.gOwned);
   for(const k of ['pOwned','eOwned','petOwned','wOwned'])into[k]=Object.assign({},into[k]||{},from[k]);
-  if(from.passOwn)into.passOwn=true;into.passGot=Math.max(Number(into.passGot)||0,from.passGot);
+  if(from.passS===(Number(into.passS)||1)){if(from.passOwn)into.passOwn=true;into.passGot=Math.max(Number(into.passGot)||0,from.passGot);}
   if(!into.outfit||into.outfit==='default')into.outfit=from.outfit;
   if(!into.gEquip||into.gEquip==='default')into.gEquip=from.gEquip;
   into.miles=into.miles&&typeof into.miles==='object'?into.miles:{};

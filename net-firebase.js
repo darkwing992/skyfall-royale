@@ -8,7 +8,7 @@
   'use strict';
   const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
   const EMAIL_DOMAIN = '@players.skyfall-royale.game'; // usernames become hidden emails for Firebase Auth
-  const MAPS = ['isle', 'frost', 'dune', 'night'];   // same ids as in index.html
+  const MAPS = ['isle', 'frost', 'dune', 'night', 'ember', 'reef', 'prism'];   // same ids as in index.html
   const COUNTDOWN = 60, MAX_PLAYERS = 100;   // waiting lobby: 60s for players to join; only an admin can skip it
   const newStats = () => ({ matches: 0, wins: 0, kills: 0, top5: 0, bestKills: 0, xp: 0, dmg: 0 });
   const toEmail = u => String(u).toLowerCase() + EMAIL_DOMAIN;
@@ -27,7 +27,7 @@
   function createFirebaseNet(app, onNet) {
     const auth = app.auth(), db = app.database(), SV = globalThis.firebase.database.ServerValue;
     let user = null, profile = null, offset = 0, pendingName = null, q = null, match = null, starting = false, social = null;
-    db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+    db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; onNet({ t: 'time', off: offset }); });
     db.ref('.info/connected').on('value', s => onNet({ t: 'net', on: s.val() === true }));
     // items the admin put in the store with the skin maker (everyone can read them, only admins can write)
     db.ref('shop').on('value', s => onNet({ t: 'shop', items: s.val() || {} }), () => {});
@@ -52,7 +52,7 @@
     });
 
     /* ---------------- matchmaking ---------------- */
-    async function joinQueue(colors, size, nb) {
+    async function joinQueue(colors, size, nb, maps, ev) {
       if (!user || !profile || match || q) return;
       if (social && social.partyId && social.partyId !== user.uid) return;   // party members wait for their leader
       size = [1, 2, 3, 4].includes(size) ? size : 1; nb = !!nb;
@@ -60,8 +60,8 @@
       if (party) for (const k in party.members || {}) if (!party.members[k].off) members[k] = { name: party.members[k].name, colors: party.members[k].colors || {} };
       members[user.uid] = { name: profile.name, colors: colors || {} };
       const ref = db.ref('queue/' + user.uid);
-      q = { ref, size, nb, key: (nb ? 'z' : '') + size, list: [], lobbyStart: null, offs: [] };
-      q.entry = { name: profile.name, colors: colors || {}, size, nb, members, t: now() };   // kept, to stand in line again (same place) after a connection drop
+      q = { ref, size, nb, key: ev ? 'ev' : (nb ? 'z' : '') + size, ev: Number(ev) || 0, maps: MAPS.filter(m => (maps || MAPS.slice(0, 4)).includes(m)), list: [], lobbyStart: null, offs: [] };
+      q.entry = { name: profile.name, colors: colors || {}, size, nb, members, t: now() }; if (q.ev) q.entry.ev = true;   // kept, to stand in line again (same place) after a connection drop
       await ref.set(Object.assign({}, q.entry, { t: SV.TIMESTAMP }));
       ref.onDisconnect().remove();
       if (party) db.ref('parties/' + user.uid).update({ q: true, match: null });
@@ -70,9 +70,9 @@
         if (!q) return; const list = [];
         s.forEach(c => {
           const v = c.val();
-          if (!v || !v.name || v.match || !v.t || now() - v.t > 3 * 3600e3 || (v.size || 1) !== q.size || !!v.nb !== q.nb) return;
+          if (!v || !v.name || v.match || !v.t || now() - v.t > 3 * 3600e3 || (v.size || 1) !== q.size || !!v.nb !== q.nb || !!v.ev !== !!q.ev) return;
           const ms = v.members ? Object.keys(v.members).map(k => ({ uid: k, name: v.members[k].name, colors: v.members[k].colors || {} })) : [{ uid: c.key, name: v.name, colors: v.colors || {} }];
-          list.push({ uid: c.key, name: v.name, members: ms, t: v.t, vote: MAPS.includes(v.vote) ? v.vote : null });
+          list.push({ uid: c.key, name: v.name, members: ms, t: v.t, vote: q.maps.includes(v.vote) ? v.vote : null });
         });
         q.list = list; updateLobby();
       });
@@ -85,12 +85,12 @@
       const list = q.list, host = list[0], amHost = !!host && host.uid === user.uid, ls0 = db.ref('lobbyStart/' + q.key);
       const names = [].concat(...list.map(e => e.members.map(p => p.name)));
       let countdown = null;
-      const ls = q.lobbyStart && now() - q.lobbyStart < (COUNTDOWN + 20) * 1000 ? q.lobbyStart : null; // ignore stale timers
+      const ls = q.ev ? q.ev - COUNTDOWN * 1000 : q.lobbyStart && now() - q.lobbyStart < (COUNTDOWN + 20) * 1000 ? q.lobbyStart : null; // ignore stale timers
       if (list.length >= 1) {   // bots fill the empty spots, so the countdown starts as soon as anyone is waiting
         if (ls) countdown = Math.max(0, Math.ceil(COUNTDOWN - (now() - ls) / 1000));
         else if (amHost) ls0.set(SV.TIMESTAMP);
       } else if (amHost && q.lobbyStart) ls0.remove();
-      onNet({ t: 'lobby', players: names, host: host ? host.name : null, countdown, size: q.size, nb: q.nb, votes: tally(list) });
+      onNet({ t: 'lobby', players: names, host: host ? host.name : null, countdown, size: q.size, nb: q.nb, ev: !!q.ev, votes: tally(list) });
       if (amHost && (countdown === 0 || names.length >= MAX_PLAYERS)) hostStart();
       // the first in line starts the match; if their game is stuck, the next ones step in after 6, 12 and 18 seconds
       const me = list.findIndex(e => e.uid === user.uid);
@@ -99,12 +99,12 @@
     // votes per map; a party votes with all its players
     function tally(list) { const v = {}; for (const e of list) if (e.vote) v[e.vote] = (v[e.vote] || 0) + e.members.length; return v; }
     // most votes wins; a tie, or no votes at all, is settled at random
-    function pickMap(votes) { const top = Math.max(0, ...Object.values(votes)), best = top ? MAPS.filter(m => votes[m] === top) : MAPS; return best[Math.floor(Math.random() * best.length)]; }
+    function pickMap(votes) { const top = Math.max(0, ...Object.values(votes)), best = top ? q.maps.filter(m => votes[m] === top) : q.maps; return best[Math.floor(Math.random() * best.length)]; }
     async function hostStart() {
       if (!q || starting || !q.list.length) return;
       starting = true;
       try {
-        const size = q.size, key = q.key, nb = q.nb, first = q.list[0].uid, map = pickMap(tally(q.list)), list = [], teams = [];
+        const size = q.size, key = q.key, nb = q.nb, first = q.list[0].uid, ev = !!q.ev, map = pickMap(tally(q.list)), list = [], teams = [];
         let n = 0;
         for (const e of q.list) { if (n + e.members.length > MAX_PLAYERS) continue; list.push(e); n += e.members.length; }
         // a party plays as its own team; players who came alone fill the open spots
@@ -115,7 +115,7 @@
         const ref = db.ref('matches').push(), players = {};
         let k = 0;
         teams.forEach((t, ti) => t.forEach(p => { players['p' + (++k)] = { uid: p.uid, name: p.name, colors: p.colors, team: ti }; }));
-        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size, map, nb, players, uids: uidList(players) });
+        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size, map, nb, ev, players, uids: uidList(players) });
         const upd = { ['lobbyStart/' + key]: null };
         list.forEach(e => { upd['queue/' + e.uid + '/match'] = ref.key; if (e.members.length > 1) upd['parties/' + e.uid + '/match'] = { id: ref.key, t: SV.TIMESTAMP }; });
         await db.ref().update(upd);
@@ -145,13 +145,13 @@
       const ids = Object.keys(m.players);
       const base = db.ref('matches/' + id);
       // bots fill every empty spot up to MAX_PLAYERS (ids b1, b2, ...); they count as fighters for the win
-      const botIds = Array.from({ length: m.custom ? 0 : Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
+      const botIds = Array.from({ length: m.custom || m.ev ? 0 : Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
       match = { id, me, base, alive: new Set([...ids, ...botIds]), offs: [] };
       setPresence('match');
       if (social && social.partyId && social.partyId !== user.uid) db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(false);   // ready up again for the next one
       base.child('left/' + me).onDisconnect().set('lost');
       base.child('st/' + me).onDisconnect().remove();
-      onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, custom: m.custom || null, players: ids.map((k, i) => ({ id: k, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
+      onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, ev: !!m.ev, custom: m.custom || null, players: ids.map((k, i) => ({ id: k, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
       const listen = (r, ev, fn) => { r.on(ev, fn); match.offs.push(() => r.off(ev, fn)); };
       const seen = new Set(), mine = match;
       const onSt = c => { seen.add(c.key); if (c.key === me) return; const v = c.val(); if (v) { v.t = 'st'; v.id = c.key; onNet(v); } };
@@ -412,7 +412,7 @@
             if (!NAME_RE.test(m.u || '')) return onNet({ t: 'auth', ok: false, err: 'Wrong username or password' });
             await auth.signInWithEmailAndPassword(toEmail(m.u), m.p); return;
           case 'logout': stopQueue(); leaveMatch(); await leaveParty(); stopSocial(); await auth.signOut(); return;
-          case 'queue': return await joinQueue(m.colors, m.size, m.nb);
+          case 'queue': return await joinQueue(m.colors, m.size, m.nb, m.maps, m.ev);
           case 'vote': if (q && MAPS.includes(m.map)) q.entry.vote = m.map; if (q && MAPS.includes(m.map)) await q.ref.child('vote').set(m.map); return;
           case 'ready': if (social && social.partyId && social.partyId !== user.uid) await db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(!!m.on); return;
           case 'unqueue': return stopQueue();
