@@ -117,7 +117,7 @@
         teams.forEach((t, ti) => t.forEach(p => { players['p' + (++k)] = { uid: p.uid, name: p.name, colors: p.colors, team: ti }; }));
         await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size, map, nb, ev, players, uids: uidList(players) });
         const upd = { ['lobbyStart/' + key]: null };
-        list.forEach(e => { upd['queue/' + e.uid + '/match'] = ref.key; if (e.members.length > 1) upd['parties/' + e.uid + '/match'] = { id: ref.key, t: SV.TIMESTAMP }; });
+        list.forEach(e => { upd['queue/' + e.uid + '/match'] = ref.key; if (e.members.length > 1) upd['parties/' + e.uid + '/match'] = Object.assign({ id: ref.key, t: SV.TIMESTAMP }, ev ? { ev } : {}); });
         await db.ref().update(upd);
         // tidy up matches nobody cleaned (older than 2 hours) so the free storage never fills up
         db.ref('matches').orderByChild('created').endAt(now() - 2 * 3600e3).once('value', s => s.forEach(c => { c.ref.remove(); }));
@@ -189,6 +189,24 @@
         await db.ref('parties/' + user.uid + '/match').set({ id: ref.key, t: SV.TIMESTAMP });
         await enterMatch(ref.key);
       } finally { starting = false; }
+    }
+    // the live event, late or already on: any party member takes the whole party in. If two press at once, the first match counts for both
+    async function partyEvent() {
+      const leader = social && social.partyId, p = leader && social.party, fresh = v => !!v && !!v.ev && now() - (v.t || 0) < 200e3;
+      try {
+        if (p && !match) {
+          let cur = p.match;
+          if (!fresh(cur)) {
+            const ref = db.ref('matches').push(), players = {};
+            Object.keys(p.members).filter(k => !p.members[k].off).sort((a, b) => (b === leader) - (a === leader) || (a < b ? -1 : 1)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: 0 }; });
+            await ref.set({ seed: 1, created: SV.TIMESTAMP, size: 4, map: 'isle', nb: true, ev: true, players, uids: uidList(players) });
+            cur = (await db.ref('parties/' + leader + '/match').transaction(v => fresh(v) ? undefined : { id: ref.key, t: now(), ev: true })).snapshot.val();
+            if (cur.id !== ref.key) quiet(ref.remove());
+          }
+          await enterMatch(cur.id);
+        }
+      } catch (e) { console.warn('Could not start the party event', e); }
+      if (!match) onNet({ t: 'evSolo' });
     }
     /* ---------------- Creator Island ----------------
        users/<uid>/maps/<m0..m4> = {n,t,d,m}          your own maps (n name, t theme, d pieces, m when saved)
@@ -359,7 +377,7 @@
           if (Object.keys(mem).sort().join() !== Object.keys(q.entry.members).sort().join()) { q.entry.members = mem; quiet(q.ref.child('members').set(mem)); }
         }
         // party members follow their leader into the match
-        if (leader !== user.uid && p.match && p.match.id !== seenMatch && now() - (p.match.t || 0) < 60e3) { seenMatch = p.match.id; enterMatch(p.match.id); }
+        if ((leader !== user.uid || p.match && p.match.ev) && p.match && p.match.id !== seenMatch && now() - (p.match.t || 0) < 60e3) { seenMatch = p.match.id; enterMatch(p.match.id); }
       };
       r.on('value', fn); S.partyOff = () => r.off('value', fn);
     }
@@ -430,6 +448,7 @@
           case 'bots': if (match) quiet(match.base.child('bots').set(m.d || [])); return;
           case 'ping': { if (!user) return; const t = Date.now(); await db.ref('users/' + user.uid + '/created').once('value'); return onNet({ t: 'ping', ms: Math.max(1, Date.now() - t) }); }   // there and back
           case 'leave': return leaveMatch();
+          case 'partyEvent': return await partyEvent();
           case 'duel': return await startDuel(m.map, m.nb);
           case 'endDuel': if (match) { const base = match.base; setTimeout(() => quiet(base.remove()), 20000); } return;
           case 'mapSave': if (user && /^m[0-4]$/.test(m.id)) await db.ref('users/' + user.uid + '/maps/' + m.id).set(m.map || null); return;
