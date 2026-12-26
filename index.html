@@ -5738,7 +5738,7 @@ document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.onclick=()=>{S.mode=b
 /* ================= LIVE EVENT: a countdown over the middle of the island, then the sky breaks open and Season 2 begins =================
    Everything follows the clock (the server's, when connected), so every player sees the same thing at the same moment.
    0 s the sky opens · 46 s everyone is pulled up · T_IN the flight through the rift · T_OUT the drop onto the new island · EV_LEN the Season 2 card */
-const EVENT_AT=Date.UTC(2027,0,4,19,20),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,SWITCH_AT=EVENT_AT+EV_LEN*1000,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 4, 2027, 2:20 PM US Eastern
+const EVENT_AT=Date.UTC(2027,0,4,19,30),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,SWITCH_AT=EVENT_AT+EV_LEN*1000,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 4, 2027, 2:30 PM US Eastern
 const evNow=()=>Date.now()+NET.off,two=n=>String(n).padStart(2,'0');
 const evTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return (d?d+'d ':'')+(s>=3600?two(h)+':':'')+two(m)+':'+two(s%60);};
 const SHOW_TXT=[[0,'The sky is breaking open!'],[14,'Meteors! Look up!'],[22,'The island is cracking apart!'],[34,'Something is pulling at the island…'],[46,'Hold on!']],RIFT_Y=112;
