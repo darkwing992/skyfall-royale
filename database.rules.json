@@ -125,6 +125,11 @@
       ".read": true,
       ".write": "auth != null && root.child('admins/' + auth.uid).exists()"
     },
+    "event": {
+      ".read": true,
+      ".write": "auth != null && !data.exists() && newData.exists() && root.child('admins/' + auth.uid).exists()",
+      ".validate": "newData.isNumber() && newData.val() >= now && newData.val() <= now + 600000"
+    },
     "gifts": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",

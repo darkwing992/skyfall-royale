@@ -31,6 +31,8 @@
     db.ref('.info/connected').on('value', s => onNet({ t: 'net', on: s.val() === true }));
     // items the admin put in the store with the skin maker (everyone can read them, only admins can write)
     db.ref('shop').on('value', s => onNet({ t: 'shop', items: s.val() || {} }), () => {});
+    // when the live event really starts. Everyone can read it, only an admin can set it, once
+    db.ref('event').on('value', s => onNet({ t: 'event', at: Number(s.val()) || 0 }), () => {});
     const now = () => Date.now() + offset;
     const quiet = p => { if (p && p.catch) p.catch(() => {}); };   // match traffic after the match was cleaned up is refused: that's fine
     let down = false, downT = 0;   // the connection dropped, and we're waiting for it to come back
@@ -472,6 +474,9 @@
             const [name, stats, progress] = await Promise.all(['name', 'stats', 'progress'].map(async k => (await db.ref('users/' + m.uid + '/' + k).once('value')).val()));
             return onNet({ t: 'profile', uid: m.uid, name, stats, progress });
           }
+          case 'eventGo':
+            try { await db.ref('event').set(m.at); return onNet({ t: 'admin', toast: true, msg: 'The live event is starting for everyone!' }); }
+            catch (e) { return onNet({ t: 'admin', toast: true, msg: 'The event did not start: ' + errText(e) }); }
           case 'giftDone': if (user) await db.ref('gifts/' + user.uid + '/' + m.id).remove(); return;
           case 'adminGift': {   // the database rules only let admins do this
             const uid = (await db.ref('names/' + String(m.name || '').trim().toLowerCase()).once('value')).val();

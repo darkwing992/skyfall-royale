@@ -279,7 +279,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 #invGhost{position:fixed;z-index:9;pointer-events:none;width:110px;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 10px #000)}#invGhost img,#invGhost svg{width:100%}
 
 /* ---------- OVERLAYS ---------- */
-.banner.s2{background:linear-gradient(120deg,#7a3dff,#d04ad0 55%,#ff9a5a)!important}#evBox{position:relative;z-index:1;margin-top:10px;padding:8px 12px;border-radius:12px;background:#12063ab8;display:grid;gap:2px}#evBox.hidden{display:none}#evBox small{color:#e6ccff;font-weight:600}#evT{font:26px Bungee,Rubik,sans-serif;color:#fff;letter-spacing:.5px;font-variant-numeric:tabular-nums}#evJoin{margin:6px 0 2px;padding:9px;font-size:15px}
+.banner.s2{background:linear-gradient(120deg,#7a3dff,#d04ad0 55%,#ff9a5a)!important}#evBox{position:relative;z-index:1;margin-top:10px;padding:8px 12px;border-radius:12px;background:#12063ab8;display:grid;gap:2px}#evBox.hidden{display:none}#evBox small{color:#e6ccff;font-weight:600}#evT{font:26px Bungee,Rubik,sans-serif;color:#fff;letter-spacing:.5px;font-variant-numeric:tabular-nums}#evJoin,#evGo{margin:6px 0 2px;padding:9px;font-size:15px}
 #evWhite{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
 #evEnd{z-index:9;background:radial-gradient(circle at 50% 40%,#7a3dff,#2a0f6a 45%,#0a0424 80%);text-align:center}#evEnd .evIn{animation:evIn 1.4s cubic-bezier(.2,.9,.3,1)}@keyframes evIn{from{transform:scale(.3);opacity:0}}#evEnd small{letter-spacing:6px;font-weight:800;color:#e6ccff}#evEnd h2{font:clamp(44px,9vw,104px)/1 Bungee,Rubik,sans-serif;margin:6px 0;color:#fff;text-shadow:0 0 40px #d08aff}#evEnd h3{font:clamp(20px,3.4vw,40px)/1 Bungee,Rubik,sans-serif;margin:0 0 18px;color:#ffcf3f}#evEnd .maps{margin:0 auto 12px;max-width:760px}#evEnd .maps button{pointer-events:none}#evEnd p{color:#e6dcff}
 @media(max-height:640px){#evEnd h2{font-size:52px}#evEnd h3{font-size:22px;margin-bottom:8px}#evEnd p{margin:4px}#evT{font-size:18px}#evBox{margin-top:5px;padding:5px 10px}}
@@ -476,7 +476,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 
   <div class="pane" id="tab-play">
     <div id="news" class="card">
-      <div class="banner"><span class="tag" id="seTag">SEASON 1</span><h3 id="seName">First Drop</h3><div id="evBox" class="hidden"><small id="evWhen"></small><b id="evT"></b><button class="btn y hidden" id="evJoin">Join the event</button></div></div>
+      <div class="banner"><span class="tag" id="seTag">SEASON 1</span><h3 id="seName">First Drop</h3><div id="evBox" class="hidden"><small id="evWhen"></small><b id="evT"></b><button class="btn y hidden" id="evJoin">Join the event</button><button class="btn hidden" id="evGo">Start it for everyone</button></div></div>
       <div class="widget wPass" data-go="pass"><div class="wHead"><b>Battle Pass</b><span id="wPassT"></span></div><div class="pbar"><i id="wPassBar"></i></div><small id="wPassN"></small></div>
       <div class="widget" data-go="quests"><div class="wHead"><b>Daily quests</b><span id="wqDone"></span></div><div id="wQuests"></div></div>
       <div class="widget wShop" data-go="shop"><div id="wShopArt"></div><div class="wsTxt"><small>ITEM SHOP · <span id="wShopT"></span></small><b id="wShopName"></b><span>See today's items ›</span></div></div>
@@ -637,7 +637,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
       <h4>Matches right now <small id="adMatchN"></small></h4>
       <div id="adMatches"><p class="hint">Loading…</p></div>
       <h4>Live event <small>(only you can test it)</small></h4>
-      <div id="adEv"><p class="hint" id="adEvT"></p><div class="arow"><button class="btn y" data-ev="full">Test the event</button><button class="btn" data-ev="end">Skip to the ending</button><button class="btn" data-ev="peek" id="adPeek"></button></div></div>
+      <div id="adEv"><p class="hint" id="adEvT"></p><div class="arow"><button class="btn y hidden" id="adGo">Start the event for everyone</button><button class="btn" data-ev="full">Test the event</button><button class="btn" data-ev="end">Skip to the ending</button><button class="btn" data-ev="peek" id="adPeek"></button></div></div>
       <h4>Maps to check</h4>
       <div id="adMaps"></div>
       <h4>Give coins</h4>
@@ -892,7 +892,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
-<script src="net-firebase.js?v=7"></script>
+<script src="net-firebase.js?v=8"></script>
 <script>
 (function(){
 'use strict';
@@ -3643,7 +3643,7 @@ function startMatch(opts={}){
     if(G.training){let i=0;for(const k of Object.keys(CARS)){for(let n=0;n<60;n++){const a=i*1.57+rand(-0.7,0.7),d=rand(8,16),x=pl.pos.x+Math.sin(a)*d,z=pl.pos.z+Math.cos(a)*d;if(getH(x,z)>1.2&&slopeAt(x,z)<0.3&&!queryColliders(x,z,3,cq).length){makeVehicle(k,x,z,a,CARS[k].paints[0]);break;}}i++;}}
     if(cm){stormMesh.visible=stormMesh2.visible=false;G.bus.t=G.bus.len;busMesh.visible=false;for(const f of G.fighters)f.state='ground';document.body.classList.add('custom');
       if(opts.edit){document.body.classList.add('editing','editFly');pl.model.group.visible=true;editStart(opts.edit);}else duelStart();}
-    if(!cm&&!R&&!opts.training&&!G.map.s&&(opts.event||evNow()<SWITCH_AT))buildShow(opts.event||EVENT_AT);if(opts.event)eventStart(opts,arr);
+    if(!cm&&!R&&!opts.training&&!G.map.s&&(opts.event||!evOver()))buildShow(opts.event||evAt());if(opts.event)eventStart(opts,arr);
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     for(const f of G.fighters)if(f!==pl&&f.team===pl.team)f.model.group.add(teamTag(f.name));   // teammates get a name over their head
     buildTeamPanel();
@@ -4435,9 +4435,9 @@ function updateTeamPanel(){
     r.children[2].firstChild.style.width=(f.alive&&!f.down?clamp(f.shield,0,100):0)+'%';r.children[3].firstChild.style.width=(f.alive?clamp(f.down?f.downHp:f.hp,0,100):0)+'%';});
 }
 function drawEvent(ctx,tx,big){   // the countdown in the middle of the map
-  if(!G.show||G.show.gone||G.show.arr)return;const a=tx(0,0),left=G.show.at-evNow(),r=big?13:9,p=1+Math.sin(performance.now()/260)*0.15;if(!big&&(a[0]<-60||a[0]>274||a[1]<-40||a[1]>254))return;
+  if(!G.show||G.show.gone||G.show.arr)return;const a=tx(0,0),left=G.show.at-evNow(),hold=!G.ev&&evHold(),r=big?13:9,p=1+Math.sin(performance.now()/260)*0.15;if(!big&&(a[0]<-60||a[0]>274||a[1]<-40||a[1]>254))return;
   ctx.save();ctx.strokeStyle='#e6b3ff';ctx.fillStyle='#8a3dffcc';ctx.lineWidth=big?3:2;ctx.beginPath();ctx.arc(a[0],a[1],r*p,0,7);ctx.fill();ctx.stroke();
-  ctx.textAlign='center';ctx.font=(big?'17px':'11px')+' Bungee, Rubik';ctx.lineWidth=big?5:3;ctx.strokeStyle='#1a0638';ctx.fillStyle='#f3dcff';const t=left>0?evTxt(left):'LIVE NOW',y=a[1]+(big?36:23);ctx.strokeText(t,a[0],y);ctx.fillText(t,a[0],y);
+  ctx.textAlign='center';ctx.font=(big?'17px':'11px')+' Bungee, Rubik';ctx.lineWidth=big?5:3;ctx.strokeStyle='#1a0638';ctx.fillStyle='#f3dcff';const t=hold?'SOON':left>0?evTxt(left):'LIVE NOW',y=a[1]+(big?36:23);ctx.strokeText(t,a[0],y);ctx.fillText(t,a[0],y);
   if(big){ctx.font='bold 12px Rubik';ctx.strokeText('LIVE EVENT',a[0],a[1]-22);ctx.fillText('LIVE EVENT',a[0],a[1]-22);}ctx.restore();
 }
 function drawMates(ctx,tx,r){for(const f of G.fighters){if(f===G.player||!f.alive||f.team!==G.player.team&&!G.replay||f.state==='bus')continue;const a=tx(f.pos.x,f.pos.z);ctx.fillStyle=G.replay&&f===G.spectate?'#ffd23f':'#5fd3ff';ctx.strokeStyle='#000';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(a[0],a[1],r,0,Math.PI*2);ctx.fill();ctx.stroke();}}
@@ -5563,6 +5563,7 @@ function onNet(m){
     case 'time':NET.off=m.off;break;
     case 'ping':NET.ms=m.ms;renderNet();break;
     case 'conn':{const t=m.on?'Back online':'Connection lost. Trying again…';if(mode==='game'&&G&&G.online)notify(t,3);else if(mode==='lobby')lobbyToast(t);break;}
+    case 'event':if(m.at===EV_LIVE)break;EV_LIVE=m.at;localStorage.setItem('skyfall_event',m.at);eventTick();if(mode==='game'&&!G.ev&&m.at>evNow())notify('The live event is starting! Go back to the lobby to join it',7);break;
     case 'shop':applyShop(m.items);break;
     case 'gift':if(NET.user&&!NET.gifts.has(m.id)){NET.gifts.add(m.id);const p=prog();
       if(m.coins)p.coins+=m.coins;
@@ -5571,13 +5572,13 @@ function onNet(m){
       const it=m.item&&DEFS(m.kind||'outfit').find(o=>o.id===m.item);
       lobbyToast((m.from||'Someone')+' sent you '+(m.coins?m.coins.toLocaleString()+' coins':'')+(m.coins&&m.item?' and ':'')+(m.item?(it?'"'+it.name+'"':'an item')+' · check your Locker':'')+'!');
       if(mode==='lobby')refreshLobby();}break;
-    case 'admin':$('adMsg').textContent=m.msg;break;
+    case 'admin':$('adMsg').textContent=m.msg;if(m.toast)lobbyToast(m.msg);break;
     case 'matches':clearTimeout(matchWait);matchWait=0;if(m.err)matchNote('Could not load matches: '+m.err);else renderMatches(m.list);break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
-    case 'evSolo':clearTimeout(evWait);if(mode==='lobby'&&evNow()<SWITCH_AT)startMatch({event:EVENT_AT});else $('loading').classList.add('hidden');break;   // the party match didn't work out: watch it anyway
+    case 'evSolo':clearTimeout(evWait);if(mode==='lobby'&&EV_LIVE&&!evOver())startMatch({event:EV_LIVE});else $('loading').classList.add('hidden');break;   // the party match didn't work out: watch it anyway
     case 'start':clearTimeout(evWait);if(G&&(G.edit||G.training||G.replay||m.ev)&&!G.online)toLobby();   // your party's match begins while you're building or training
-      if(mode!=='lobby')netSend({t:'leave'});else startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,custom:m.custom,event:m.ev?EVENT_AT:0});break;
+      if(mode!=='lobby')netSend({t:'leave'});else startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,custom:m.custom,event:m.ev?EV_LIVE:0});break;
     case 'cmaps':onMapList(m);break;
     case 'mapMsg':lobbyToast(m.msg);break;
     case 'st':if(G&&G.online)onRemoteState(m);break;
@@ -5738,7 +5739,9 @@ document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.onclick=()=>{S.mode=b
 /* ================= LIVE EVENT: a countdown over the middle of the island, then the sky breaks open and Season 2 begins =================
    Everything follows the clock (the server's, when connected), so every player sees the same thing at the same moment.
    0 s the sky opens · 46 s everyone is pulled up · T_IN the flight through the rift · T_OUT the drop onto the new island · EV_LEN the Season 2 card */
-const EVENT_AT=Date.UTC(2027,0,4,19,30),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,SWITCH_AT=EVENT_AT+EV_LEN*1000,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 4, 2027, 2:30 PM US Eastern
+const EV_PLAN=Date.UTC(2027,0,4,19,30),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,EV_LEAD=90e3,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 4, 2027, 2:30 PM US Eastern: the countdown ends, then an admin starts the event
+let EV_LIVE=Number(localStorage.getItem('skyfall_event'))||0,evReady=false;   // the real start, set in the database when the admin presses Start (kept here too, so the season is right while offline). evReady: pressed Join, goes in by itself
+const evHold=()=>!EV_LIVE&&evNow()>=EV_PLAN,evOver=()=>EV_LIVE>0&&evNow()>=EV_LIVE+EV_LEN*1000,evAt=()=>EV_LIVE||Math.max(EV_PLAN,evNow()+500);   // evHold: the countdown is at zero, waiting for the admin
 const evNow=()=>Date.now()+NET.off,two=n=>String(n).padStart(2,'0');
 const evTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return (d?d+'d ':'')+(s>=3600?two(h)+':':'')+two(m)+':'+two(s%60);};
 const SHOW_TXT=[[0,'The sky is breaking open!'],[14,'Meteors! Look up!'],[22,'The island is cracking apart!'],[34,'Something is pulling at the island…'],[46,'Hold on!']],RIFT_Y=112;
@@ -5851,17 +5854,17 @@ function evBolt(q,x,z){
   q.bolts.push({list,t:0.16});flashAt(b.clone().setY(b.y+1),16,'#d9b8ff');const d=b.distanceTo(camera.position),v=clamp(1-d/260,0.1,1);if(!evHit(d<70?'thunder2':'thunder1',v*0.9,rand(0.85,1.12),Math.min(d/340,0.6))){sfx('crash',0.5*v);sfx('storm',0.6*v);}G.shake=Math.max(G.shake||0,v*0.9);
 }
 function showTick(dt){
-  const q=G.show;if(q.gone)return;const t=(evNow()-q.at)/1000,E=G.ev;if(t>-90)evLoad();evSound(t,E);
+  const q=G.show;if(q.gone)return;if(!G.ev)q.at=evAt();const t=(evNow()-q.at)/1000,E=G.ev,go=E||EV_LIVE;if(t>-90)evLoad();if(go)evSound(t,E);
   if(q.arr)return arriveTick(q,t,dt);if(E&&t>=T_IN){q.lift=true;return tunnelTick(q,t,dt);}
   if(t<0){
-    const s=Math.ceil(-t),txt=evTxt(-t*1000),k=clamp(1+t/3600,0,1);
+    const s=Math.ceil(-t),txt=!E&&evHold()?'SOON':evTxt(-t*1000),k=clamp(1+t/3600,0,1);
     if(q.txt!==txt){q.txt=txt;const c=q.cv.getContext('2d');c.clearRect(0,0,1024,320);c.textAlign='center';c.lineJoin='round';
       c.font='700 54px Rubik, sans-serif';c.lineWidth=12;c.strokeStyle='#1a0638';c.strokeText('LIVE EVENT',512,70);c.fillStyle='#d9b8ff';c.fillText('LIVE EVENT',512,70);
-      c.font=(txt.length>9?'128px':'190px')+' Bungee, Rubik, sans-serif';c.lineWidth=22;c.strokeText(txt,512,250);c.fillStyle=s<=10?'#ff8ae0':'#ffffff';c.fillText(txt,512,250);q.tex.needsUpdate=true;}
+      c.font=(txt.length>9?'128px':'190px')+' Bungee, Rubik, sans-serif';c.lineWidth=22;c.strokeText(txt,512,250);c.fillStyle=s<=10&&go?'#ff8ae0':'#ffffff';c.fillText(txt,512,250);q.tex.needsUpdate=true;}
     q.rings[0].rotation.set(1.2+Math.sin(G.time*0.4)*0.2,G.time*0.5,0);q.rings[1].rotation.set(1.8,-G.time*0.35,Math.sin(G.time*0.3)*0.3);
     const o=54+k*50+Math.sin(G.time*2)*4;q.orb.scale.set(o,o,1);q.holo.position.y=q.gy+46+Math.sin(G.time*0.8)*1.2;
-    if(s<=10&&q.tick!==s){q.tick=s;sfx('tick',1.2);sfx('heart',0.9);G.shake=Math.max(G.shake||0,0.25);if(E)notify(String(s),1);}
-    else if((s===600||s===120)&&!E&&q.tick!==s){q.tick=s;notify('The live event starts in '+s/60+' minutes. Join from the lobby!',5);}
+    if(s<=10&&go&&q.tick!==s){q.tick=s;sfx('tick',1.2);sfx('heart',0.9);G.shake=Math.max(G.shake||0,0.25);if(E)notify(String(s),1);}
+    else if((s===600||s===120)&&!go&&q.tick!==s){q.tick=s;notify('The live event starts in '+s/60+' minutes. Join from the lobby!',5);}
     return;
   }
   const end=!E?smooth(66,73,t):0,rise=smooth(33,62,t),up=smooth(0,12,t)*(1-end),R=Math.max(0.01,(52*up+34*rise)*(1-end));   // people in a normal match see the rift close again
@@ -5890,17 +5893,17 @@ function showTick(dt){
   }else if(t>74){q.gone=true;evHush();q.rift.visible=false;}
 }
 function eventStart(opts,arr){   // everyone starts on the ground around the countdown, or in the air over the new island
-  const at=opts.event;G.ev={at,opts,test:at!==EVENT_AT,done:false};G.started=true;G.bus.t=G.bus.len;busMesh.visible=false;stormMesh.visible=stormMesh2.visible=false;if(arr)G.show={at,arr:true};
+  const at=opts.event;G.ev={at,opts,test:at!==EV_LIVE,done:false};G.started=true;G.bus.t=G.bus.len;busMesh.visible=false;stormMesh.visible=stormMesh2.visible=false;if(arr)G.show={at,arr:true};
   for(const f of G.fighters){if(f.isRemote)continue;const n=f.crowd===undefined,i=n?Math.max(0,f.team):f.crowd+101,sl=evSlot(f)*2.2;let x=0,z=0;
     for(let k=0;k<40;k++){const a=(i+k*0.37)*2.39996,d=(n?48:22)+((i*7+k*5)%26);x=Math.cos(a)*d;z=Math.sin(a)*d;if(getH(x,z)>1.4&&slopeAt(x,z)<0.5&&!queryColliders(x,z,n?5:1.2,cq).some(s=>s.aabb.maxY>getH(x,z)+0.4)){x-=Math.sin(a)*sl;z+=Math.cos(a)*sl;break;}}
     const y=getH(x,z)+0.05;f.pos.set(x,arr?Math.max(y,0)+(n?170:95+i%7*9):y,z);f.gy=y;f.y0=f.pos.y;f.state=arr?(n?'fall':'glide'):'ground';f.vel.set(0,0,0);f.onGround=!arr;f.model.group.visible=true;f.yaw=Math.atan2(x,z);if(!n&&!arr){f.emoteId=EMOTES[f.crowd%EMOTES.length].id;f.emoteT=f.crowd%3?1e9:0;}}
   G.player.pitch=arr?-0.45:0.5;updateHeld(G.player);
 }
 let evWait=0;
-function joinEvent(at=EVENT_AT){
+function joinEvent(at=EV_LIVE){
   const left=at-evNow(),P=NET.social.party;initAudio();if(left<EV_DOORS)evLoad();
-  if(at!==EVENT_AT)return isAdmin()&&startMatch({event:at});   // the test is only ever on the admin's own screen
-  if(left>EV_DOORS||evNow()>=SWITCH_AT)return;
+  if(!at)return;if(at!==EV_LIVE)return isAdmin()&&startMatch({event:at});   // the test is only ever on the admin's own screen
+  if(evOver())return;evReady=false;
   const net=NET.be&&NET.on&&NET.user;
   if(net&&P&&P.members.length>1&&left<=EV_GO+3000){   // late, or already on: whoever presses Join takes the whole party in, in one match
     if(P.q)return lobbyToast('Your party is about to go in');
@@ -5908,24 +5911,29 @@ function joinEvent(at=EVENT_AT){
   }
   if(left>EV_GO+3000&&net){   // everyone who is waiting goes in together, a minute before it starts
     if(P&&P.leader!==P.me)return lobbyToast('Your party leader takes everyone in. If they don\'t, press Join in the last minute and your whole party goes in');
-    netSend({t:'queue',colors:lookColors(),size:4,nb:true,ev:EVENT_AT-EV_GO});return updateMM({players:P?P.members.map(x=>x.name):[myName()],host:myName(),countdown:Math.ceil((left-EV_GO)/1000),ev:true});
+    netSend({t:'queue',colors:lookColors(),size:4,nb:true,ev:EV_LIVE-EV_GO});return updateMM({players:P?P.members.map(x=>x.name):[myName()],host:myName(),countdown:Math.ceil((left-EV_GO)/1000),ev:true});
   }
-  startMatch({event:EVENT_AT});
+  startMatch({event:EV_LIVE});
 }
 // Admin only: look at Season 2 before it starts. Nothing is saved from it, and a refresh turns it off
 let PREVIEW=false;
 const SEASON_NAMES=['','First Drop','Shattered Skies'],PLACES1=['Beacon Point','Stormwatch Keep','Sunscorch Ruins','Frostfang Peak','Glimmer Lake','Frostmirror Lake',...POI_NAMES],PLACES2=[...Object.values(NAMES2).slice(0,9),...TOWNS2];
 function applySeason(){
-  if(PREVIEW&&!isAdmin())PREVIEW=false;const real=evNow()>=SWITCH_AT?2:1,v=PREVIEW?2:real;if(real===SEASON&&v===VIEW)return;
+  if(PREVIEW&&!isAdmin())PREVIEW=false;const real=evOver()?2:1,v=PREVIEW?2:real;if(real===SEASON&&v===VIEW)return;
   SEASON=real;VIEW=v;PASS=v===2?PASS2:PASS1;PLACES=v===2?PLACES2:PLACES1;passSel=PASS.length-1;
   $('seTag').textContent='SEASON '+v+(peeking()?' · PREVIEW':'');$('seName').textContent=SEASON_NAMES[v];$('sePass').textContent='Season '+v+' · '+SEASON_NAMES[v];document.querySelector('#news .banner').classList.toggle('s2',v===2);seasonLobby(v===2);
   if(mode==='lobby')refreshLobby();
 }
 function eventTick(){
   applySeason();if(mode!=='lobby')return;
-  const left=EVENT_AT-evNow(),on=evNow()<SWITCH_AT&&VIEW===1,open=on&&left<=EV_DOORS;$('evBox').classList.toggle('hidden',!on);
-  if(on){setT($('evWhen'),left>0?'Live event · '+new Date(EVENT_AT).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'The live event is on!');setT($('evT'),left>0?evTxt(left):'LIVE NOW');$('evJoin').classList.toggle('hidden',!open);}
-  if(lobbyTab==='admin'){setT($('adEvT'),evNow()<SWITCH_AT?'Starts '+new Date(EVENT_AT).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+' · '+(left>0?evTxt(left)+' to go':'on right now'):'The event is over. Season 2 is on.');setT($('adPeek'),PREVIEW?'Back to Season 1':'Look at Season 2');$('adPeek').classList.toggle('hidden',SEASON===2);}
+  const left=evAt()-evNow(),hold=evHold(),on=!evOver()&&VIEW===1,P=NET.social.party;$('evBox').classList.toggle('hidden',!on);
+  if(on){
+    setT($('evWhen'),EV_LIVE?(left>0?'The live event is starting!':'The live event is on!'):hold?'Waiting for the host to start it':'Live event · '+new Date(EV_PLAN).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}));
+    setT($('evT'),hold?'STARTING SOON':left>0?evTxt(left):'LIVE NOW');$('evJoin').classList.toggle('hidden',!EV_LIVE&&left>EV_DOORS);setT($('evJoin'),evReady?'You\'re in ✓ You go in when it starts':'Join the event');$('evGo').classList.toggle('hidden',!hold||!isAdmin());
+    // pressed Join before the start: go in now. In a party the leader takes everyone; if that doesn't happen, a waiting member does
+    if(evReady&&EV_LIVE&&$('mmOverlay').classList.contains('hidden')&&(!P||P.leader===P.me||left<EV_GO-5000))joinEvent();
+  }
+  if(lobbyTab==='admin'){setT($('adEvT'),evOver()?'The event is over. Season 2 is on.':EV_LIVE?(left>0?'Starting in '+evTxt(left):'The event is on right now'):hold?'The countdown is at zero. Everyone is waiting for you to press Start.':'Countdown to '+new Date(EV_PLAN).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+' · '+evTxt(left)+' to go. The Start button shows up here at zero.');$('adGo').classList.toggle('hidden',!hold);setT($('adPeek'),PREVIEW?'Back to Season 1':'Look at Season 2');$('adPeek').classList.toggle('hidden',SEASON===2);}
 }
 
 /* ================= SEASON RANKS, DAILY REWARD, PLACES, MATCH HISTORY ================= */
@@ -6810,7 +6818,11 @@ $('cmTheme').onclick=e=>{const b=e.target.closest('button');if(b){newTheme=b.dat
 $('cmAdd').onclick=()=>{const n=cleanMapName($('cmName').value);if(n.length<3)return lobbyToast('Give your map a name: at least 3 letters');const id=MAP_SLOTS.find(i=>!myMaps().some(m=>m.id===i));if(!id)return;
   $('cmName').value='';const m={id,n,t:newTheme,d:''};saveMyMap(m);renderCreate();startMatch({custom:m,edit:id});};
 $('cmName').addEventListener('keydown',e=>{if(e.key==='Enter')$('cmAdd').click();});
-$('evJoin').onclick=()=>{initAudio();joinEvent();};$('evStay').onclick=()=>{$('evEnd').classList.add('hidden');grab();};$('evDone').onclick=()=>{$('evEnd').classList.add('hidden');toLobby();};
+$('evJoin').onclick=()=>{initAudio();if(EV_LIVE)return joinEvent();evReady=!evReady;eventTick();};
+$('evGo').onclick=$('adGo').onclick=e=>{   // the database only takes this from an admin, and only once
+  e.stopPropagation();if(!isAdmin()||!evHold())return;if(!NET.on)return lobbyToast('You are offline. Connect first, then press Start');
+  if(!confirm('Start the live event for everyone now? It can\'t be stopped or done again.'))return;initAudio();evReady=true;netSend({t:'eventGo',at:Math.round(evNow()+EV_LEAD)});};
+$('evStay').onclick=()=>{$('evEnd').classList.add('hidden');grab();};$('evDone').onclick=()=>{$('evEnd').classList.add('hidden');toLobby();};
 $('adEv').onclick=e=>{const b=e.target.closest('button');if(!b||!isAdmin())return;initAudio();if(b.dataset.ev==='peek'){PREVIEW=!PREVIEW;eventTick();lobbyToast(PREVIEW?'You see Season 2 now. Press PLAY in Bot lobby to try the new maps':'Back to Season 1');}else joinEvent(evNow()+(b.dataset.ev==='end'?-60000:15000));};
 setInterval(eventTick,1000);eventTick();
 $('playBtn').onclick=async()=>{
