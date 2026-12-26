@@ -28,9 +28,12 @@
     const auth = app.auth(), db = app.database(), SV = globalThis.firebase.database.ServerValue;
     let user = null, profile = null, offset = 0, pendingName = null, q = null, match = null, starting = false, social = null;
     db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+    db.ref('.info/connected').on('value', s => onNet({ t: 'net', on: s.val() === true }));
     // items the admin put in the store with the skin maker (everyone can read them, only admins can write)
     db.ref('shop').on('value', s => onNet({ t: 'shop', items: s.val() || {} }), () => {});
     const now = () => Date.now() + offset;
+    const quiet = p => { if (p && p.catch) p.catch(() => {}); };   // match traffic after the match was cleaned up is refused: that's fine
+    let down = false, downT = 0;   // the connection dropped, and we're waiting for it to come back
 
     async function loadProfile(u) {
       const ref = db.ref('users/' + u.uid);
@@ -54,11 +57,12 @@
       if (social && social.partyId && social.partyId !== user.uid) return;   // party members wait for their leader
       size = [1, 2, 3, 4].includes(size) ? size : 1; nb = !!nb;
       const party = social && social.party && social.partyId === user.uid ? social.party : null, members = {};
-      if (party) for (const k in party.members || {}) members[k] = { name: party.members[k].name, colors: party.members[k].colors || {} };
+      if (party) for (const k in party.members || {}) if (!party.members[k].off) members[k] = { name: party.members[k].name, colors: party.members[k].colors || {} };
       members[user.uid] = { name: profile.name, colors: colors || {} };
       const ref = db.ref('queue/' + user.uid);
       q = { ref, size, nb, key: (nb ? 'z' : '') + size, list: [], lobbyStart: null, offs: [] };
-      await ref.set({ name: profile.name, colors: colors || {}, size, nb, members, t: SV.TIMESTAMP });
+      q.entry = { name: profile.name, colors: colors || {}, size, nb, members, t: now() };   // kept, to stand in line again (same place) after a connection drop
+      await ref.set(Object.assign({}, q.entry, { t: SV.TIMESTAMP }));
       ref.onDisconnect().remove();
       if (party) db.ref('parties/' + user.uid).update({ q: true, match: null });
       const listen = (r, ev, fn) => { r.on(ev, fn); q.offs.push(() => r.off(ev, fn)); };
@@ -88,25 +92,30 @@
       } else if (amHost && q.lobbyStart) ls0.remove();
       onNet({ t: 'lobby', players: names, host: host ? host.name : null, countdown, size: q.size, nb: q.nb, votes: tally(list) });
       if (amHost && (countdown === 0 || names.length >= MAX_PLAYERS)) hostStart();
+      // the first in line starts the match; if their game is stuck, the next ones step in after 6, 12 and 18 seconds
+      const me = list.findIndex(e => e.uid === user.uid);
+      if (me > 0 && me < 4 && countdown === 0 && now() - ls > (COUNTDOWN + me * 6) * 1000) hostStart();
     }
     // votes per map; a party votes with all its players
     function tally(list) { const v = {}; for (const e of list) if (e.vote) v[e.vote] = (v[e.vote] || 0) + e.members.length; return v; }
     // most votes wins; a tie, or no votes at all, is settled at random
     function pickMap(votes) { const top = Math.max(0, ...Object.values(votes)), best = top ? MAPS.filter(m => votes[m] === top) : MAPS; return best[Math.floor(Math.random() * best.length)]; }
     async function hostStart() {
-      if (!q || starting || !q.list.length || q.list[0].uid !== user.uid) return;
+      if (!q || starting || !q.list.length) return;
       starting = true;
       try {
-        const size = q.size, key = q.key, nb = q.nb, map = pickMap(tally(q.list)), list = [], teams = [];
+        const size = q.size, key = q.key, nb = q.nb, first = q.list[0].uid, map = pickMap(tally(q.list)), list = [], teams = [];
         let n = 0;
         for (const e of q.list) { if (n + e.members.length > MAX_PLAYERS) continue; list.push(e); n += e.members.length; }
         // a party plays as its own team; players who came alone fill the open spots
         for (const e of list) if (e.members.length > 1) for (let i = 0; i < e.members.length; i += size) teams.push(e.members.slice(i, i + size));
         for (const e of list) if (e.members.length === 1) { const t = teams.find(t => t.length < size); if (t) t.push(e.members[0]); else teams.push([e.members[0]]); }
+        const claim = await db.ref('queue/' + first + '/claim').transaction(v => v && now() - v < 8000 ? undefined : now());   // only one game can start this group
+        if (!claim.committed || !q) return;
         const ref = db.ref('matches').push(), players = {};
         let k = 0;
         teams.forEach((t, ti) => t.forEach(p => { players['p' + (++k)] = { uid: p.uid, name: p.name, colors: p.colors, team: ti }; }));
-        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size, map, nb, players });
+        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size, map, nb, players, uids: uidList(players) });
         const upd = { ['lobbyStart/' + key]: null };
         list.forEach(e => { upd['queue/' + e.uid + '/match'] = ref.key; if (e.members.length > 1) upd['parties/' + e.uid + '/match'] = { id: ref.key, t: SV.TIMESTAMP }; });
         await db.ref().update(upd);
@@ -115,6 +124,7 @@
       } catch (e) { console.warn('Could not start match', e); }
       finally { starting = false; }
     }
+    const uidList = players => { const u = {}; for (const k in players) u[players[k].uid] = true; return u; };
     function stopQueue() {
       if (!q) return;
       clearInterval(q.tick); q.offs.forEach(f => f());
@@ -126,8 +136,9 @@
     /* ---------------- in a match ---------------- */
     async function enterMatch(id) {
       if (match) return;
-      const m = (await db.ref('matches/' + id).once('value')).val();
-      if (!m || !m.players || !user) return;
+      let m = null;
+      for (let i = 0; i < 4 && !(m && m.players); i++) { if (i) await new Promise(r => setTimeout(r, 600)); m = (await db.ref('matches/' + id).once('value')).val(); }   // it can take a moment to arrive
+      if (!m || !m.players || !user || match) return;
       const me = Object.keys(m.players).find(k => m.players[k].uid === user.uid);
       if (!me) return;
       stopQueue();
@@ -138,11 +149,12 @@
       match = { id, me, base, alive: new Set([...ids, ...botIds]), offs: [] };
       setPresence('match');
       if (social && social.partyId && social.partyId !== user.uid) db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(false);   // ready up again for the next one
-      base.child('left/' + me).onDisconnect().set(true);
+      base.child('left/' + me).onDisconnect().set('lost');
       base.child('st/' + me).onDisconnect().remove();
       onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, custom: m.custom || null, players: ids.map((k, i) => ({ id: k, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
       const listen = (r, ev, fn) => { r.on(ev, fn); match.offs.push(() => r.off(ev, fn)); };
-      const onSt = c => { if (c.key === me) return; const v = c.val(); if (v) { v.t = 'st'; v.id = c.key; onNet(v); } };
+      const seen = new Set(), mine = match;
+      const onSt = c => { seen.add(c.key); if (c.key === me) return; const v = c.val(); if (v) { v.t = 'st'; v.id = c.key; onNet(v); } };
       listen(base.child('st'), 'child_added', onSt);
       listen(base.child('st'), 'child_changed', onSt);
       listen(base.child('ev'), 'child_added', c => {
@@ -152,22 +164,28 @@
       });
       // all bots' positions, shared by the player whose game runs them
       listen(base.child('bots'), 'value', s => { const d = s.val(); if (d) onNet({ t: 'bots', d }); });
+      const gone = k => {
+        if (match !== mine) return;
+        onNet({ t: 'gone', id: k });   // closed the match (alive or not) - decides who runs the bots
+        if (!match.alive.has(k)) return;
+        match.alive.delete(k); onNet({ t: 'left', id: k });
+      };
       listen(base.child('left'), 'child_added', c => {
-        if (!match || c.key === me) return;
-        onNet({ t: 'gone', id: c.key });   // closed the match (alive or not) - decides who runs the bots
-        if (!match.alive.has(c.key)) return;
-        match.alive.delete(c.key); onNet({ t: 'left', id: c.key });
+        const k = c.key; if (!match || k === me) return;
+        if (c.val() !== 'lost') return gone(k);
+        setTimeout(async () => { if (match === mine && (await base.child('left/' + k).once('value')).val()) gone(k); }, 12000);   // lost the connection: they get 12 seconds to come back
       });
+      setTimeout(() => { if (match === mine && !down) for (const k of ids) if (k !== me && !seen.has(k)) gone(k); }, 75000);   // never showed up
     }
     // a match on a small map (1v1 arena or a creator map), only for the leader's own party
     async function startDuel(map, nb) {
-      const p = social && social.party, mem = p && social.partyId === user.uid ? Object.keys(p.members || {}) : [];
+      const p = social && social.party, mem = p && social.partyId === user.uid ? Object.keys(p.members || {}).filter(k => !p.members[k].off) : [];
       if (match || q || starting || mem.length < 2 || mem.length > 4 || !map) return;
       starting = true;
       try {
         const ref = db.ref('matches').push(), players = {};
         mem.sort((a, b) => (b === user.uid) - (a === user.uid)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: i }; });
-        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d }, players });
+        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d }, players, uids: uidList(players) });
         await db.ref('parties/' + user.uid + '/match').set({ id: ref.key, t: SV.TIMESTAMP });
         await enterMatch(ref.key);
       } finally { starting = false; }
@@ -197,10 +215,10 @@
       if (!match) return;
       const m = match; match = null;
       m.offs.forEach(f => f());
-      m.base.child('left/' + m.me).set(true);
+      quiet(m.base.child('left/' + m.me).set(true));
       m.base.child('left/' + m.me).onDisconnect().cancel();
       m.base.child('st/' + m.me).onDisconnect().cancel();
-      m.base.child('st/' + m.me).remove();
+      quiet(m.base.child('st/' + m.me).remove());
       setPresence('lobby');
     }
     // Matches being played right now, for the admin panel. Only the match ids are listed first ("shallow"),
@@ -246,7 +264,16 @@
       const me = user.uid, S = social = { offs: [], friends: {}, pres: {}, requests: {}, invites: {}, party: null, partyId: null, partyOff: null };
       const listen = (r, ev, fn) => { r.on(ev, fn); S.offs.push(() => r.off(ev, fn)); };
       db.ref('names/' + profile.name.toLowerCase()).set(me).catch(() => {});
-      listen(db.ref('.info/connected'), 'value', s => { if (s.val() && social === S) { const r = db.ref('presence/' + me); r.onDisconnect().remove(); setPresence(match ? 'match' : 'lobby'); } });
+      quiet(db.ref('parties/' + me).remove());   // a party left over from a closed tab
+      let wasOn = false, told = false;
+      listen(db.ref('.info/connected'), 'value', s => {
+        if (social !== S) return;
+        if (!s.val()) { if (wasOn && !down) { down = true; downT = setTimeout(() => { told = true; onNet({ t: 'conn', on: false }); }, 2500); } return; }
+        wasOn = true; db.ref('presence/' + me).onDisconnect().remove(); setPresence(match ? 'match' : 'lobby');
+        if (!down) return;
+        down = false; clearTimeout(downT); if (told) { told = false; onNet({ t: 'conn', on: true }); }
+        comeBack().catch(e => console.warn('Could not rejoin', e));
+      });
       listen(db.ref('friends/' + me), 'value', s => {
         const f = s.val() || {};
         for (const uid in S.pres) if (!(uid in f)) { S.pres[uid].off(); delete S.pres[uid]; }
@@ -261,6 +288,19 @@
       // coins an admin sent: the game adds them to the wallet, then says giftDone so they're removed
       listen(db.ref('gifts/' + me), 'child_added', c => { const v = c.val(); if (v && (v.coins > 0 || typeof v.item === 'string')) onNet({ t: 'gift', id: c.key, coins: Math.min(1e7, Math.floor(v.coins) || 0), item: v.item || null, kind: v.kind || null, from: String(v.from || '') }); });
       emitSocial();
+    }
+    // the server tidied up after us when the connection dropped: put everything back
+    async function comeBack() {
+      if (q) { q.ref.onDisconnect().remove(); await q.ref.update(q.entry); }
+      if (match) { const m = match; m.base.child('left/' + m.me).onDisconnect().set('lost'); m.base.child('st/' + m.me).onDisconnect().remove(); await m.base.child('left/' + m.me).remove(); }
+      if (social && social.partyId) { const r = db.ref('parties/' + social.partyId + '/members/' + user.uid + '/off'); r.onDisconnect().set(true); await r.remove(); }
+    }
+    // somebody in the party has been offline for 15 seconds
+    async function dropLost(S, leader) {
+      if (social !== S || S.partyId !== leader || !S.party || down) return;
+      const mem = S.party.members;
+      if (leader === user.uid) { for (const k in mem) if (k !== leader && mem[k].off) await db.ref('parties/' + leader + '/members/' + k).remove(); }
+      else if (!mem[leader] || mem[leader].off) { await leaveParty(); emitSocial('Your party leader lost their connection'); }
     }
     function stopSocial() {
       if (!social) return;
@@ -277,7 +317,7 @@
         .sort((a, b) => (b.on - a.on) || a.name.localeCompare(b.name));
       const requests = Object.keys(S.requests).map(uid => ({ uid, name: String(S.requests[uid]) }));
       const invites = Object.keys(S.invites).filter(uid => S.invites[uid] && now() - S.invites[uid].t < 10 * 60e3).map(uid => ({ uid, name: String(S.invites[uid].name) }));
-      const party = p ? { leader: S.partyId, me: user.uid, size: p.size || 2, q: !!p.q, members: Object.keys(p.members || {}).map(uid => ({ uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, ready: p.members[uid].ready === true })) } : null;
+      const party = p ? { leader: S.partyId, me: user.uid, size: p.size || 2, q: !!p.q, members: Object.keys(p.members || {}).map(uid => ({ uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, ready: p.members[uid].ready === true && !p.members[uid].off, off: !!p.members[uid].off })) } : null;
       onNet({ t: 'social', friends, requests, invites, party, msg });
     }
     async function friendAdd(name) {
@@ -313,6 +353,11 @@
           return;
         }
         S.party = p; emitSocial();
+        clearTimeout(S.offT); if (Object.keys(p.members).some(k => k !== user.uid && p.members[k].off) || !p.members[leader]) S.offT = setTimeout(() => dropLost(S, leader).catch(() => {}), 15000);
+        if (q && leader === user.uid) {   // somebody joined or left while we're waiting for a match: they come along (or not)
+          const mem = {}; for (const k in p.members) if (!p.members[k].off) mem[k] = { name: p.members[k].name, colors: p.members[k].colors || {} };
+          if (Object.keys(mem).sort().join() !== Object.keys(q.entry.members).sort().join()) { q.entry.members = mem; quiet(q.ref.child('members').set(mem)); }
+        }
         // party members follow their leader into the match
         if (leader !== user.uid && p.match && p.match.id !== seenMatch && now() - (p.match.t || 0) < 60e3) { seenMatch = p.match.id; enterMatch(p.match.id); }
       };
@@ -322,7 +367,7 @@
       if (social.partyId) return;
       const r = db.ref('parties/' + user.uid);
       await r.set({ size: [2, 3, 4].includes(size) ? size : 2, q: false, members: { [user.uid]: { name: profile.name, colors: colors || {} } } });
-      r.onDisconnect().remove();
+      r.child('members/' + user.uid + '/off').onDisconnect().set(true);
       watchParty(user.uid);
     }
     async function invite(uid, size, colors) {
@@ -339,17 +384,19 @@
       if (!p || !p.members) { await db.ref('invites/' + user.uid + '/' + leader).remove(); return emitSocial('That party is gone'); }
       if (Object.keys(p.members).length >= 4) return emitSocial('That party is full');
       await leaveParty();
-      // shortcut: two people joining at the same moment can make a party of 5; fine for friends, use a transaction if it matters
       await db.ref().update({ ['parties/' + leader + '/members/' + user.uid]: { name: profile.name, colors: colors || {} }, ['invites/' + user.uid + '/' + leader]: null });
-      db.ref('parties/' + leader + '/members/' + user.uid).onDisconnect().remove();
+      db.ref('parties/' + leader + '/members/' + user.uid + '/off').onDisconnect().set(true);
       watchParty(leader);
+      // two people joining at the same moment can fill the last spot twice: the later name gives it back
+      const all = Object.keys((await db.ref('parties/' + leader + '/members').once('value')).val() || {}).sort((a, b) => (b === leader) - (a === leader) || (a < b ? -1 : 1));
+      if (all.indexOf(user.uid) >= 4) { await leaveParty(); emitSocial('That party is full'); }
     }
     async function leaveParty() {
       if (!social || !social.partyId) return;
       const leader = social.partyId, mine = leader === user.uid;
       watchParty(null);
       const r = db.ref(mine ? 'parties/' + leader : 'parties/' + leader + '/members/' + user.uid);
-      r.onDisconnect().cancel(); await r.remove();   // a leader leaving ends the party for everyone
+      db.ref('parties/' + leader + '/members/' + user.uid + '/off').onDisconnect().cancel(); await r.remove();   // a leader leaving ends the party for everyone
     }
 
     /* ---------------- messages from the game ---------------- */
@@ -366,24 +413,25 @@
             await auth.signInWithEmailAndPassword(toEmail(m.u), m.p); return;
           case 'logout': stopQueue(); leaveMatch(); await leaveParty(); stopSocial(); await auth.signOut(); return;
           case 'queue': return await joinQueue(m.colors, m.size, m.nb);
-          case 'vote': if (q && MAPS.includes(m.map)) await q.ref.child('vote').set(m.map); return;
+          case 'vote': if (q && MAPS.includes(m.map)) q.entry.vote = m.map; if (q && MAPS.includes(m.map)) await q.ref.child('vote').set(m.map); return;
           case 'ready': if (social && social.partyId && social.partyId !== user.uid) await db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(!!m.on); return;
           case 'unqueue': return stopQueue();
           // admin skip: move the lobby timer back so the countdown hits 0 (the rules only let admins write a time in the past)
           case 'startNow': if (q) await db.ref('lobbyStart/' + q.key).set(now() - COUNTDOWN * 1000); return;
-          case 'st': if (match) match.base.child('st/' + match.me).set(m); return;
+          case 'st': if (match) quiet(match.base.child('st/' + match.me).set(m)); return;
           case 'ev':
             if (!match || !m.e) return;
-            match.base.child('ev').push({ from: match.me, e: m.e });
+            quiet(match.base.child('ev').push({ from: match.me, e: m.e }));
             if (m.e.k === 'dead') {
               match.alive.delete(m.e.bot || match.me);
-              if (!m.e.bot) match.base.child('st/' + match.me + '/out').set(true);   // still connected, but only watching (shown in the admin's match list)
+              if (!m.e.bot) quiet(match.base.child('st/' + match.me + '/out').set(true));   // still connected, but only watching (shown in the admin's match list)
             }
             return;
-          case 'bots': if (match) match.base.child('bots').set(m.d || []); return;
+          case 'bots': if (match) quiet(match.base.child('bots').set(m.d || [])); return;
+          case 'ping': { if (!user) return; const t = Date.now(); await db.ref('users/' + user.uid + '/created').once('value'); return onNet({ t: 'ping', ms: Math.max(1, Date.now() - t) }); }   // there and back
           case 'leave': return leaveMatch();
           case 'duel': return await startDuel(m.map, m.nb);
-          case 'endDuel': if (match) { const base = match.base; setTimeout(() => base.remove(), 20000); } return;
+          case 'endDuel': if (match) { const base = match.base; setTimeout(() => quiet(base.remove()), 20000); } return;
           case 'mapSave': if (user && /^m[0-4]$/.test(m.id)) await db.ref('users/' + user.uid + '/maps/' + m.id).set(m.map || null); return;
           case 'mapList': if (user) await mapList(m.admin); return;
           case 'mapPub':
@@ -396,11 +444,15 @@
           case 'mapOff': await db.ref('cmapLive/' + m.key).remove(); await db.ref('cmapReports/' + m.key).remove(); return await mapList(true);
           case 'mapKeep': await db.ref('cmapReports/' + m.key).remove(); return await mapList(true);
           case 'result':
-            if (m.won && match) { const base = match.base; setTimeout(() => base.remove(), 20000); } // winners clean up the match data
+            if (m.won && match) { const base = match.base; setTimeout(() => quiet(base.remove()), 20000); } // winners clean up the match data
             return await saveResult(m);
           case 'progress': // coins, owned outfits and quest progress
             if (user && m.data && typeof m.data === 'object') { const d = JSON.parse(JSON.stringify(m.data)); if (JSON.stringify(d).length < 20000) await db.ref('users/' + user.uid + '/progress').set(d); }
             return;
+          case 'profile': {   // another player's page: name, stats and what they wear
+            const [name, stats, progress] = await Promise.all(['name', 'stats', 'progress'].map(async k => (await db.ref('users/' + m.uid + '/' + k).once('value')).val()));
+            return onNet({ t: 'profile', uid: m.uid, name, stats, progress });
+          }
           case 'giftDone': if (user) await db.ref('gifts/' + user.uid + '/' + m.id).remove(); return;
           case 'adminGift': {   // the database rules only let admins do this
             const uid = (await db.ref('names/' + String(m.name || '').trim().toLowerCase()).once('value')).val();

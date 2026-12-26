@@ -3,7 +3,30 @@
     "users": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth != null && auth.uid === $uid"
+        ".write": "auth != null && auth.uid === $uid",
+        "stats": {
+          "matches": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+          },
+          "wins": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+          },
+          "top5": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 1"
+          },
+          "kills": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 99"
+          },
+          "xp": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 5000"
+          },
+          "dmg": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= (data.exists() ? data.val() : 0) + 5000"
+          },
+          "bestKills": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+          }
+        }
       }
     },
     "queue": {
@@ -15,6 +38,10 @@
         ".write": "auth != null && auth.uid === $uid",
         "match": {
           ".write": "auth != null"
+        },
+        "claim": {
+          ".write": "auth != null",
+          ".validate": "newData.isNumber()"
         }
       }
     },
@@ -31,7 +58,25 @@
         "created"
       ],
       "$match": {
-        ".write": "auth != null"
+        ".write": "auth != null && (!data.exists() || !data.child('uids').exists() || (!newData.exists() && (data.child('uids/' + auth.uid).exists() || data.child('created').val() < now - 7200000)))",
+        "st": {
+          "$p": {
+            ".write": "auth != null && root.child('matches/' + $match + '/players/' + $p + '/uid').val() === auth.uid"
+          }
+        },
+        "left": {
+          "$p": {
+            ".write": "auth != null && root.child('matches/' + $match + '/players/' + $p + '/uid').val() === auth.uid"
+          }
+        },
+        "bots": {
+          ".write": "auth != null && root.child('matches/' + $match + '/uids/' + auth.uid).exists()"
+        },
+        "ev": {
+          "$e": {
+            ".write": "auth != null && !data.exists() && newData.child('from').isString() && root.child('matches/' + $match + '/players/' + newData.child('from').val() + '/uid').val() === auth.uid"
+          }
+        }
       }
     },
     "names": {
