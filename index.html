@@ -711,7 +711,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
             <div class="set"><label>Colorblind colors</label><div class="seg" id="sCb"><button data-v="">Off</button><button data-v="rg">Red-green</button><button data-v="by">Blue-yellow</button></div></div>
             <p class="hint">Changes rarity, health and shield colors, and marks rarity with dots.</p>
             <button class="btn y" id="hmOpen" style="margin:0">Move the match display</button>
-            <p class="hint"><a href="privacy.html" target="_blank" rel="noopener" style="color:#ffe066">Privacy page</a></p>
+            <p class="hint"><a href="privacy.html" target="_blank" rel="noopener" style="color:#ffe066">Privacy page</a> · Contact: <a href="mailto:skyfallroyale.help@gmail.com" style="color:#ffe066">skyfallroyale.help@gmail.com</a><br>An AI helper answers. Never send your password.</p>
           </div>
         </div>
         <div class="setCol">
@@ -5914,7 +5914,7 @@ document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.onclick=()=>{S.mode=b
 /* ================= LIVE EVENT: a countdown over the middle of the island, then the sky breaks open and Season 2 begins =================
    Everything follows the clock (the server's, when connected), so every player sees the same thing at the same moment.
    0 s the sky opens · 46 s everyone is pulled up · T_IN the flight through the rift · T_OUT the drop onto the new island · EV_LEN the Season 2 card */
-const EV_PLAN=Date.UTC(2027,0,4,19,30),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,EV_LEAD=90e3,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 4, 2027, 2:30 PM US Eastern: the countdown ends, then an admin starts the event
+const EV_PLAN=Date.UTC(2027,0,5,19,30),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,EV_LEAD=90e3,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 5, 2027, 2:30 PM US Eastern: the countdown ends, then an admin starts the event
 let EV_LIVE=Number(localStorage.getItem('skyfall_event'))||0,evReady=false;   // the real start, set in the database when the admin presses Start (kept here too, so the season is right while offline). evReady: pressed Join, goes in by itself
 const evHold=()=>!EV_LIVE&&evNow()>=EV_PLAN,evOver=()=>EV_LIVE>0&&evNow()>=EV_LIVE+EV_LEN*1000,evAt=()=>EV_LIVE||Math.max(EV_PLAN,evNow()+500);   // evHold: the countdown is at zero, waiting for the admin
 const evNow=()=>Date.now()+NET.off,two=n=>String(n).padStart(2,'0');
