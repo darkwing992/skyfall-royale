@@ -43,7 +43,7 @@
     auth.onAuthStateChanged(async u => {
       user = u;
       if (u) {
-        try { profile = await loadProfile(u); onNet({ t: 'auth', ok: true, auto: true, user: { name: profile.name, stats: profile.stats, progress: profile.progress || null } }); startSocial(); }
+        try { profile = await loadProfile(u); onNet({ t: 'auth', ok: true, auto: true, user: { name: profile.name, stats: profile.stats, progress: profile.progress || null, maps: profile.maps || null } }); startSocial(); }
         catch (e) { onNet({ t: 'auth', ok: false, auto: true, err: errText(e) }); }
       } else { stopSocial(); profile = null; onNet({ t: 'auth', ok: false, auto: true, signedOut: true }); }
     });
@@ -134,13 +134,13 @@
       const ids = Object.keys(m.players);
       const base = db.ref('matches/' + id);
       // bots fill every empty spot up to MAX_PLAYERS (ids b1, b2, ...); they count as fighters for the win
-      const botIds = Array.from({ length: Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
+      const botIds = Array.from({ length: m.custom ? 0 : Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
       match = { id, me, base, alive: new Set([...ids, ...botIds]), offs: [] };
       setPresence('match');
       if (social && social.partyId && social.partyId !== user.uid) db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(false);   // ready up again for the next one
       base.child('left/' + me).onDisconnect().set(true);
       base.child('st/' + me).onDisconnect().remove();
-      onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, players: ids.map((k, i) => ({ id: k, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
+      onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, custom: m.custom || null, players: ids.map((k, i) => ({ id: k, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
       const listen = (r, ev, fn) => { r.on(ev, fn); match.offs.push(() => r.off(ev, fn)); };
       const onSt = c => { if (c.key === me) return; const v = c.val(); if (v) { v.t = 'st'; v.id = c.key; onNet(v); } };
       listen(base.child('st'), 'child_added', onSt);
@@ -158,6 +158,40 @@
         if (!match.alive.has(c.key)) return;
         match.alive.delete(c.key); onNet({ t: 'left', id: c.key });
       });
+    }
+    // a match on a small map (1v1 arena or a creator map), only for the leader's own party
+    async function startDuel(map, nb) {
+      const p = social && social.party, mem = p && social.partyId === user.uid ? Object.keys(p.members || {}) : [];
+      if (match || q || starting || mem.length < 2 || mem.length > 4 || !map) return;
+      starting = true;
+      try {
+        const ref = db.ref('matches').push(), players = {};
+        mem.sort((a, b) => (b === user.uid) - (a === user.uid)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: i }; });
+        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d }, players });
+        await db.ref('parties/' + user.uid + '/match').set({ id: ref.key, t: SV.TIMESTAMP });
+        await enterMatch(ref.key);
+      } finally { starting = false; }
+    }
+    /* ---------------- Creator Island ----------------
+       users/<uid>/maps/<m0..m4> = {n,t,d,m}          your own maps (n name, t theme, d pieces, m when saved)
+       cmapWait/<uid>/<m0..m4> = {n,t,d,by,c[,no]}    sent in, waiting for an admin to look (no: turned down)
+       cmapLive/<uid>_<m0..m4> = {n,t,d,by,uid,c}     approved: everybody can play it (only admins can write)
+       cmapReports/<live key>/<uid> = true */
+    async function mapList(admin) {
+      const one = async (path, r) => (await (r || db.ref(path)).once('value')).val() || {};
+      const [live, mine] = await Promise.all([one('', db.ref('cmapLive').orderByChild('c').limitToLast(60)), one('cmapWait/' + user.uid)]);
+      const [all, reps] = admin ? await Promise.all([one('cmapWait'), one('cmapReports')]) : [{}, {}];
+      const st = {}, wait = [], rn = {};
+      for (const k in live) if (live[k].uid === user.uid) st[k.slice(user.uid.length + 1)] = 'live';
+      for (const k in mine) st[k] = mine[k].no ? 'no' : 'wait';
+      for (const u in all) for (const k in all[u]) if (!all[u][k].no) wait.push(Object.assign({}, all[u][k], { key: u + '_' + k, uid: u, id: k }));
+      for (const k in reps) if (live[k]) rn[k] = Object.keys(reps[k]).length;
+      onNet({ t: 'cmaps', live: Object.keys(live).map(k => Object.assign({ key: k }, live[k])).sort((a, b) => b.c - a.c), mine: st, wait: wait.sort((a, b) => a.c - b.c), reps: rn });
+    }
+    // take a map out of the waiting list, but only if it is still the one the admin looked at
+    async function mapChecked(m, value) {
+      const r = db.ref('cmapWait/' + m.uid + '/' + m.id), cur = (await r.once('value')).val();
+      if (cur && cur.c === m.c) await (value ? r.child('no').set(true) : r.remove());
     }
     function leaveMatch() {
       if (!match) return;
@@ -180,11 +214,11 @@
         const on = st || {}, gone = left || {}, age = Math.max(0, (now() - created) / 1000);
         // someone must still be connected; a match that is only just loading has no updates yet
         if (!created || (!Object.keys(on).some(k => !gone[k]) && (age > 60 || left))) return null;
-        const [players, size, bots] = await Promise.all(['players', 'size', 'bots'].map(k => get(id + '/' + k)));
+        const [players, size, bots, duel] = await Promise.all(['players', 'size', 'bots', 'custom/n'].map(k => get(id + '/' + k)));
         if (!players) return null;
         const who = Object.keys(players).map(k => ({ name: String(players[k].name || '?'), hp: on[k] && on[k].hp || 0,
           st: gone[k] ? 'left' : !on[k] ? (age > 60 ? 'left' : 'loading') : on[k].out ? 'out' : on[k].dn ? 'down' : 'alive' }));
-        return { id, age, size: size || 1, players: who, bots: bots ? Object.keys(bots).length : Math.max(0, MAX_PLAYERS - who.length) };
+        return { id, age, size: size || 1, players: who, bots: duel ? 0 : bots ? Object.keys(bots).length : Math.max(0, MAX_PLAYERS - who.length) };
       }));
       return list.filter(Boolean).reverse();
     }
@@ -348,6 +382,19 @@
             return;
           case 'bots': if (match) match.base.child('bots').set(m.d || []); return;
           case 'leave': return leaveMatch();
+          case 'duel': return await startDuel(m.map, m.nb);
+          case 'endDuel': if (match) { const base = match.base; setTimeout(() => base.remove(), 20000); } return;
+          case 'mapSave': if (user && /^m[0-4]$/.test(m.id)) await db.ref('users/' + user.uid + '/maps/' + m.id).set(m.map || null); return;
+          case 'mapList': if (user) await mapList(m.admin); return;
+          case 'mapPub':
+            await db.ref('cmapWait/' + user.uid + '/' + m.id).set({ n: m.map.n, t: m.map.t, d: m.map.d, by: profile.name, c: SV.TIMESTAMP });
+            onNet({ t: 'mapMsg', msg: '"' + m.map.n + '" was sent in. It shows up for everyone after it has been checked.' }); return await mapList(m.admin);
+          case 'mapDel': await db.ref('cmapWait/' + user.uid + '/' + m.id).remove(); await db.ref('cmapLive/' + user.uid + '_' + m.id).remove(); return await mapList(m.admin);
+          case 'mapReport': await db.ref('cmapReports/' + m.key + '/' + user.uid).set(true); return onNet({ t: 'mapMsg', msg: 'Thanks! The map will be checked.' });
+          case 'mapOk': await db.ref('cmapLive/' + m.map.uid + '_' + m.map.id).set({ n: m.map.n, t: m.map.t, d: m.map.d, by: m.map.by, uid: m.map.uid, c: SV.TIMESTAMP }); await db.ref('cmapReports/' + m.map.uid + '_' + m.map.id).remove(); await mapChecked(m.map); return await mapList(true);
+          case 'mapNo': await mapChecked(m.map, true); return await mapList(true);
+          case 'mapOff': await db.ref('cmapLive/' + m.key).remove(); await db.ref('cmapReports/' + m.key).remove(); return await mapList(true);
+          case 'mapKeep': await db.ref('cmapReports/' + m.key).remove(); return await mapList(true);
           case 'result':
             if (m.won && match) { const base = match.base; setTimeout(() => base.remove(), 20000); } // winners clean up the match data
             return await saveResult(m);
@@ -381,6 +428,7 @@
       } catch (e) {
         pendingName = null;
         if (m.t === 'signup' || m.t === 'login') onNet({ t: 'auth', ok: false, err: errText(e) });
+        else if (/^map/.test(m.t)) { console.warn('Online error', e); onNet({ t: 'mapMsg', msg: 'That didn\'t work: ' + errText(e) }); }
         else { console.warn('Online error', e); if (/^(admin|shop)/.test(m.t)) onNet({ t: 'admin', msg: 'Failed: ' + errText(e) }); else if (social) emitSocial('Something went wrong: ' + errText(e)); }
       }
     }

@@ -94,7 +94,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 #nameTag div{font-size:11px;color:#d4dbff;margin-top:6px;letter-spacing:2px;font-weight:600;text-shadow:0 1px 3px #000}
 #playBtn small{display:block;font-family:Rubik,sans-serif;font-size:13px;font-weight:800;letter-spacing:0}#playBtn.rdy{background:linear-gradient(#7dffa0,#25b865);box-shadow:0 6px 0 #14713c}
 #nameTag #titleBtn{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;font-weight:800;font-size:12px;padding:4px 12px;border-radius:8px;margin-top:7px}#nameTag small{display:block;font-size:12px;font-weight:800;color:#ffe066;margin-top:6px;text-shadow:0 1px 4px #000}#nbModes .modeBtn{padding:6px 11px;font-size:12px}
-.maps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 16px}.maps button{position:relative;color:#fff;text-align:left;border:3px solid #ffffff22;border-radius:14px;overflow:hidden;background:#121a44;width:158px}.maps button:hover{border-color:#fff}.maps button.on{border-color:var(--gold)}.maps i{display:block;height:84px}.maps span{display:block;padding:8px 10px;font-size:11px;color:#c8d0f5;min-height:62px}.maps b{display:block;font-size:14px;color:#fff;margin-bottom:2px}.maps em{position:absolute;right:6px;top:6px;background:var(--gold);color:#2a1600;font-style:normal;font-weight:800;font-size:12px;border-radius:8px;padding:3px 8px}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,158px);justify-content:center;gap:10px;margin:6px 0 16px}.maps button{position:relative;color:#fff;text-align:left;border:3px solid #ffffff22;border-radius:14px;overflow:hidden;background:#121a44;width:158px}.maps button:hover{border-color:#fff}.maps button.on{border-color:var(--gold)}.maps i{display:block;height:84px}.maps span{display:block;padding:8px 10px;font-size:11px;color:#c8d0f5;min-height:62px}.maps b{display:block;font-size:14px;color:#fff;margin-bottom:2px}.maps em{position:absolute;right:6px;top:6px;background:var(--gold);color:#2a1600;font-style:normal;font-weight:800;font-size:12px;border-radius:8px;padding:3px 8px}
 #inspGuns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:12px}#inspGuns button{background:#ffffff10;border:2px solid transparent;border-radius:10px;padding:4px}#inspGuns img{width:100%;display:block}#inspGuns .on{border-color:var(--gold)}
 #inspRar{display:flex;gap:5px;margin-top:8px}#inspRar button{flex:1;background:#ffffff10;color:#fff;font-size:10.5px;font-weight:700;padding:6px 0;border-radius:6px;border-bottom:3px solid var(--rc)}#inspRar .on{background:var(--rc);color:#0b1020}
 .ist{display:grid;grid-template-columns:80px 1fr 62px;gap:8px;align-items:center;font-size:12px;margin-top:5px}.ist .pbar{margin:0}.ist b{text-align:right;white-space:nowrap}#inspStats h4{margin-bottom:4px}
@@ -239,12 +239,23 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 .touch .slot .k,.touch .bk,.touch #help,.touch #keySec{display:none}.touch #compass{left:37%}
 #carDash{position:absolute;right:20px;bottom:20px;width:196px;height:196px;pointer-events:none}body:not(.touch) #carDash:not(.hidden)~#bottomRight{bottom:226px}.driving #bottomRight{display:none}
 #carHelp{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:var(--panel2);border-radius:10px;padding:7px 14px;font-weight:600;font-size:13px;white-space:nowrap}.touch #carDash{left:320px;right:auto;bottom:8px;width:122px;height:122px}
-.driving #touch [data-t=aim],.driving #touch [data-t=crouch],.driving #touch [data-t=reload],.driving #touch [data-t=build]{display:none}
+.driving #touch [data-t=aim],.driving #touch [data-t=crouch],.driving:not(.garage) #touch [data-t=reload],.driving:not(.garage) #touch [data-t=build]{display:none}
+.driving #prompt{top:auto!important;bottom:74px}
 #help{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-size:11px;color:#ffffffaa;text-shadow:0 1px 2px #000;white-space:nowrap}
 #dmgLayer{position:absolute;inset:0;overflow:hidden}
 .dn{position:absolute;font-family:Bungee;font-size:20px;text-shadow:0 2px 0 #000a;transform:translate(-50%,-50%);white-space:nowrap}
 .dn.big{font-size:26px}
 
+
+#duelBar{display:none;position:absolute;left:50%;top:52px;transform:translateX(-50%);gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;font-weight:800;font-size:17px}.custom:not(.editing) #duelBar{display:flex}
+#duelBar span{background:var(--panel2);border-radius:10px;padding:6px 14px}#duelBar span.me{background:#ffcf3f;color:#2a1600}#duelBar b{font-family:Bungee;font-size:20px;margin-left:6px}#duelBar small{flex-basis:100%;text-align:center;font-size:12px;color:#fff;text-shadow:0 1px 3px #000}
+.custom #mini,.custom .chip:has(#aliveN),.custom #touch [data-t=map],.editing #topRight,.editing #bottomRight,.editing #bottomLeft,.editing #help,.editFly #hud #compass,.editing #touch [data-t=aim],.editing #touch [data-t=build],.editing #touch [data-t=inv],.editing #touch [data-t=emote]{display:none}
+#edBar{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,92vw);background:var(--panel2);border-radius:14px;padding:8px 12px;text-align:center}.editFly #edBar{display:block}
+#edInfo{font-weight:800;font-size:13px;margin-bottom:6px}#edPieces{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}#edPieces b{background:#ffffff14;border-radius:7px;padding:4px 9px;font-size:12px}#edPieces b.on{background:#ffcf3f;color:#2a1600}
+#edCols{display:flex;gap:5px;justify-content:center;margin-top:7px}#edCols i{width:24px;height:24px;border-radius:6px;border:2px solid #0006}#edCols i.on{border-color:#fff;box-shadow:0 0 0 2px #ffcf3f}#edHelp{font-size:11px;color:#c8d0f5;margin-top:6px}
+.touch #edBar{pointer-events:auto;top:14px;bottom:auto;left:14px;transform:none;width:44vw;padding:6px 8px}.touch #edHelp{display:none}.touch #edPieces b{padding:7px 9px}
+#createCard{position:absolute;left:24px;top:24px;width:min(980px,calc(100% - 48px));max-height:calc(100% - 48px);overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:26px}#createCard h4,#adminCard #adMaps+h4{margin:16px 0 2px;font-size:12px;text-transform:uppercase;color:#c8d0f5;letter-spacing:.06em}#createCard section+section h4{margin-top:4px;display:flex;justify-content:space-between;align-items:center}
+.cmap{display:flex;align-items:center;gap:10px;background:#ffffff10;border-radius:10px;padding:7px 10px;margin-top:6px}.cmap>i{width:40px;height:40px;border-radius:8px;flex:none}.cmap>span:nth-child(2){flex:1;min-width:0}.cmap small{display:block;font-size:12px;color:#c8d0f5}.cmap em{font-style:normal;color:#ffe27a}.cmap em.ok{color:#7df09a}.cmap em.no{color:#ff9d8f}.cmap .btn,#cmRefresh{margin:0 0 0 4px;padding:5px 9px;font-size:12px}.cb{white-space:nowrap}#cmTheme{margin-top:8px}
 /* inventory */
 #inv{background:#070b1cd9}
 .invBox{display:grid;grid-template-columns:250px minmax(380px,1fr) minmax(270px,340px);gap:12px;width:min(1180px,96vw);max-height:96vh;font-size:13px}
@@ -404,8 +415,9 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
       <button data-tab="locker">Locker</button>
       <button data-tab="shop">Shop</button>
       <button data-tab="quests">Quests</button>
+      <button data-tab="create">Create</button>
       <button data-tab="career">Career</button>
-      <button data-tab="admin" id="adminNav" class="hidden">Admin</button>
+      <button data-tab="admin" id="adminNav" class="hidden">Admin<i id="adBadge" class="badge hidden"></i></button>
     </nav>
     <div class="lv"><div class="lvBadge"><small>LVL</small><b id="lvlN">1</b></div><div class="lvTxt">Season 1<div class="xpbar"><i id="xpFill"></i></div></div></div>
     <div id="coinBox" title="Coins — earn them from quests and matches"><i class="coin"></i><b id="coinN">0</b></div>
@@ -427,7 +439,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
     <div id="adLobby" class="adBox hidden"></div>
     <div id="playBox">
       <div id="partyBar" class="hidden"></div>
-      <div class="modes"><button class="modeBtn on" data-m="bots">Bot lobby</button><button class="modeBtn" data-m="online">Online</button><button class="modeBtn" data-m="train">Training</button></div>
+      <div class="modes"><button class="modeBtn on" data-m="bots">Bot lobby</button><button class="modeBtn" data-m="online">Online</button><button class="modeBtn" data-m="duel">1v1</button><button class="modeBtn" data-m="train">Training</button></div>
       <div class="modes" id="teamModes"><button class="modeBtn teamBtn" data-s="1">Solo</button><button class="modeBtn teamBtn" data-s="2">Duos</button><button class="modeBtn teamBtn" data-s="3">Trios</button><button class="modeBtn teamBtn" data-s="4">Squads</button></div>
       <div class="modes" id="nbModes"><button class="modeBtn nbBtn" data-n="0">Build</button><button class="modeBtn nbBtn" data-n="1">Zero Build</button></div>
       <div class="mode"><span id="modeTitle">BOT LOBBY</span><small id="modeSub"></small></div>
@@ -440,6 +452,15 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
       <div id="passHead"><div class="plv"><small>LEVEL</small><b id="passLv">1</b></div><div class="pmid"><h3>Battle Pass <span>Season 1 · First Drop</span></h3><div class="pbar"><i id="passBar"></i></div><small id="passNext"></small></div><button class="btn y" id="passBtn"></button></div>
       <div id="passGrid"></div>
       <div id="passInfo"></div>
+    </div>
+  </div>
+
+  <div class="pane hidden" id="tab-create">
+    <div id="createCard" class="card">
+      <section><h3>Creator Island</h3><p class="hint">Build your own map, play it with a friend or a bot, and publish it for everyone. Published maps are checked first.</p>
+        <h4>My maps</h4><div id="cmMine"></div>
+        <div id="cmNew"><div class="fadd"><input id="cmName" maxlength="20" placeholder="Name your new map" spellcheck="false" autocomplete="off"><button class="btn y" id="cmAdd">Create</button></div><div class="seg" id="cmTheme"></div></div></section>
+      <section><h4>Maps by other players <button class="btn" id="cmRefresh">Refresh</button></h4><div id="cmLive"></div></section>
     </div>
   </div>
 
@@ -552,6 +573,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
       <div id="adMsg"></div>
       <h4>Matches right now <small id="adMatchN"></small></h4>
       <div id="adMatches"><p class="hint">Loading…</p></div>
+      <h4>Maps to check</h4>
+      <div id="adMaps"></div>
       <h4>Give coins</h4>
       <div class="arow"><input id="adGiftName" placeholder="Username" maxlength="16" spellcheck="false"><input id="adGiftCoins" type="number" min="1" max="10000000" value="1000"><button class="btn y" id="adGiftBtn">Send</button></div>
       <h4>Skin maker <small>(your character shows it)</small></h4>
@@ -657,6 +680,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
   <div id="vicBan"><b id="vicT"></b></div>
   <div id="scope"></div>
   <div id="vignette"></div>
+  <div id="duelBar"></div>
+  <div id="edBar"><div id="edInfo"></div><div id="edPieces"></div><div id="edCols"></div><div id="edHelp"></div></div>
   <div id="compass"><canvas id="compassC" width="440" height="36"></canvas></div>
   <div id="topRight">
     <canvas id="mini" width="214" height="214"></canvas>
@@ -777,7 +802,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
-<script src="net-firebase.js?v=3"></script>
+<script src="net-firebase.js?v=4"></script>
 <script>
 (function(){
 'use strict';
@@ -893,6 +918,7 @@ function sfx(type,vol=1,p=1){
     case 'door':noise(0.07,420,0.6*vol);noise(0.05,1800,0.25*vol,0.06);tone(120,70,0.08,'triangle',0.3*vol);break;
     case 'jump':tone(300,420,0.08,'sine',0.12*vol);break;
     case 'click':tone(1500,1200,0.03,'square',0.12*vol);break;
+    case 'spray':noise(0.4,5200,0.3*vol,0,'highpass');break;
     case 'reload':noise(0.05,3000,0.25*vol,0,'highpass');noise(0.05,3000,0.25*vol,0.18,'highpass');break;
     case 'heal':tone(440,660,0.4,'sine',0.2*vol);break;
     case 'storm':tone(90,60,1.2,'sawtooth',0.12*vol);noise(1.0,300,0.25*vol);break;
@@ -1181,7 +1207,7 @@ function destroySolid(s){
 }
 function damageSolid(s,dmg,by,point){
   if(s.isVehicle){damageCar(s,dmg,by);return;}
-  if(s.dead)return;s.hp-=dmg;
+  if(s.dead||s.perm)return;s.hp-=dmg;
   const r=s.root;if(r&&!r.userData.pulsing){r.userData.pulsing=r.matrixAutoUpdate=true;tweens.push({t:0,dur:0.12,base:r.scale.clone(),obj:r,type:'pulse'});}
   if(by&&by.isPlayer&&point)dmgNumber(point,Math.round(dmg),'#cfd6e6',false,true);
   if(sharesFor(by)&&s.netId)netEv(evBy(by,{k:'sdmg',s:s.netId,d:Math.round(dmg)}));
@@ -1239,7 +1265,7 @@ function castRay(o,d,maxD,ignore,minD=0,skipFighters=false){
 function disposeWorld(){
   if(scene){scene.traverse(o=>{if(o.isInstancedMesh)o.dispose&&o.dispose();});}
   for(const d of disposables)d.dispose();disposables.length=0;
-  scene=null;rayTargets=[];buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
+  scene=null;document.body.classList.remove('custom','editing','editFly');rayTargets=[];buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];garages=[];document.body.classList.remove('garage');document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
   for(const d of dmgNums)d.el.remove();dmgNums=[];
   $('killfeed').innerHTML='';
 }
@@ -1311,7 +1337,7 @@ function genLayout(){
 function buildTerrain(){
   const N=GRID_N,n1=N+1;
   for(let j=0;j<n1;j++)for(let i=0;i<n1;i++){
-    const x=-HALF+i*CELL,z=-HALF+j*CELL;let h=rawH(x,z);
+    const x=-HALF+i*CELL,z=-HALF+j*CELL;let h=G.custom?flatH(x,z):rawH(x,z);
     for(const p of POIS){const d=Math.hypot(x-p.x,z-p.z);const w=1-smooth(p.r*0.9,p.r*1.6,d);if(w>0)h=lerp(h,p.h,w);}
     heights[hI(i,j)]=h;
   }
@@ -1393,7 +1419,7 @@ function buildGrass(){
   for(let k=0;k<N*4&&n<N;k++){
     const x=rand(-HALF*0.9,HALF*0.9),z=rand(-HALF*0.9,HALF*0.9),h=getH(x,z);
     if(h<2.0||h>27||slopeAt(x,z)>0.45)continue;
-    const b=biomeAt(x,z);if(b.d>0.45||b.f>0.45||onLake(x,z))continue;   // no grass on sand, snow or ice
+    const b=biomeAt(x,z);if(b.d>0.45||b.f>0.45||onLake(x,z)||garages.some(g=>Math.abs(x-g.x)<9.5&&Math.abs(z-g.z)<9.5))continue;   // no grass on sand, snow or ice
     const fall=b.a>0.5;
     if(POIS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r*0.75))continue;
     if(fbm(x*0.03+11,z*0.03-4,2)<0.42)continue; // grass grows in patches
@@ -2826,7 +2852,7 @@ function rampY(r,x,z){if(r.len)return r.level+clamp((x-r.ox)*r.dx+(z-r.oz)*r.dz,
 function physics(f,dt){
   const p=f.pos,fromY=p.y;
   p.x+=f.vel.x*dt;p.z+=f.vel.z*dt;p.y+=f.vel.y*dt;
-  p.x=clamp(p.x,-HALF+3,HALF-3);p.z=clamp(p.z,-HALF+3,HALF-3);
+  const lim=G.custom?66:HALF-3;p.x=clamp(p.x,-lim,lim);p.z=clamp(p.z,-lim,lim);
   queryColliders(p.x,p.z,2.5,near);
   let ground=getH(p.x,p.z),gs=null;
   f.inWater=ground<-0.2;if(ground<-0.9)ground=-0.9;
@@ -2913,6 +2939,7 @@ function applyHeal(f,slot){
   if(f.isPlayer){sfx('heal',0.6);questEvent('heal');}
 }
 function hurt(t,amt,by,o={}){
+  if(G.duel&&!duelLive()||G.edit)return;   // between rounds, and in the map editor, nobody gets hurt
   if(t.isPlayer&&G.vic!==undefined)return;   // nothing can spoil the victory dance
   if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fire
   amt=Math.max(1,Math.round(amt));
@@ -2976,10 +3003,10 @@ function eliminate(t,by,o){
   if(t.car)exitCar(t);
   t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
-  for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
+  if(!G.duel){for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
   if(t.isPlayer)for(const k in t.ammo)if(t.ammo[k]>0)dropItem({kind:'ammo',type:k,count:t.ammo[k]},t.pos,1.4,t);
-  for(const k of MATKEYS)if(t.mats[k]>=10)dropItem({kind:'mats',type:k,count:Math.min(t.mats[k],t.isPlayer?999:100)},t.pos,1.4,t);
-  if(sharesFor(t))netEv(evBy(t,{k:'dead',by:by&&by!==t&&by.netId?by.netId:null,w:o.weapon||null,how:o.storm?'storm':o.fall?'fall':''}));
+  for(const k of MATKEYS)if(t.mats[k]>=10)dropItem({kind:'mats',type:k,count:Math.min(t.mats[k],t.isPlayer?999:100)},t.pos,1.4,t);}
+  if(sharesFor(t))netEv(evBy(t,{k:'dead',by:by&&by!==t&&by.netId?by.netId:null,w:o.weapon||null,how:o.storm?'storm':o.fall?'fall':'',r:G.duel?G.duel.n:0}));
   let txt;
   if(by&&by!==t){by.kills++;if(by.ai&&rng()<0.35)setTimeout(()=>{if(by.alive&&by.ai.mode!=='fight'&&by.onGround){by.emoteT=3;by.emoteId=EMOTES[rng()*EMOTES.length|0].id;}},900);txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(t.name)}</b> · ${o.weapon||'Pickaxe'}`;
     if(by.isPlayer){showElim(t.name);sfx('elim',0.8);questEvent('kill');}}
@@ -2994,7 +3021,7 @@ const aliveCount=()=>G.fighters.reduce((n,f)=>n+(f.alive?1:0),0);
 const teamsAlive=()=>new Set(G.fighters.filter(f=>f.alive).map(f=>f.team)).size;
 // after every death: your whole team is out -> you lose; only your team is left -> you all win
 function checkTeamEnd(){
-  if(!G||G.over||G.won||G.lost)return;
+  if(!G||G.over||G.won||G.lost||G.duel||G.edit)return;
   const p=G.player,alive=G.fighters.filter(f=>f.alive),mine=alive.filter(f=>f.team===p.team);
   if(!mine.length){G.lost=true;G.placement=teamsAlive()+1;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);return;}
   if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name);}
@@ -3180,6 +3207,8 @@ function botThink(b){
   }
   if(ai.mode==='fight'&&(!ai.enemy||!ai.enemy.alive||now-ai.seenT>3.2)){ai.mode='move';ai.enemy=null;}
   if(ai.mode==='fight'){botChooseWeapon(b,bd<1e8?bd:30);return;}
+  if(G.duel){const e=G.fighters.find(f=>f!==b&&f.alive);if(e){ai.goal=smallMapStep(b.pos,e.pos);ai.goalT=now+3;}
+    if(!b.using&&b.shield<50&&now-ai.seenT>1.5&&b.slots[5]&&b.slots[5].kind==='heal')startUse(b,5);if(!b.using&&(b.sel===0||!curWeapon(b)))botChooseWeapon(b,20);return;}
   botPickups(b);
   for(const c of chests){if(!c.opened&&Math.hypot(c.x-b.pos.x,c.z-b.pos.z)<2.4&&Math.abs(c.y-b.pos.y)<2.5){openChest(c,b);ai.goal=null;ai.think=0.6;break;}}
   if(!b.using&&(b.hp<75||b.shield<50)&&now-ai.seenT>3){for(let i=1;i<6;i++){const s=b.slots[i];if(s&&s.kind==='heal'&&canUseHeal(b,s.id)){startUse(b,i);break;}}}
@@ -3224,7 +3253,7 @@ function updateBot(b,dt){
     if(d>2)b.yaw=Math.atan2(-dx,-dz);
     skydive(b,dt,d>2?{x:dx/d,z:dz/d}:{x:0,z:0},false);return;
   }
-  if(b.down){b.vel.x=b.vel.z=0;b.vel.y-=22*dt;physics(b,dt);return;}
+  if(b.down||G.duel&&!duelLive()){b.vel.x=b.vel.z=0;b.vel.y-=22*dt;physics(b,dt);return;}
   tickReloadUse(b,dt);
   ai.think-=dt;if(ai.think<=0){ai.think=0.2+rng()*0.12;botThink(b);}
   let wx=0,wz=0,speed=6.4,jump=false;if(b.using)speed=2.4;
@@ -3269,7 +3298,7 @@ function updateBot(b,dt){
   ai.stuckT+=dt;
   if(ai.stuckT>0.9){
     const moved=Math.hypot(b.pos.x-ai.lp.x,b.pos.z-ai.lp.z);
-    if(wl>0&&moved<0.9&&!ai.breakTarget&&ai.mode!=='fight'){ai.stuckN++;ai.wantJump=true;if(ai.stuckN>=2){const blk=forwardBlocker(b);if(blk){ai.breakTarget=blk;ai.breakT=6;}else{ai.goal=null;}ai.stuckN=0;}}
+    if(wl>0&&moved<0.9&&!ai.breakTarget&&ai.mode!=='fight'){ai.stuckN++;ai.wantJump=true;if(ai.stuckN>=2){const blk=forwardBlocker(b);if(blk&&!blk.perm){ai.breakTarget=blk;ai.breakT=6;}else{ai.goal=null;}ai.stuckN=0;}}
     else ai.stuckN=0;
     ai.stuckT=0;ai.lp.copy(b.pos);
   }
@@ -3314,9 +3343,10 @@ function nextCircle(st){
   st.ncx=st.cx;st.ncz=st.cz;
 }
 function updateStorm(dt){
-  if(G.training){stormMesh.visible=stormMesh2.visible=false;return;}
+  if(G.training||G.edit){stormMesh.visible=stormMesh2.visible=false;return;}
   const st=G.storm;
-  if(st.state==='wait'){st.t-=dt;if(st.t<=0){st.state='shrink';st.t=PH[st.phase].shrink;st.sr=st.r;st.scx=st.cx;st.scz=st.cz;notify(`The ${st.type.name} is closing in! ${st.type.tip}`,3.5);sfx('storm',0.8);}}
+  if(G.duel)duelStorm(st,dt);
+  else if(st.state==='wait'){st.t-=dt;if(st.t<=0){st.state='shrink';st.t=PH[st.phase].shrink;st.sr=st.r;st.scx=st.cx;st.scz=st.cz;notify(`The ${st.type.name} is closing in! ${st.type.tip}`,3.5);sfx('storm',0.8);}}
   else if(st.state==='shrink'){st.t-=dt;const k=1-Math.max(0,st.t)/PH[st.phase].shrink;st.r=lerp(st.sr,st.nr,k);st.cx=lerp(st.scx,st.ncx,k);st.cz=lerp(st.scz,st.ncz,k);
     if(st.t<=0){st.phase++;if(st.phase<PH.length){nextCircle(st);if(st.phase<4)launchDrop();st.state='wait';st.t=PH[st.phase].wait;notify('Storm eye shrinking — check your map',2.5);}else{st.state='final';st.t=0;}}}
   st.tick-=dt;
@@ -3325,7 +3355,7 @@ function updateStorm(dt){
     if(st.type.acid)f.shield=Math.max(0,f.shield-4);
     if(st.type.bolt&&rng()<0.14){lightning(f.pos);hurt(f,8,null,{storm:true});if(!f.alive)continue;}
     hurt(f,dmg,null,{storm:true});}}
-  if(G.time>70&&!G.drops.length)launchDrop();   // the first supply drop; the others come with each new storm circle
+  if(G.time>70&&!G.drops.length&&!G.duel)launchDrop();   // the first supply drop; the others come with each new storm circle
   stormMesh.scale.set(Math.max(st.r,0.5),1,Math.max(st.r,0.5));stormMesh.position.set(st.cx,120,st.cz);
   stormMesh2.scale.set(Math.max(st.r,0.5)+1.5,1,Math.max(st.r,0.5)+1.5);stormMesh2.position.copy(stormMesh.position);
   // the storm wall fades when it's far away so it doesn't tint the whole sky
@@ -3347,9 +3377,11 @@ function startMatch(opts={}){
     const online=!!opts.online;
     G={fighters:[],time:0,started:online,over:false,won:false,stats:{dmg:0},msg:'',camShotMin:2,placement:MAX_FIGHTERS,doorsOpen:false,forceDrop:false,notifyT:0,feedT:0,
        online,me:opts.you||'local',itemSeq:0,rtSeq:0,itemById:new Map(),solidById:new Map(),remote:new Map(),stormRng:mulberry(seed^0x5eed),netT:0,seed,map:mapOf(opts.map),nb:!!opts.nb&&!opts.training,drops:[]};
-    G.stormType=STORMS[Math.floor(mulberry(seed^0x57a2)()*STORMS.length)];
+    const cm=opts.custom?cleanMap(opts.custom):null;if(cm){G.custom={n:cm.n,t:cm.t,ps:parsePieces(cm.d),meshes:[],solid:null,cells:null};G.map=mapOf(cm.t);}
+    G.stormType=cm?STORMS[0]:STORMS[Math.floor(mulberry(seed^0x57a2)()*STORMS.length)];
     let busA,busOff;
-    withSeed(seed,()=>{genLayout();buildTerrain();buildSky();buildNature();buildPOIs();busA=rand(0,Math.PI*2);busOff=rand(-60,60);buildGrass();buildAmbient();});freezeWorld();spawnCars(seed);   // grass amount depends on the graphics setting, so it comes after anything every player must share
+    if(cm)withSeed(seed,()=>{buildSmallMap();busA=busOff=0;});
+    else withSeed(seed,()=>{genLayout();buildTerrain();buildSky();buildNature();buildPOIs();busA=rand(0,Math.PI*2);busOff=rand(-60,60);buildGarages(seed);buildGrass();buildAmbient();});freezeWorld();if(!cm)spawnCars(seed);   // grass amount depends on the graphics setting, so it comes after anything every player must share
     mapCanvas=renderMapImage();
     // storm
     const sg=new THREE.CylinderGeometry(1,1,320,96,1,true);disposables.push(sg);
@@ -3372,7 +3404,7 @@ function startMatch(opts={}){
     const pl=makeFighter(myName(),true,lookColors());
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;G.fighters.push(pl);
     notifyT=0;   // don't carry a message over from the last match
-    G.teamSize=online?(opts.size||1):teamSize();
+    G.teamSize=cm?1:online?(opts.size||1):teamSize();
     pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
     if(online){
@@ -3384,7 +3416,7 @@ function startMatch(opts={}){
     G.botsById=new Map();
     // bots: 99 in a bot lobby; online they fill every empty spot up to 100 fighters.
     // Names and looks come from the match seed, so every player's game makes exactly the same bots.
-    const botCount=opts.training?0:online?Math.max(0,MAX_FIGHTERS-opts.players.length):MAX_FIGHTERS-1;
+    const botCount=cm?(online||opts.edit?0:1):opts.training?0:online?Math.max(0,MAX_FIGHTERS-opts.players.length):MAX_FIGHTERS-1;
     const looks=withSeed(seed^0x0b075,()=>{const L=[];for(let i=0;i<botCount;i++){
       let n;do{n=pick(NA)+pick(NB)+(rng()<0.6?randi(1,99):'');}while(used.has(n));used.add(n);
       const hue=rng();const suit='#'+new THREE.Color().setHSL(hue,rand(0.5,0.8),rand(0.45,0.6)).getHexString(),acc='#'+new THREE.Color().setHSL((hue+0.5)%1,0.4,rand(0.15,0.35)).getHexString();
@@ -3408,6 +3440,8 @@ function startMatch(opts={}){
         d.dummy=true;d.team=i+1;d.state='ground';d.model.group.visible=true;placeDummy(d);G.fighters.push(d);G.dummies.push(d);}
     }
     if(G.training){let i=0;for(const k of Object.keys(CARS)){for(let n=0;n<60;n++){const a=i*1.57+rand(-0.7,0.7),d=rand(8,16),x=pl.pos.x+Math.sin(a)*d,z=pl.pos.z+Math.cos(a)*d;if(getH(x,z)>1.2&&slopeAt(x,z)<0.3&&!queryColliders(x,z,3,cq).length){makeVehicle(k,x,z,a,CARS[k].paints[0]);break;}}i++;}}
+    if(cm){G.bus.t=G.bus.len;busMesh.visible=false;for(const f of G.fighters)f.state='ground';document.body.classList.add('custom');
+      if(opts.edit){document.body.classList.add('editing','editFly');pl.model.group.visible=true;editStart(opts.edit);}else duelStart();}
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     for(const f of G.fighters)if(f!==pl&&f.team===pl.team)f.model.group.add(teamTag(f.name));   // teammates get a name over their head
     buildTeamPanel();
@@ -3441,6 +3475,7 @@ let lobbyAdT=0;
 function showLobbyAd(){clearTimeout(lobbyAdT);lobbyAdT=setTimeout(()=>{const b=$('adLobby');if(!b.firstChild&&mode==='lobby'&&lobbyTab==='play'&&$('auth').classList.contains('hidden'))showAd(b,AD_SLOTS[0]);},2500);}
 function endMatch(won){
   if(!G||G.over)return;G.over=true;openInv(false);$('hud').classList.remove('vic');
+  if(G.duel)return duelEnd(won);
   if(G.training){toLobby();return;}   // practice: no stats, coins or quests
   const p=G.player;const surv=G.time;
   const xp=Math.round(p.kills*60+surv/4+240*(G.teamCount+1-G.placement)/G.teamCount+(won?500:0));
@@ -3464,12 +3499,23 @@ function endMatch(won){
   if(document.pointerLockElement)document.exitPointerLock();
   if(TOUCH)setLocked(false);
 }
+function duelEnd(won){
+  const D=G.duel,p=G.player,me=D.score[p.netId]||0;
+  if(!D.done){toLobby();return;}   // left early
+  $('endTitle').textContent=won?'VICTORY':'DEFEAT';$('endSub').textContent=(won&&me<DUEL_WINS?'The other player left · ':'')+me+' – '+Math.max(0,...G.fighters.filter(f=>f!==p).map(f=>D.score[f.netId]||0))+' · '+G.custom.n;
+  $('endStats').innerHTML=[['Rounds won',me],['Eliminations',p.kills],['Damage dealt',Math.round(G.stats.dmg)]].map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');$('endQuests').innerHTML='';
+  $('pause').classList.add('hidden');$('endScreen').classList.remove('hidden');
+  if(document.pointerLockElement)document.exitPointerLock();
+  if(TOUCH)setLocked(false);
+}
 function toLobby(){
+  editSave();
   stopAmbience();
   if(G&&G.online)netSend({t:'leave'});
   mode='lobby';G=null;disposeWorld();
   $('hud').classList.remove('vic');$('endScreen').classList.add('hidden');$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');
   $('hud').classList.add('hidden');$('lobby').classList.remove('hidden');document.body.classList.add('lobbyBg');
+  if(TOUCH)for(const [k,t] of TOUCH_NAMES)document.querySelector(`#touch [data-t=${k}]`).textContent=t;
   renderer.setClearColor(0x000000,0);refreshLobby();
 }
 
@@ -3508,7 +3554,7 @@ if(TOUCH){
     else if(t.a==='fire')mouseL=false;else if(t.a)press(t.a,false);};
   $('hud').addEventListener('pointerdown',e=>{
     if(!locked)return;e.preventDefault();
-    const q=s=>e.target.closest(s),em=q('[data-em]');if(em){closeWheel();playEmote(em.dataset.em);return;}
+    const q=s=>e.target.closest(s),em=q('[data-em]'),ed=q('[data-ed]');if(ed){editPick(ed.dataset.ed);return;}if(em){closeWheel();playEmote(em.dataset.em);return;}
     const b=q('[data-t]'),slot=q('.slot'),bp=q('.bp');let a=b?b.dataset.t:slot?'s'+([...slot.parentNode.children].indexOf(slot)+1):bp?bp.dataset.p:q('#mats')?'material':'';
     if(a==='pause'){setLocked(false);light();return;}
     if(a==='aim'){mouseR=!mouseR;a='';}else if(a==='crouch'){press(a,!keys[KB(a)]);a='';}   // these two stay on until tapped again
@@ -3532,12 +3578,15 @@ function showPause(first){
   $('pauseTitle').textContent=first?'Ready to drop?':'Paused';
   $('pauseSub').textContent=first?'Board the Skybarge. Press '+KN('jump').toUpperCase()+' over a spot you like to jump.':'The match keeps going while you\'re away.';
   $('resumeBtn').textContent=first?'Drop in':'Resume';
-  $('leaveBtn').classList.toggle('hidden',!!first);
+  $('leaveBtn').classList.toggle('hidden',!!first);$('leaveBtn').textContent=G&&G.edit&&G.edit.id!=='look'?'Save and leave':'Leave match';
+  if(G&&G.edit&&!first)editSave();
   if(first&&G&&G.training){$('pauseTitle').textContent='Training';$('pauseSub').textContent='Shoot the dummies. Unlimited ammo and mats, no storm. Leave from the pause menu.';$('resumeBtn').textContent='Start';}
+  if(first&&G&&G.custom){const e=G.edit;$('pauseTitle').textContent=G.custom.n;$('resumeBtn').textContent='Start';
+    $('pauseSub').textContent=e?(e.id==='look'?'Fly around and check this map. Nothing you change here is saved.':'Fly around and build. Everything saves by itself. Put down at least 2 spawns so people can play it.'):'Same guns for everyone. Last one standing wins the round, first to '+DUEL_WINS+' rounds wins.';}
   $('pause').classList.remove('hidden');
 }
 $('resumeBtn').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();if(TOUCH)setLocked(true);else canvas.requestPointerLock();};
-$('leaveBtn').onclick=()=>{if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=teamsAlive();endMatch(false);}};
+$('leaveBtn').onclick=()=>{if(G&&G.edit)return toLobby();if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=teamsAlive();endMatch(false);}};
 $('endBtn').onclick=toLobby;
 canvas.addEventListener('click',()=>{if(!TOUCH&&mode==='game'&&G&&!G.over&&!locked)canvas.requestPointerLock();});
 
@@ -3624,9 +3673,10 @@ function updatePlayer(dt){
     if((G.vicB=(G.vicB||0)-dt)<=0){G.vicB=0.45;const a=rand(0,6.28);burst(new V3(p.pos.x+Math.cos(a)*2.5,p.pos.y+rand(1.5,3),p.pos.z+Math.sin(a)*2.5),pick(['#ffd23f','#ff6b4a','#5fd3ff','#bb62ff']),7);}
     return;}
   p.fireCd-=dt;p.buildCd-=dt;p.bloom=Math.max(0,p.bloom-dt*2.6);
-  if(pressed[KB('inv')])openInv(!invOpen);
-  if(pressed[KB('map')])$('mapOverlay').classList.toggle('hidden');
-  if(pressed[KB('view')]){S.view=S.view==='first'?'third':'first';persist();notify(S.view==='first'?'First person':'Third person',1.2);}
+  if(G.edit&&editTick(p,dt))return;
+  if(pressed[KB('inv')]&&!G.edit)openInv(!invOpen);
+  if(pressed[KB('map')]&&!G.custom)$('mapOverlay').classList.toggle('hidden');
+  if(pressed[KB('view')]&&!G.edit){S.view=S.view==='first'?'third':'first';persist();notify(S.view==='first'?'First person':'Third person',1.2);}
   if(p.state==='bus'){
     if((G.doorsOpen&&pressed[KB('jump')])||G.forceDrop)dropFromBus(p);else p.pos.copy(G.bus.pos);
     return;
@@ -3634,6 +3684,7 @@ function updatePlayer(dt){
   const fwd={x:-Math.sin(p.yaw),z:-Math.cos(p.yaw)},right={x:Math.cos(p.yaw),z:-Math.sin(p.yaw)};
   const mx=stick.x||(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),mz=stick.y||(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0);
   let wx=fwd.x*mz+right.x*mx,wz=fwd.z*mz+right.z*mx;const wl=Math.hypot(wx,wz);if(wl>0){wx/=wl;wz/=wl;}
+  if(G.duel&&performance.now()<G.duel.liveAt||G.duel&&G.duel.phase==='wait')wx=wz=0;   // the countdown
   if(p.state==='fall'||p.state==='glide'){skydive(p,dt,{x:wx,z:wz},pressed[KB('jump')]);return;}
   if(p.down){p.crouch=false;if(p.onGround){p.vel.x=wx*1.6;p.vel.z=wz*1.6;}p.vel.y-=22*dt;physics(p,dt);return;}   // knocked: crawl only
   if(p.car&&rideCar(p,dt,mx,mz)){ghost.visible=false;return;}
@@ -3748,7 +3799,7 @@ function moveGunParts(p,it){
 function updateViewModel(dt){
   const p=G.player,on=firstPerson();
   if(!vm||vm.g.parent!==scene){if(!on)return;vm=buildViewModel();scene.add(vm.g);}
-  const it=curItem(p),ads=isADS();vm.g.visible=on&&!(p.car&&p.seat===0)&&!(ads&&it.id==='sniper');if(!vm.g.visible)return;
+  const it=curItem(p),ads=isADS();vm.g.visible=on&&!(G.edit&&!G.edit.walk)&&!(p.car&&p.seat===0)&&!(ads&&it.id==='sniper');if(!vm.g.visible)return;
   const key=p.buildMode?'build':heldDesc(p);
   if(vm.key!==key){   // something else in the hands: bring it up from below
     vm.key=key;vm.swap=1;while(vm.tool.children.length)vm.tool.remove(vm.tool.children[0]);
@@ -3788,6 +3839,7 @@ function updateCamera(dt){
     const a=p.yaw+Math.PI+Math.sin(G.vic*0.45)*0.9,c=new V3(p.pos.x,p.pos.y+1.2,p.pos.z),o=new V3(Math.sin(a),0.12,Math.cos(a)).normalize(),hit=castRay(c,o,4.4,p,0.3,true),d=hit?Math.max(1.6,hit.dist-0.3):4.4;
     camera.position.copy(c).addScaledVector(o,d);camera.position.y=Math.max(camera.position.y,getH(camera.position.x,camera.position.z)+0.4);camera.lookAt(c);
     fovCur=lerp(fovCur,58,Math.min(1,dt*3));camera.fov=fovCur;camera.updateProjectionMatrix();
+  }else if(G.edit&&!G.edit.walk){camera.position.set(p.pos.x,p.pos.y+1.6,p.pos.z);camera.rotation.set(p.pitch,p.yaw,0);if(camera.fov!==S.fov){camera.fov=fovCur=S.fov;camera.updateProjectionMatrix();}
   }else if(p.alive&&p.car)carCamera(p,dt);
   else{
     const ads=isADS();const it=curItem(p);
@@ -4021,6 +4073,7 @@ function updateHUD(dt){
   const rvt=p.alive&&!p.down&&p.state==='ground'?reviveTarget(p):null;
   if(rvt)pr='<b>Hold '+KN('interact')+'</b> Revive '+esc(rvt.name);
   else if(p.alive&&!p.down&&p.state==='ground'&&!p.car){const t=findInteract(p);if(t){if(t.type==='chest')pr='<b>'+KN('interact')+'</b> Open Supply Crate';else if(t.type==='car')pr=`<b>${KN('interact')}</b> ${t.v.riders[0]?'Ride in':'Drive'} the ${t.v.T.name}`;else{const L=itemLabel(t.it.item);pr=`<b>${KN('interact')}</b> Pick up <span style="color:${L.r.c}">${esc(L.t)}</span> <small style="opacity:.7">${L.r.n}</small>`;}}}
+  if(p.car&&p.seat===0&&p.car.inG&&!p.car.dead){const v=p.car,k=a=>`<b>${KN(a)}</b> `;pr=v.fixing?`Repairing… ${Math.round(v.hp/v.maxHp*100)}%`:TOUCH?'Garage: tap REPAIR or PAINT':(v.hp<v.maxHp?k('reload')+'Repair &nbsp; ':'')+k('material')+'New paint';}
   if(pr){hud.prompt.classList.remove('hidden');if(txtCache.get(hud.prompt)!==pr){txtCache.set(hud.prompt,pr);hud.prompt.innerHTML=pr;}}else hud.prompt.classList.add('hidden');
   // progress
   if(p.down||p.reviving){hud.progress.classList.remove('hidden');setT(hud.progLbl,p.down?'Knocked down · bleeding out':'Reviving '+p.reviving.f.name);hud.progFill.style.width=(p.down?Math.max(0,p.downHp):p.reviving.t/REVIVE_T*100)+'%';}
@@ -4030,6 +4083,7 @@ function updateHUD(dt){
   if(p.alive&&p.state==='bus'){if(!G.doorsOpen){cm='Boarding the Skybarge';sm='Doors open in '+Math.ceil(Math.max(0,3-G.bus.t/G.bus.speed))+' — press '+KN('map')+' for the map';}else{cm='Press '+KN('jump').toUpperCase()+' to jump';sm=TOUCH?'Drag on the right to look around':'Look around with the mouse · M opens the map';}}
   else if(p.alive&&p.state==='fall'){sm=KN('jump').toUpperCase()+' to deploy glider · '+(TOUCH?'left thumb':KN('forward')+KN('left')+KN('back')+KN('right'))+' to steer';}
   else if(p.down)sm='Crawl to a teammate · they hold '+KN('interact')+' to revive you';
+  if(G.duel)cm=duelHUD();
   if(notifyT>0){notifyT-=dt;if(!cm)cm=notifyTxt;}
   setT(hud.centerMsg,cm);hud.centerMsg.style.opacity=cm?1:0;setT(hud.subMsg,sm);
   elimT-=dt;hud.elimMsg.style.opacity=elimT>0?1:0;
@@ -4067,7 +4121,7 @@ function drawMini(){
   drawStormOnMap(ctx,W,tx,ts);
   if(p.state==='bus')drawBusPath(ctx,tx);
   ctx.font='bold 10px Rubik';ctx.textAlign='center';for(const q of POIS){const a=tx(q.x,q.z);if(a[0]<-40||a[0]>W+40||a[1]<-10||a[1]>W+10)continue;ctx.lineWidth=3;ctx.strokeStyle='#0008';ctx.strokeText(q.name,a[0],a[1]);ctx.fillStyle='#fff';ctx.fillText(q.name,a[0],a[1]);}
-  drawCars(ctx,tx,4.5);drawDrops(ctx,tx,5);drawMates(ctx,tx,4);
+  drawGarages(ctx,tx,7);drawCars(ctx,tx,4.5);drawDrops(ctx,tx,5);drawMates(ctx,tx,4);
   if(p.alive&&p.state!=='bus')drawArrow(ctx,W/2,W/2,p.yaw,7);
 }
 function buildTeamPanel(){
@@ -4100,7 +4154,7 @@ function drawBigMap(){
     taken.push({x:a[0],y:ly,w});
     ctx.save();ctx.translate(a[0],a[1]+9);ctx.rotate(Math.PI/4);ctx.fillStyle=lm?'#ffcf3f':'#ffffff';ctx.strokeStyle='#000a';ctx.lineWidth=2;ctx.fillRect(-4,-4,8,8);ctx.strokeRect(-4,-4,8,8);ctx.restore();
     label(q.name.toUpperCase(),a[0],ly,lm?'13px Bungee, Rubik':'bold 13px Rubik',lm?'#ffe27a':'#ffffff','#000b');}
-  drawCars(ctx,tx,5);drawDrops(ctx,tx,8);drawMates(ctx,tx,6);
+  drawGarages(ctx,tx,9);drawCars(ctx,tx,5);drawDrops(ctx,tx,8);drawMates(ctx,tx,6);
   const p=G.player;if(p.alive&&p.state!=='bus'){const a=tx(p.pos.x,p.pos.z);drawArrow(ctx,a[0],a[1],p.yaw,10);}
   ctx.textAlign='left';label('M — close map',12,W-14,'bold 13px Rubik','#ffffff','#000a');
 }
@@ -4479,13 +4533,13 @@ function rideCar(p,dt,mx,mz){
   if(p.seat&&pressed[KB('jump')]&&!v.riders[0]){enterCar(p,v,0);return true;}
   if(p.seat)return false;
   I.th=lerp(I.th,mz,Math.min(1,dt*7));I.st=lerp(I.st,-mx,Math.min(1,dt*(mx?6:10)));I.hb=!!keys[KB('jump')];
-  if(clickL&&!(v.hornT>G.time)){v.hornT=G.time+0.5;sfx('horn',0.8,v.T.sound);if(G.online)netEv({k:'horn',i:v.id});}
+  tickGarage(p,v,dt);if(clickL&&!(v.hornT>G.time)){v.hornT=G.time+0.5;sfx('horn',0.8,v.T.sound);if(G.online)netEv({k:'horn',i:v.id});}
   return true;
 }
 function carButtons(){
   const p=G&&G.player,on=!!(p&&p.car),dr=on&&p.seat===0;document.body.classList.toggle('driving',dr);$('carDash').classList.toggle('hidden',!on);$('carHelp').classList.toggle('hidden',!on||TOUCH);
   if(on)$('carHelp').textContent=dr?`${KN('forward')} ${KN('left')} ${KN('back')} ${KN('right')} drive  ·  ${KN('jump')} handbrake  ·  click horn  ·  ${KN('interact')} get out`:`${KN('jump')} take the wheel when it's free  ·  you can shoot  ·  ${KN('interact')} get out`;
-  if(TOUCH){const t=(k,a)=>{document.querySelector(`#touch [data-t=${k}]`).textContent=a;};t('jump',dr?'BRAKE':on?'DRIVE':'JUMP');t('interact',on?'EXIT':'USE');t('fire',dr?'HORN':'FIRE');}
+  if(TOUCH){const t=(k,a)=>{document.querySelector(`#touch [data-t=${k}]`).textContent=a;};t('jump',dr?'BRAKE':on?'DRIVE':'JUMP');t('interact',on?'EXIT':'USE');t('fire',dr?'HORN':'FIRE');t('reload',dr?'REPAIR':'RELOAD');t('build',dr?'PAINT':'BUILD');}
 }
 
 /* ---- every frame ---- */
@@ -4604,8 +4658,416 @@ function netRider(f,m){
 function carEvent(e,f){
   const v=cars[e.i|0];if(!v)return;
   if(e.k==='vdmg')damageCar(v,clamp(+e.d||0,0,500),f||null,true);
+  else if(e.k==='cfix'){if(v.dead||!f||f!==v.riders[0]||!Number.isFinite(e.h)||!Number.isFinite(e.c))return;v.hp=clamp(e.h,1,v.maxHp);const c=e.c|0;if(c>=0&&c<PAINTS.length&&c!==v.paint)paintCar(v,c);}
   else if(e.k==='horn')sfx('horn',0.8*carNear(v),v.T.sound);
   else if(e.k==='veh'&&!(v.riders[0]&&v.riders[0].isPlayer)){v.owner=null;applyCarNet(v,e.s);}
+}
+
+/* ================= GARAGES: drive in to repair or repaint ================= */
+let garages=[];
+const PAINTS=['#b3141d','#e2571a','#f0b400','#8fbf1f','#1f6b3a','#2a9fc4','#1450b8','#5b2fa8','#d8478f','#e9ecef','#8f979f','#17191d'];
+const GAR={W:4.2,D:4.8,H:3.9,door:2.9};   // half width, half depth, height and half the door
+function garageSign(c){return carGeos['sign'+c]||(carGeos['sign'+c]=(()=>{const k=document.createElement('canvas');k.width=512;k.height=128;const g=k.getContext('2d');g.fillStyle='#11151f';g.fillRect(0,0,512,128);g.strokeStyle=c;g.lineWidth=8;g.strokeRect(8,8,496,112);
+  g.fillStyle='#fff';g.font='58px Bungee, Rubik, sans-serif';g.textAlign='center';g.fillText('GARAGE',290,70);g.fillStyle=c;g.font='800 24px Rubik, sans-serif';g.fillText('REPAIR  ·  PAINT',290,104);wrench(g,74,64,36,c);
+  const t=new THREE.CanvasTexture(k);t.anisotropy=4;return new THREE.MeshBasicMaterial({map:t});})());}
+function wrench(g,x,y,r,c){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.strokeStyle=c;g.lineCap='butt';g.lineWidth=r*0.42;g.beginPath();g.moveTo(0,r);g.lineTo(0,-r*0.35);g.stroke();g.lineWidth=r*0.36;g.beginPath();g.arc(0,-r*0.65,r*0.42,-Math.PI*0.28,Math.PI*1.28);g.stroke();g.restore();}
+// spots beside the roads, picked from the match seed so they are the same for everyone online
+function buildGarages(seed){
+  const r=mulberry(seed^0x6a4a6e),near=[];garages=[];
+  for(const flat of [0.9,1.4,1.9])for(let i=0;i<ROADS.length*12&&garages.length<6;i++){
+    const s=ROADS[r()*ROADS.length|0],dx=s.bx-s.ax,dz=s.bz-s.az,L=Math.hypot(dx,dz)||1,k=r()<0.5?1:-1,nx=-dz/L*k,nz=dx/L*k,at=r(),off=13+r()*6;if(Math.max(Math.abs(nx),Math.abs(nz))<0.8)continue;
+    const x=s.ax+dx*at+nx*off,z=s.az+dz*at+nz*off,ry=Math.abs(nx)>Math.abs(nz)?(nx>0?Math.PI*1.5:Math.PI/2):(nz>0?Math.PI:0);
+    if(Math.abs(x)>HALF*0.85||Math.abs(z)>HALF*0.85||garages.some(g=>Math.hypot(g.x-x,g.z-z)<110)||onLake(x,z)||riverDist(x,z)<16)continue;
+    const T=(u,v)=>[x+u*Math.cos(ry)+v*Math.sin(ry),z-u*Math.sin(ry)+v*Math.cos(ry)];let lo=1e9,hi=-1e9;
+    for(let u=-5;u<=5;u+=2.5)for(let v=-5.5;v<=9;v+=2.4){const h=getH(...T(u,v));lo=Math.min(lo,h);hi=Math.max(hi,h);}
+    if(lo<1.8||hi-lo>flat)continue;
+    if(queryColliders(...T(0,0),5.6,near).length||queryColliders(...T(0,8),4,near).length||roadDist(...T(0,-4.8))<9||roadDist(...T(0,4.8))<4)continue;
+    makeGarage(x,z,hi+0.08,ry,['#ff9a3c','#3cc8ff','#ff4f5e','#7ddc4a'][garages.length%4]);
+  }
+}
+function makeGarage(x,z,y,ry,accent){
+  const {W,D,H,door}=GAR,co=Math.round(Math.cos(ry)),si=Math.round(Math.sin(ry)),T=(u,v)=>[x+u*co+v*si,z-u*si+v*co],B=new Batch(),P=new Panels(),lit=new Panels(),parts=[];
+  const solid=(u0,u1,y0,y1,v0,v1,o)=>{const a=T(u0,v0),b=T(u1,v1);parts.push(Object.assign({aabb:{minX:Math.min(a[0],b[0]),maxX:Math.max(a[0],b[0]),minZ:Math.min(a[1],b[1]),maxZ:Math.max(a[1],b[1]),minY:y+y0,maxY:y+y1}},o));};
+  const box=(u0,u1,y0,y1,v0,v1,col,tex=0,hit=true)=>{B.box(u0,u1,y0,y1,v0,v1,col,tex);if(hit)solid(u0,u1,y0,y1,v0,v1);};
+  const wall='#d9d5cb',base='#5b6470',t=0.22;
+  box(-W-0.3,W+0.3,-2.6,0,-D-0.3,D+0.2,'#9a9c9e',0.5);                                                        // floor slab
+  for(const k of [-1,1]){const a=k<0?-W:W-t,b=k<0?-W+t:W;box(a,b,0,H,-D,D,wall,0.7);B.box(a-0.03,b+0.03,0,0.95,-D-0.03,D+0.03,base,0.6);
+    box(k<0?-W+t:door,k<0?-door:W-t,0,H,D-t,D,wall,0.7);B.box(k<0?-W-0.03:door,k<0?-door:W+0.03,0,0.95,D-t-0.02,D+0.03,base,0.6);
+    P.part(GEO.box,'#e9eef2',k*(W+0.005),2.3,-1.2,0.06,1.0,2.4);lit.part(GEO.box,'#cfe9f5',k*(W+0.01),2.3,-1.2,0.08,0.82,2.2);lit.part(GEO.box,'#cfe9f5',k*(W-t),2.3,-1.2,0.02,0.82,2.2);for(const q of [-1.2,-0.47,0.26])P.part(GEO.box,'#e9eef2',k*(W+0.03),2.3,q-0.35,0.06,0.9,0.05);   // windows
+    // striped guard posts by the door
+    const g=T(k*(door+0.35),D+0.75);for(let i=0;i<5;i++)P.part(ROD,i%2?'#16181c':'#f2c230',k*(door+0.35),0.11+i*0.2,D+0.75,0.11,0.2,0.11);solid(k*(door+0.35)-0.11,k*(door+0.35)+0.11,-0.6,1,D+0.64,D+0.86);
+    // the two posts of the car lift, with folded arms
+    box(k*2.35-0.14,k*2.35+0.14,0,3.1,-0.55,-0.2,accent,0.15);P.part(GEO.box,'#2b3038',k*2.35,0.02,-0.38,0.55,0.05,0.7);for(const q of [-1,1])P.part(GEO.box,'#2b3038',k*2.12,0.16,-0.38+q*0.62,0.1,0.08,1.1,0,k*q*0.16);P.part(GEO.box,'#2b3038',k*2.2,1.3,-0.38,0.06,0.3,0.14);
+  }
+  P.part(GEO.box,'#2b3038',0,3.1,-0.38,4.95,0.1,0.22);
+  box(-W+t,W-t,0,H,-D,-D+t,wall,0.7);B.box(-W-0.03,W+0.03,0,0.95,-D-0.03,-D+t+0.02,base,0.6);
+  box(-door,door,3.2,H,D-t,D,wall,0.7);box(-W-0.25,W+0.25,H,H+0.25,-D-0.25,D+0.25,'#4a515b',0.6);              // above the door, and the roof
+  for(const [a,b,c,d] of [[-W-0.25,W+0.25,D+0.05,D+0.25],[-W-0.25,W+0.25,-D-0.25,-D-0.05],[-W-0.25,-W-0.05,-D,D],[W+0.05,W+0.25,-D,D]])B.box(a,b,H+0.25,H+0.6,c,d,accent,0.2);
+  box(1.4,2.8,H+0.25,H+1.1,-3,-1.6,'#aab0b6',0.5);P.part(ROD,'#30353c',2.1,H+1.12,-2.3,0.5,0.05,0.5);            // roof fan
+  // rolled-up door, its rails, and the sign
+  P.part(ROD,'#8d949c',0,3.32,D-t-0.28,0.27,door*2,0.27,0,0,Math.PI/2);for(let i=0;i<4;i++)P.part(GEO.box,i%2?'#9aa1a9':'#b4bac1',0,3.14-i*0.09,D-t-0.06,door*2,0.085,0.05);for(const k of [-1,1])P.part(GEO.box,'#6b727a',k*(door-0.04),1.6,D-t-0.05,0.08,3.2,0.1);
+  // floor: painted bay, tyre marks, drain
+  for(const k of [-1,1])P.part(GEO.box,'#e8bd2c',k*1.6,0.006,0.3,0.1,0.012,7.4);P.part(GEO.box,'#e8bd2c',0,0.006,-3.4,3.3,0.012,0.1);for(const k of [-0.75,0.75])P.part(GEO.box,'#6f7173',k,0.004,1.2,0.24,0.008,5.6);P.part(GEO.box,'#3c4046',0,0.005,3.2,0.9,0.012,0.25);
+  // left: workbench, vice, pegboard with tools; back: red tool chest and paint shelf; right: tyres and drums
+  box(-W+t,-W+0.95,0.86,0.96,-3.2,0.4,'#a9753f',0.7);for(const q of [-3.1,0.3])P.part(GEO.box,'#3a4048',-W+0.6,0.43,q,0.66,0.86,0.08);P.part(GEO.box,'#3a4048',-W+0.58,0.3,-1.4,0.62,0.05,3.4);
+  P.part(GEO.box,'#39506b',-W+t+0.03,1.75,-1.4,0.04,0.95,3);for(let i=0;i<9;i++){const q=-2.7+i*0.32,c=['#c9ced4','#d8392b','#c9ced4'][i%3],h=0.34+(i*7%4)*0.09;P.part(GEO.box,c,-W+t+0.07,1.85,q,0.03,h,0.045);P.part(i%2?ROD:GEO.box,'#aab0b8',-W+t+0.07,1.85+h/2,q,0.05,0.07,0.09);}
+  P.part(GEO.box,'#2f6f9a',-W+0.7,1.06,0,0.16,0.2,0.3);P.part(GEO.box,'#c03328',-W+0.55,1.05,-2.6,0.3,0.18,0.5);P.part(ROD,'#d9dde2',-W+0.6,1.02,-1.9,0.09,0.12,0.09);
+  box(-1.9,-0.4,0,1.25,-D+t,-D+t+0.55,'#c22a22',0.1);for(let i=0;i<6;i++){P.part(GEO.box,'#a3201a',-1.15,0.17+i*0.19,-D+t+0.56,1.4,0.165,0.02);P.part(GEO.box,'#d9dde2',-1.15,0.21+i*0.19,-D+t+0.585,1.1,0.022,0.025);}
+  for(let j=0;j<3;j++){P.part(GEO.box,'#6b727a',1.7,0.75+j*0.6,-D+t+0.2,2.6,0.05,0.38);for(let i=0;i<8;i++){const c=PAINTS[(i+j*5)%12];P.part(ROD,'#c9ced4',0.6+i*0.31,0.9+j*0.6,-D+t+0.2,0.105,0.25,0.105);P.part(ROD,c,0.6+i*0.31,0.9+j*0.6,-D+t+0.2,0.109,0.15,0.109);}}for(const q of [0.42,2.98])P.part(GEO.box,'#6b727a',q,1.05,-D+t+0.2,0.05,2.1,0.38);solid(0.4,3,0,2,-D+t,-D+t+0.4);
+  const ring=new THREE.TorusGeometry(0.27,0.115,8,18);for(const [q,n] of [[-2.6,4],[-1.85,3]])for(let i=0;i<n;i++)P.part(ring,'#1a1b1e',W-0.68,0.12+i*0.23,q,1,1,1,Math.PI/2);ring.dispose();solid(W-1.08,W-t,0,0.95,-3,-1.45);
+  for(const [q,c] of [[0.6,'#2a6fb0'],[1.3,'#2f7d46']]){P.part(ROD,c,W-0.62,0.46,q,0.3,0.92,0.3);for(const e of [0.02,0.32,0.62,0.9])P.part(ROD,c,W-0.62,e,q,0.32,0.03,0.32);}solid(W-0.92,W-t,0,0.92,0.3,1.6);
+  for(const k of [-1.7,1.7]){P.part(GEO.box,'#e6e9ec',k,H-0.1,0.4,0.22,0.08,4.4);lit.part(GEO.box,'#ffffff',k,H-0.16,0.4,0.13,0.06,4.2);}
+  lit.part(GEO.box,accent,0,3.12,D+0.04,door*2,0.06,0.06);for(const k of [-1,1])lit.part(GEO.box,accent,k*(door+0.03),1.6,D+0.04,0.06,3.1,0.06);   // neon around the door
+  // driveway down to the ground
+  let len=5;while(len<9&&(y-getH(...T(0,D+0.2+len)))/len>0.2)len+=0.5;const end=D+0.2+len,e=T(0,end),g0=Math.min(y-0.05,Math.min(getH(...T(-2.6,end)),getH(...e),getH(...T(2.6,end)))),rise=y-g0;
+  B.slab([-3,0,D+0.2],[3,0,D+0.2],[3,-rise,end],[-3,-rise,end],1.4,'#8b8d90',0.6,'#7a7c80','#555');solid(-3,3,-rise,0,D+0.2,end,{ramp:{len,rise,level:g0,ox:e[0],oz:e[1],dx:-si,dz:-co}});
+  const root=new THREE.Group();scene.add(root);const shell=B.mesh(PM('rock',0.35),x,y,z,ry),mk=(p,m,s)=>{const g=p.geo();disposables.push(g);const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=s;root.add(o);return o;};
+  root.position.set(x,y,z);root.rotation.y=ry;const pm=M('#ffffff',{vertexColors:true,flatShading:false,roughness:0.55,metalness:0.15}),bm=new THREE.MeshBasicMaterial({vertexColors:true});disposables.push(bm);
+  const props=mk(P,pm,true);mk(lit,bm,false);const sg=new THREE.PlaneGeometry(4.6,1.15);disposables.push(sg);const sign=new THREE.Mesh(sg,garageSign(accent));sign.position.set(0,H+0.72,D+0.29);root.add(sign);const sb=new THREE.Mesh(GEO.box,M('#22262e'));sb.scale.set(4.75,1.3,0.12);sb.position.set(0,H+0.72,D+0.22);root.add(sb);
+  for(const v of [-2,2.4]){const q=T(0,v);glowAt(q[0],y+3.4,q[1],3.2,'#fff4d8',0.22);}
+  const hx=Math.abs(si)?D:W,hz=Math.abs(si)?W:D;
+  makeSolid({root,meshes:[shell,props],extras:[shell],parts,aabb:{minX:x-hx-5,maxX:x+hx+5,minY:y-3,maxY:y+H+1.4,minZ:z-hz-5,maxZ:z+hz+5},hp:1e9,mat:'stone',kind:'house',color:'#b9b5aa'});
+  HOUSES.push({x0:x-hx,x1:x+hx,z0:z-hz,z1:z+hz,c:accent});garages.push({x,y,z,co,si,accent});
+}
+const inGarage=v=>garages.find(g=>{const dx=v.pos.x-g.x,dz=v.pos.z-g.z,u=dx*g.co-dz*g.si,w=dx*g.si+dz*g.co;return Math.abs(u)<2.4&&Math.abs(w)<4.2&&Math.abs(v.pos.y-g.y)<1;});
+function paintCar(v,i,quiet){v.paint=i;v.color=PAINTS[i];if(!v.dead)v.body.material=carMat(v.color);if(!quiet&&v.pos.distanceTo(camera.position)<60){sfx('spray',0.6*carNear(v));for(let k=0;k<5;k++)dust(v.pos.clone().add(new V3(rand(-1.4,1.4),rand(0.3,1.1),rand(-1.4,1.4))),1,1.1,v.color);}}
+const fixEv=v=>{if(G.online)netEv({k:'cfix',i:v.id,h:Math.ceil(v.hp),c:v.paint===undefined?-1:v.paint});};
+function tickGarage(p,v,dt){   // the driver, stopped inside a garage
+  const on=!!inGarage(v)&&Math.hypot(v.vel.x,v.vel.z)<1.5&&!v.dead;document.body.classList.toggle('garage',v.inG=on);if(!on&&v.fixing){v.fixing=false;fixEv(v);}
+  if(!on)return;
+  if(pressed[KB('reload')]){if(v.hp>=v.maxHp)notify('Already in perfect shape',1.4);else v.fixing=true;}
+  if((pressed[KB('material')]||pressed[KB('build')])&&!(v.paintT>G.time)){v.paintT=G.time+0.3;paintCar(v,((v.paint===undefined?PAINTS.indexOf(v.color):v.paint)+1)%PAINTS.length);fixEv(v);}
+  if(v.fixing){v.hp=Math.min(v.maxHp,v.hp+v.maxHp*0.22*dt);
+    if((v.fixT=(v.fixT||0)-dt)<=0){v.fixT=0.32;sfx('pick',0.45);const q=v.pos.clone().add(new V3(rand(-1,1),rand(0.4,1),rand(-1.6,1.6)));puff(q,'#ffd27a');puff(q,'#fff1b8');fixEv(v);}
+    if(v.hp>=v.maxHp){v.fixing=false;notify('Good as new',1.6);sfx('door',0.6);fixEv(v);}}
+}
+function drawGarages(ctx,tx,r){for(const g of garages){const a=tx(g.x,g.z);if(a[0]<-9||a[1]<-9||a[0]>709||a[1]>709)continue;ctx.fillStyle='#ff9a3c';ctx.strokeStyle='#3a1a00';ctx.lineWidth=2;ctx.beginPath();ctx.arc(a[0],a[1],r,0,7);ctx.fill();ctx.stroke();wrench(ctx,a[0],a[1],r*0.62,'#2a1400');}}
+
+/* ================= SMALL MAPS: 1v1 arenas and Creator Island =================
+   A small map is {n: name, t: theme (one of MAPS), d: pieces}. In d every piece is 6 characters, base 36:
+   type, x, height level, z, turn, colour. The grid is 24 x 24 cells of 4 m, 12 levels of 2 m.
+   Saved and published maps use these numbers: only ever add new pieces or colours at the END of a list. */
+const CN=24,CLV=12,CGY=4,CMAX=500,CHALF=CN*2;
+const PIECES=[{n:'Block',k:'solid',h:2},{n:'Half block',k:'solid',h:1},{n:'Wall',k:'edge',h:2},{n:'Cover',k:'edge',h:1},{n:'Window',k:'edge',h:2},{n:'Doorway',k:'edge',h:2},{n:'Floor',k:'floor',h:0},
+  {n:'Ramp',k:'solid',h:2},{n:'Low ramp',k:'solid',h:1},{n:'Pillar',k:'solid',h:2},{n:'Crate',k:'solid',h:1},{n:'Tree',k:'solid',h:3},{n:'Lamp',k:'solid',h:3},{n:'Spawn',k:'spawn',h:1}];
+const SPAWN=13,CDIR=[[1,0],[0,1],[-1,0],[0,-1]];
+const PCOLS=[['#c6ccd4','stone',1],['#f2efe8','stone',0.25],['#3c434f','stone',0.5],['#c58d55','wood',1],['#74502f','wood',1],['#ffffff','brick',1],['#9aa6b5','metal',1],['#d8453c','metal',0.5],['#f08a2c','metal',0.5],
+  ['#f4c531','metal',0.5],['#4fae58','metal',0.5],['#2f7ddb','metal',0.5],['#8a55d6','metal',0.5],['#35dcff','metal',-0.7]];
+function parsePieces(d){
+  const ps=[];d=String(d||'');
+  for(let i=0;i+6<=d.length&&ps.length<CMAX;i+=6){const [t,x,y,z,r,c]=[0,1,2,3,4,5].map(k=>parseInt(d[i+k],36)),p={t,x,y,z,r,c};
+    if(PIECES[t]&&x<CN&&z<CN&&r<4&&PCOLS[c]&&!pieceProblem(ps,p))ps.push(p);}
+  return ps;
+}
+const packPieces=ps=>ps.map(p=>[p.t,p.x,p.y,p.z,p.r,p.c].map(v=>v.toString(36)).join('')).join('');
+const cleanMapName=n=>String(n||'').replace(/[^A-Za-z0-9 _'!-]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
+// maps come from other players: anything that isn't a proper piece is dropped
+function cleanMap(m){if(!m||typeof m!=='object')return null;return {n:cleanMapName(m.n)||'My map',t:mapOf(m.t).id,d:packPieces(parsePieces(m.d))};}
+const spawnCount=m=>parsePieces(m.d).filter(p=>p.t===SPAWN).length;
+// why a piece can't go there ('' = it can)
+function pieceProblem(ps,n){
+  const N=PIECES[n.t];if(!(n.x>=0&&n.z>=0&&n.y>=0&&n.x<CN&&n.z<CN)||n.y+Math.max(1,N.h)>CLV)return 'Outside the building area';
+  if(ps.length>=CMAX)return 'That is the limit: '+CMAX+' pieces';
+  if(n.t===SPAWN&&ps.filter(p=>p.t===SPAWN).length>=8)return 'A map can have 8 spawns';
+  for(const p of ps){if(p.x!==n.x||p.z!==n.z)continue;const P=PIECES[p.t],over=n.y<p.y+P.h&&p.y<n.y+N.h;
+    if(P.k==='floor'&&N.k==='floor'&&p.y===n.y)return 'Something is already there';
+    if(P.k==='edge'&&N.k==='edge'&&p.r===n.r&&over)return 'Something is already there';
+    if((P.k==='solid'||P.k==='spawn')&&(N.k==='solid'||N.k==='spawn')&&over)return 'Something is already there';}
+  return '';
+}
+// boxes of a piece: f = the way it faces, s = sideways, y up from its level; F() turns them into the world
+function pieceShape(p,B){
+  const X=p.x*4+2-CHALF,Z=p.z*4+2-CHALF,Y=CGY+p.y*2,[dx,dz]=CDIR[p.r],[col,,tex]=PCOLS[p.c],out=[];
+  const W=(f,y,s)=>[X+dx*f-dz*s,Y+y,Z+dz*f+dx*s];
+  const box=(f0,f1,s0,s1,y0,y1,o={})=>{const a=W(f0,y0,s0),b=W(f1,y1,s1),q={minX:Math.min(a[0],b[0]),maxX:Math.max(a[0],b[0]),minY:a[1],maxY:b[1],minZ:Math.min(a[2],b[2]),maxZ:Math.max(a[2],b[2])};
+    if(B&&!o.hide)B(o.c||p.c).box(q.minX,q.maxX,q.minY,q.maxY,q.minZ,q.maxZ,o.col||col,o.tex!==undefined?o.tex:tex);
+    if(!o.ghost)out.push({aabb:q,floorLike:!!o.floor});else if(o.pick)out.push({aabb:q,pick:true});return q;};
+  const ramp=h=>{
+    if(B){const b=B(p.c),A=W(-2,0,-2),A2=W(-2,0,2),C=W(2,h,-2),C2=W(2,h,2),D=W(2,0,-2),D2=W(2,0,2),up=[-dx,1,-dz];
+      b.quad(A,A2,C2,C,col,tex,up);b.quad(D,D2,C2,C,col,tex,[dx,0,dz]);b.quad(A,D,C,C,col,tex,[dz,0,-dx]);b.quad(A2,D2,C2,C2,col,tex,[-dz,0,dx]);b.quad(A,A2,D2,D,col,tex,[0,-1,0]);}
+    const o=W(-2,0,0);out.push({aabb:{minX:X-2,maxX:X+2,minZ:Z-2,maxZ:Z+2,minY:Y,maxY:Y+h},ramp:{len:4,rise:h,level:Y,ox:o[0],oz:o[2],dx,dz}});
+    for(let f=-1;f<2;f+=0.5)box(f,f+0.5,-2,2,0,h*(f+2)/4-0.1,{hide:1});   // so nobody walks into the wedge from the side or the back
+  };
+  switch(p.t){
+    case 0:box(-2,2,-2,2,0,4);break;
+    case 1:box(-2,2,-2,2,0,2);break;
+    case 2:box(1.72,2,-2,2,0,4);break;
+    case 3:box(1.66,2,-2,2,0,1.25);break;
+    case 4:box(1.72,2,-2,2,0,1.15);box(1.72,2,-2,2,2.9,4);box(1.72,2,-2,-1.2,1.15,2.9);box(1.72,2,1.2,2,1.15,2.9);break;
+    case 5:box(1.72,2,-2,-0.95,0,4);box(1.72,2,0.95,2,0,4);box(1.72,2,-0.95,0.95,2.7,4);break;
+    case 6:box(-2,2,-2,2,-0.13,0.13,{floor:1});break;
+    case 7:ramp(4);break;
+    case 8:ramp(2);break;
+    case 9:box(-0.55,0.55,-0.55,0.55,0,4);box(-0.75,0.75,-0.75,0.75,0,0.3);box(-0.75,0.75,-0.75,0.75,3.7,4);break;
+    case 10:box(-0.85,0.85,-0.85,0.85,0,1.7);for(const s of [-1,1])for(const f of [-1,1])box(f*0.8-0.1,f*0.8+0.1,s*0.8-0.1,s*0.8+0.1,-0.02,1.76,{ghost:1,col:'#3c434f',tex:0.3});break;
+    case 11:{box(-0.28,0.28,-0.28,0.28,0,1.8,{col:'#74502f',tex:0.3});if(!B)break;const b=B(p.c),leaf=p.c<7?'#4f9e4c':col;
+      for(const [y,r,h] of [[1.4,1.75,2],[2.6,1.4,1.8],[3.8,1,1.9]])for(let i=0;i<7;i++){const a=i/7*6.283,c=(i+1)/7*6.283,P=W(Math.cos(a)*r,y,Math.sin(a)*r),Q=W(Math.cos(c)*r,y,Math.sin(c)*r),T=W(0,y+h,0),O=W(0,y,0);
+        b.quad(P,Q,T,T,leaf,0.2,[P[0]+Q[0]-2*X,1,P[2]+Q[2]-2*Z]);b.quad(P,Q,O,O,leaf,0.2,[0,-1,0]);}break;}
+    case 12:box(-0.25,0.25,-0.25,0.25,0,0.25,{col:'#2b313c'});box(-0.09,0.09,-0.09,0.09,0.25,3.6,{col:'#2b313c'});box(-0.3,0.3,-0.3,0.3,3.6,4.2,{col:p.c===2?'#ffe9b0':col,tex:-0.9,ghost:1});box(-0.38,0.38,-0.38,0.38,4.2,4.32,{col:'#2b313c',ghost:1});break;
+    case 13:box(-1.3,1.3,-1.3,1.3,0,0.05,{ghost:1,pick:1,col:'#22304a',tex:0});box(-1,1,-0.14,0.14,0.05,0.08,{ghost:1,col:'#35dcff',tex:-0.9});box(0.5,0.78,-0.6,0.6,0.05,0.08,{ghost:1,col:'#35dcff',tex:-0.9});break;
+  }
+  return out;
+}
+const PIECE_SCALE={stone:0.25,wood:0.3,metal:0.3,brick:0.35};
+function dropMesh(m){scene.remove(m);const i=disposables.indexOf(m.geometry);if(i>=0)disposables.splice(i,1);m.geometry.dispose();}
+// all pieces become up to four meshes (one per texture) and one unbreakable solid; the editor calls this again after every change
+function buildPieces(){
+  const C=G.custom,Bs={},parts=[],B=c=>{const t=PCOLS[c][1];return Bs[t]||(Bs[t]=new Batch());};
+  for(const m of C.meshes)dropMesh(m);rayTargets=rayTargets.filter(m=>!m.userData.ref||m.userData.ref!==C.solid);buckets=new Map();solids=[];G.solidById.clear();
+  for(const p of C.ps){p.b=pieceShape(p,B);for(const q of p.b)if(!q.pick)parts.push(q);}
+  C.meshes=Object.keys(Bs).map(t=>Bs[t].mesh(PM(t,PIECE_SCALE[t],0.8),0,0,0,0));
+  C.solid=makeSolid({meshes:C.meshes,parts,hp:1e9,perm:true,harvest:'stone',kind:'custom',color:'#c6ccd4',aabb:{minX:-CHALF,maxX:CHALF,minY:CGY,maxY:CGY+CLV*2,minZ:-CHALF,maxZ:CHALF}});
+  C.cells=new Map();for(const p of C.ps){const k=p.x*CN+p.z;if(!C.cells.has(k))C.cells.set(k,[]);C.cells.get(k).push(p);}
+}
+// the ground of a small map: a flat square island in the sea
+function flatH(x,z){const d=Math.max(Math.abs(x),Math.abs(z))*0.75+Math.hypot(x,z)*0.25+(vnoise(x*0.09,z*0.09)-0.5)*4;return lerp(CGY,-7,smooth(58,72,d));}
+function buildSmallMap(){
+  SEED=7;LOOK='';MOUNTAIN=null;BIOMES=null;POIS=[];ROADS=[];RIVER=[];LAKES=[];HOUSES=[];BRIDGES=[];
+  buildTerrain();buildSky();buildPieces();buildAmbient();
+}
+
+/* ---- the three arenas: every piece is placed twice, turned half way round, so both sides are equal ---- */
+const ARENAS=(()=>{
+  const make=(id,n,sub,t,fn)=>{const ps=[],put=(t,x,y,z,r=0,c=0)=>{for(const p of [{t,x,y,z,r,c},{t,x:CN-1-x,y,z:CN-1-z,r:(r+2)%4,c}])if(!pieceProblem(ps,p))ps.push(p);};
+    const ring=(a,c1,c2)=>{const b=CN-1-a;for(let i=a;i<=b;i++){const c=i%3===0?c2:c1;put(0,i,0,a,0,c);put(0,a,0,i,0,c);}};
+    fn(put,ring);return {id,sub,m:{n,t,d:packPieces(ps)}};};
+  return [
+    make('pit','The Pit','A raised stage in the middle, cover all around','isle',(put,ring)=>{
+      ring(5,0,2);put(SPAWN,7,0,11,0);for(let x=10;x<=13;x++)for(let z=10;z<=13;z++)put(1,x,0,z,0,(x+z)%2?2:0);
+      put(8,9,0,11,0,8);put(8,9,0,12,0,8);put(8,11,0,9,1,8);put(8,12,0,9,1,8);
+      put(9,10,1,10,0,2);put(9,13,1,10,0,2);put(10,11,1,12,0,3);
+      put(3,8,0,9,0,8);put(3,8,0,14,0,8);put(2,9,0,7,1,0);put(4,10,0,7,1,0);put(5,13,0,7,1,0);put(0,7,0,7,0,2);put(1,8,0,7,0,2);put(10,15,0,8,0,3);put(10,6,0,14,0,3);put(12,6,0,6,0,2);put(12,17,0,6,0,2);}),
+    make('yard','Box Yard','Stacked containers and tight corners','dune',(put,ring)=>{
+      ring(5,6,2);put(SPAWN,6,0,6,0);
+      for(const [x,z,c,y] of [[8,7,7,0],[9,7,7,0],[8,7,11,2],[8,9,10,0],[8,10,10,0],[11,8,8,0],[12,8,8,0],[11,8,9,2],[10,11,11,0],[7,12,7,0],[7,13,7,0],[14,7,10,0],[15,10,9,0],[15,11,9,0]])put(0,x,y,z,0,c);
+      put(7,10,0,7,2,6);put(7,13,0,8,2,6);put(7,8,0,11,3,6);put(1,6,0,10,0,6);put(10,9,0,12,0,3);put(10,13,0,6,0,3);put(10,11,0,10,0,4);put(3,6,0,8,1,9);put(12,17,0,11,0,2);put(6,10,2,8,0,6);}),
+    make('towers','Twin Towers','Two towers with a bridge between them','night',(put,ring)=>{
+      ring(4,2,12);put(SPAWN,6,0,9,0);
+      for(const [x,z] of [[7,11],[8,11],[7,12],[8,12]]){put(6,x,2,z,0,6);put(6,x,4,z,0,6);}
+      for(const z of [11,12]){put(4,7,0,z,2,0);put(4,7,2,z,2,0);put(3,7,4,z,2,13);}
+      for(const x of [7,8]){put(x===7?5:2,x,0,11,3,0);put(4,x,2,11,3,0);put(3,x,4,11,3,13);put(2,x,0,12,1,0);put(4,x,2,12,1,0);put(3,x,4,12,1,13);}
+      put(5,8,0,11,0,0);put(2,8,0,12,0,0);
+      for(let x=9;x<=11;x++){put(6,x,2,11,0,6);put(6,x,2,12,0,6);put(3,x,2,11,3,13);put(3,x,2,12,1,13);}
+      put(7,8,0,10,2,6);put(0,7,0,10,0,2);put(7,9,0,9,2,6);
+      put(9,11,0,11,0,2);put(1,11,0,8,0,2);put(8,10,0,8,0,2);put(10,13,0,8,0,3);put(10,8,0,15,0,3);put(3,11,0,14,3,8);put(3,6,0,14,0,8);put(3,14,0,6,1,8);put(12,5,0,5,0,2);put(12,18,0,5,0,2);put(12,12,0,6,0,2);}),
+  ];
+})();
+
+/* ================= DUELS (1v1 arena, and matches on creator maps) =================
+   Every player is on their own. Last one standing takes the round, first to 3 rounds wins.
+   Online, the first player still here decides each round, so everybody sees the same score. */
+const DUEL_WINS=3,DUEL_KIT=[['ar',2],['shotgun',2],['smg',2],['sniper',1]];
+const duelIn=()=>G.fighters.filter(f=>!G.gone||!G.gone.has(f.netId)).sort((a,b)=>a.netId<b.netId?-1:1);
+const duelLive=()=>G.duel.phase==='play'&&performance.now()>=G.duel.liveAt;
+const duelHost=()=>!G.online||G.botHostId===G.me;
+function duelStart(){G.duel={n:0,phase:'wait',t:0,liveAt:0,next:0,endAt:0,score:{},at:performance.now()};for(const f of G.fighters)G.duel.score[f.netId]=0;duelPlace();}
+function duelPlace(){   // everyone back to a spawn with full health and the same kit
+  const D=G.duel,sp=G.custom.ps.filter(p=>p.t===SPAWN),L=duelIn(),gap=Math.max(1,Math.floor(sp.length/L.length));
+  for(const f of L){
+    const s=sp[(L.indexOf(f)*gap+D.n)%sp.length]||{x:11,y:0,z:11,r:0},[dx,dz]=CDIR[s.r];
+    f.pos.set(s.x*4+2-CHALF,CGY+s.y*2+0.1,s.z*4+2-CHALF);f.vel.set(0,0,0);f.yaw=Math.atan2(-dx,-dz);f.pitch=0;
+    Object.assign(f,{alive:true,down:false,state:'ground',hp:100,shield:100,reload:null,using:null,buildMode:false,deathT:0,emoteT:0,bloom:0,inStorm:false,fireCd:0});f.model.group.visible=true;
+    if(!rayTargets.includes(f.hitbox))rayTargets.push(f.hitbox);
+    if(f.isRemote)f.netPos.copy(f.pos);
+    else{DUEL_KIT.forEach(([id,r],i)=>{f.slots[i+1]={kind:'weapon',id,rarity:r,ammoIn:WEAPONS[id].mag};});f.slots[5]={kind:'heal',id:'shieldcell',count:3};
+      for(const k in f.ammo)f.ammo[k]=300;for(const k of MATKEYS)f.mats[k]=200;f.sel=1;updateHeld(f);if(f.ai){f.ai=makeBotAI();f.ai.lp.copy(f.pos);}}
+  }
+  G.spectate=null;
+}
+function duelRound(){   // the next round
+  const D=G.duel;D.n++;D.phase='play';D.t=0;D.endAt=0;D.liveAt=performance.now()+3000;
+  for(const s of solids)if(s.kind==='build'){s.dead=true;scene.remove(s.root);G.solidById.delete(s.netId);}
+  solids=solids.filter(s=>!s.dead);rayTargets=rayTargets.filter(m=>!m.userData.ref||!m.userData.ref.dead);buildKeys.clear();
+  for(const it of items)if(!it.dead)removeItem(it);
+  duelPlace();sfx('pickup',0.5);
+}
+// e: {k:'round', n: the round that ended (0 = everyone is here, begin), w: who won it, s: rounds won, e: 1 = the match is over}
+function duelResult(e){
+  const D=G.duel;if(!D||D.done||D.phase==='end'||e.n!==D.n)return;
+  const s=e.s&&typeof e.s==='object'?e.s:{};for(const id in D.score)D.score[id]=clamp(s[id]|0,0,DUEL_WINS);
+  D.phase='end';D.next=performance.now()+(e.n?2800:0);const w=G.fighters.find(f=>f.netId===e.w);
+  if(e.n&&!e.e)notify(w?(w.isPlayer?'You win the round!':w.name+' wins the round'):'Draw! Play it again',2.6);
+  if(w&&w.isPlayer&&e.n)sfx('elim',0.8);
+  if(e.e){D.done=true;D.winner=w||null;const g=G;notify(w&&w.isPlayer?'VICTORY!':(w?w.name:'Nobody')+' wins the match',3);if(w&&w.isPlayer){sfx('win',0.7);confetti();}
+    if(G.online&&w&&w.isPlayer)netSend({t:'endDuel'});setTimeout(()=>{if(G===g)endMatch(!!(w&&w.isPlayer));},2600);}
+}
+// runs every frame, and once a second from a timer so a hidden tab can't freeze the match for the other player
+function duelTick(){
+  const D=G&&G.duel,now=performance.now();if(!D||D.done||G.over||!G.started)return;
+  if(D.phase==='end'){if(now>=D.next)duelRound();return;}
+  const L=duelIn();
+  if(L.length<2)return duelResult({n:D.n,w:G.me,s:D.score,e:1});   // everyone else left
+  if(!duelHost())return;
+  const send=(w,over)=>{const e={k:'round',n:D.n,w,s:Object.assign({},D.score),e:over?1:0};if(G.online)netEv(e);duelResult(e);};
+  if(D.phase==='wait'){if(L.every(f=>!f.isRemote||f.gotState)||now-D.at>20000)send(null);return;}
+  const up=L.filter(f=>f.alive);if(up.length>1){D.endAt=0;return;}
+  if(!D.endAt)D.endAt=now+700;else if(now>=D.endAt){   // a moment for a shot that was already on its way: both down = a draw
+    const w=up[0]?up[0].netId:null;if(w)D.score[w]=(D.score[w]||0)+1;send(w,w&&D.score[w]>=DUEL_WINS);}
+}
+setInterval(duelTick,1000);
+function duelStorm(st,dt){   // after a minute the storm closes in, so nobody can hide forever
+  const D=G.duel;if(duelLive())D.t+=dt;else if(D.phase==='wait')D.t=0;
+  st.cx=st.cz=st.ncx=st.ncz=0;st.nr=22;st.phase=4;
+  if(D.t<60){st.state='wait';st.t=60-D.t;st.r=95;}else if(D.t<105){st.state='shrink';st.t=105-D.t;st.r=lerp(70,4,(D.t-60)/45);}else{st.state='final';st.t=0;st.r=4;}
+  if(D.phase!=='play'){st.state='wait';st.r=95;}
+  stormMesh.visible=stormMesh2.visible=st.state!=='wait';
+}
+function duelHUD(){
+  const D=G.duel,b=$('duelBar'),now=performance.now();
+  const h=duelIn().sort((a,b)=>b.isPlayer-a.isPlayer).map(f=>`<span class="${f.isPlayer?'me':''}">${esc(f.isPlayer?'You':f.name)} <b>${D.score[f.netId]||0}</b></span>`).join('')+`<small>${D.n?'Round '+D.n:'Get ready'} · first to ${DUEL_WINS}</small>`;
+  if(D.html!==h)b.innerHTML=D.html=h;
+  if(D.phase==='wait')return 'Waiting for the other player…';
+  if(D.phase==='play'){const c=Math.ceil((D.liveAt-now)/1000);if(c!==D.cd){D.cd=c;if(c>0)sfx('click',0.6);else if(c===0)sfx('open',0.6);}return c>0?String(c):now-D.liveAt<800?'FIGHT!':'';}
+  return '';
+}
+// bots find their way around the walls: the next cell on the shortest ground-level path to `to`
+function smallMapStep(from,to){
+  const C=G.custom,cell=p=>[clamp(Math.floor((p.x+CHALF)/4),0,CN-1),clamp(Math.floor((p.z+CHALF)/4),0,CN-1)];
+  if(!C.nav){C.nav={full:new Set(),edge:new Set()};for(const p of C.ps){if(p.y>0)continue;const k=PIECES[p.t].k;if(k==='solid'&&p.t!==7&&p.t!==8)C.nav.full.add(p.x*CN+p.z);if(k==='edge'&&p.t!==5){C.nav.edge.add((p.x*CN+p.z)*4+p.r);C.nav.edge.add(((p.x+CDIR[p.r][0])*CN+p.z+CDIR[p.r][1])*4+(p.r+2)%4);}
+    if(p.t===7||p.t===8)for(let r=0;r<4;r++)if(r!==(p.r+2)%4){C.nav.edge.add((p.x*CN+p.z)*4+r);C.nav.edge.add(((p.x+CDIR[r][0])*CN+p.z+CDIR[r][1])*4+(r+2)%4);}}}
+  const [ax,az]=cell(from),[bx,bz]=cell(to),S0=bx*CN+bz,goal=ax*CN+az,q=[S0],prev=new Map([[S0,-1]]);   // from the target back to the bot
+  for(let i=0;i<q.length&&!prev.has(goal);i++){const c=q[i],x=Math.floor(c/CN),z=c%CN;
+    for(let r=0;r<4;r++){const nx=x+CDIR[r][0],nz=z+CDIR[r][1],n=nx*CN+nz;if(nx<0||nz<0||nx>=CN||nz>=CN||prev.has(n)||C.nav.edge.has(c*4+r)||(C.nav.full.has(n)&&n!==goal))continue;prev.set(n,c);q.push(n);}}
+  const n=prev.get(goal);if(n===undefined||n<0)return new V3(to.x,0,to.z);
+  return new V3(Math.floor(n/CN)*4+2-CHALF,0,(n%CN)*4+2-CHALF);
+}
+
+/* ================= CREATOR ISLAND: the map editor ================= */
+const TOUCH_NAMES=[['fire','FIRE'],['jump','JUMP'],['crouch','CROUCH'],['interact','USE'],['reload','RELOAD'],['view','VIEW']],EDIT_NAMES=[['fire','PLACE'],['jump','UP'],['crouch','DOWN'],['interact','REMOVE'],['reload','TURN'],['view','WALK']];
+function editStart(id){
+  if(TOUCH)for(const [k,t] of EDIT_NAMES)document.querySelector(`#touch [data-t=${k}]`).textContent=t;
+  const p=G.player;G.edit={id,t:0,c:0,rot:0,walk:false,undo:[],dirty:false,saveT:0,holdY:null,cd:0,key:'',ghost:null,msg:''};
+  p.pos.set(0,CGY+12,34);p.yaw=0;p.pitch=-0.4;p.slots=[{kind:'pickaxe'},null,null,null,null,null];p.sel=0;updateHeld(p);renderEditBar();
+}
+function renderEditBar(){
+  const E=G.edit;$('edPieces').innerHTML=PIECES.map((p,i)=>`<b data-ed="p${i}" class="${i===E.t?'on':''}">${p.n}</b>`).join('');
+  $('edCols').innerHTML=PCOLS.map((c,i)=>`<i data-ed="c${i}" class="${i===E.c?'on':''}" style="background:${c[1]==='brick'?'#b0573f':c[0]}"></i>`).join('');
+  $('edInfo').textContent=`${G.custom.n} · ${G.custom.ps.length}/${CMAX} pieces · spawns: ${G.custom.ps.filter(p=>p.t===SPAWN).length}`;
+  $('edHelp').textContent=TOUCH?'':`Click place · Right-click remove · Wheel piece · ${KN('material')} colour · ${KN('reload')} turn · ${KN('interact')} copy · Z undo · ${KN('jump')} up · ${KN('crouch')} down · ${KN('view')} walk`;
+}
+function editPick(a){if(!G||!G.edit)return;const i=+a.slice(1);if(a[0]==='p')G.edit.t=i;else G.edit.c=i;renderEditBar();sfx('click');}
+const cellOf=(x,z)=>[Math.floor((x+CHALF)/4),Math.floor((z+CHALF)/4)];
+function editAim(){   // the piece under the crosshair, and the empty spot just before it
+  const o=camera.position,d=camForward(),C=G.custom;let q=[o.x,o.y,o.z];
+  for(let t=0.4;t<70;t+=0.1){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t,[cx,cz]=cellOf(x,z),L=C.cells.get(cx*CN+cz);
+    if(L&&cx>=0&&cz>=0&&cx<CN&&cz<CN)for(const p of L)if(p.b.some(({aabb:a,ramp:r})=>x>=a.minX&&x<=a.maxX&&y>=a.minY&&z>=a.minZ&&z<=a.maxZ&&y<=(r?rampY(r,x,z):a.maxY)))return {hit:p,q};
+    if(y<=CGY&&getH(x,z)>=y-0.05)return {hit:null,q};
+    q=[x,y,z];}
+  return null;
+}
+function editSpot(E,aim){
+  const p=G.player,N=PIECES[E.t],[x0,z0]=cellOf(aim.q[0],aim.q[2]),face=((Math.round(Math.atan2(-Math.cos(p.yaw),-Math.sin(p.yaw))/(Math.PI/2))%4)+4)%4,H=aim.hit;   // 0 +x, 1 +z, 2 -x, 3 -z
+  const n={t:E.t,x:x0,y:Math.max(0,Math.floor((aim.q[1]-CGY+0.02)/2)),z:z0,r:(face+E.rot)%4,c:E.c};
+  if(H&&(H.x!==n.x||H.z!==n.z)&&PIECES[H.t].k!=='floor'&&n.y>H.y)n.y=H.y+(n.y-H.y>=PIECES[H.t].h?n.y-H.y:0);   // against the side of a piece: line up with it
+  if(N.k==='floor'&&H&&PIECES[H.t].k==='floor'&&n.x===H.x&&n.z===H.z){n.y=H.y;n.x+=CDIR[face][0];n.z+=CDIR[face][1];}   // aiming at a floor makes it longer
+  return n;
+}
+function editChange(fn){const E=G.edit;E.undo.push(packPieces(G.custom.ps));if(E.undo.length>60)E.undo.shift();fn();E.dirty=true;E.key='';buildPieces();freezeWorld();renderEditBar();}
+function editTick(p,dt){   // returns true while flying
+  const E=G.edit,C=G.custom;
+  if(pressed[KB('view')]){E.walk=!E.walk;p.vel.set(0,0,0);if(E.ghost){dropMesh(E.ghost);E.ghost=null;E.key='';}notify(E.walk?'Walking: try your map':'Flying',1.4);document.body.classList.toggle('editFly',!E.walk);}
+  if(E.dirty&&(E.saveT+=dt)>8)editSave();
+  if(E.walk)return false;
+  const fwd={x:-Math.sin(p.yaw),z:-Math.cos(p.yaw)},rt={x:Math.cos(p.yaw),z:-Math.sin(p.yaw)};
+  const mx=stick.x||(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),mz=stick.y||(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0),my=(keys[KB('jump')]?1:0)-(keys[KB('crouch')]?1:0),v=15*dt;
+  p.pos.x=clamp(p.pos.x+(fwd.x*mz+rt.x*mx)*v,-64,64);p.pos.z=clamp(p.pos.z+(fwd.z*mz+rt.z*mx)*v,-64,64);p.pos.y=clamp(p.pos.y+my*v,CGY-1.2,CGY+45);p.vel.set(0,0,0);p.onGround=false;p.crouch=false;
+  if(wheel){E.t=(E.t+(wheel>0?1:-1)+PIECES.length)%PIECES.length;wheel=0;renderEditBar();sfx('click');}
+  if(pressed[KB('material')]){E.c=(E.c+1)%PCOLS.length;renderEditBar();sfx('click');}
+  if(pressed[KB('reload')]){E.rot=(E.rot+1)%4;sfx('click');}
+  if(pressed.KeyZ&&E.undo.length){C.ps=parsePieces(E.undo.pop());E.dirty=true;E.key='';buildPieces();freezeWorld();renderEditBar();sfx('click');}
+  const aim=editAim();
+  if(!TOUCH&&pressed[KB('interact')]&&aim&&aim.hit){E.t=aim.hit.t;E.c=aim.hit.c;renderEditBar();sfx('click');}
+  E.cd-=dt;const del=TOUCH?keys[KB('interact')]:mouseR;if(!del&&!mouseL)E.cd=Math.min(E.cd,0);
+  if(del&&aim&&aim.hit&&E.cd<=0){const H=aim.hit;E.cd=0.28;editChange(()=>{C.ps=C.ps.filter(q=>q!==H);});burst(new V3(...aim.q),PCOLS[H.c][0],5);sfx('break',0.4);return true;}
+  const n=aim&&editSpot(E,aim),why=n?pieceProblem(C.ps,n):'';
+  const key=n?packPieces([n].map(q=>({...q,x:clamp(q.x,0,35),z:clamp(q.z,0,35)})))+(why?1:0):'';
+  if(key!==E.key){E.key=key;if(E.ghost){dropMesh(E.ghost);E.ghost=null;}
+    if(n&&n.x>=0&&n.z>=0&&n.x<CN&&n.z<CN){const b=new Batch();pieceShape(n,()=>b);E.ghost=b.mesh(why?EDIT_BAD:EDIT_OK,0,0,0,0,false);}}
+  if(!mouseL)E.holdY=null;
+  if(n&&(clickL||(mouseL&&E.cd<=0&&n.y===E.holdY))){
+    if(!why){if(clickL)E.holdY=n.y;E.cd=0.12;editChange(()=>{C.ps.push(n);});sfx('build',0.5);}else if(clickL)notify(why,1.6);
+  }
+  return true;
+}
+const EDIT_OK=new THREE.MeshBasicMaterial({color:'#5fd3ff',transparent:true,opacity:0.45,depthWrite:false}),EDIT_BAD=new THREE.MeshBasicMaterial({color:'#ff5a5a',transparent:true,opacity:0.4,depthWrite:false});
+function editSave(){const E=G&&G.edit;if(!E||!E.dirty||E.id==='look')return;E.dirty=false;E.saveT=0;saveMyMap({id:E.id,n:G.custom.n,t:G.custom.t,d:packPieces(G.custom.ps)});}
+addEventListener('pagehide',editSave);
+
+/* ---- your maps: kept in this browser, and in your account when you're logged in ---- */
+const MAP_SLOTS=['m0','m1','m2','m3','m4'],mapOwner=()=>NET.user?NET.user.name:'';
+const myMaps=()=>(Array.isArray(S.cmaps)?S.cmaps:(S.cmaps=[])).filter(m=>m&&m.o===mapOwner());
+function saveMyMap(m){
+  const o=mapOwner();myMaps();S.cmaps=S.cmaps.filter(x=>!(x.o===o&&x.id===m.id));S.cmaps.push({id:m.id,n:m.n,t:m.t,d:m.d,o,m:Date.now()});S.cmaps.sort((a,b)=>a.id<b.id?-1:1);persist();
+  if(NET.user)netSend({t:'mapSave',id:m.id,map:{n:m.n,t:m.t,d:m.d,m:Date.now()}});
+}
+function deleteMyMap(id){const o=mapOwner();S.cmaps=S.cmaps.filter(x=>!(x.o===o&&x.id===id));persist();if(NET.user)netSend({t:'mapSave',id,map:null});}
+// logging in: the account's maps and this browser's copies become one list; the newest version of each wins
+function syncMyMaps(server){
+  const o=mapOwner(),mine=new Map(myMaps().map(m=>[m.id,m]));server=server&&typeof server==='object'?server:{};
+  for(const id of MAP_SLOTS){const s=server[id],l=mine.get(id);
+    if(s&&(!l||(+s.m||0)>=l.m)){const c=cleanMap(s);if(c)mine.set(id,{id,...c,o,m:+s.m||0,s:1});}
+    else if(l&&!s&&l.s)mine.delete(id);   // deleted on another computer
+    else if(l)netSend({t:'mapSave',id,map:{n:l.n,t:l.t,d:l.d,m:l.m}});
+  }
+  const guests=S.cmaps.filter(m=>m&&m.o==='');S.cmaps=S.cmaps.filter(m=>m&&m.o!==o&&m.o!=='');
+  for(const g of guests){const id=MAP_SLOTS.find(i=>!mine.has(i));if(!id){S.cmaps.push(g);continue;}mine.set(id,{...g,id,o});netSend({t:'mapSave',id,map:{n:g.n,t:g.t,d:g.d,m:g.m}});}
+  S.cmaps.push(...mine.values());for(const m of S.cmaps)if(m.o===o)m.s=1;persist();
+}
+
+/* ---- starting a small map ---- */
+function playSmallMap(m,arena){
+  m=cleanMap(m);if(!m)return;const P=NET.social.party;
+  if(spawnCount(m)<2)return lobbyToast('This map needs at least 2 spawns before you can play it');
+  if(P&&P.members.length>1){
+    if(P.leader!==P.me)return lobbyToast('Your party leader picks the map');
+    if(arena&&P.members.length>2)return lobbyToast('The 1v1 Arena is for two players. Your party has '+P.members.length+'.');
+    const wait=P.members.filter(x=>x.uid!==P.me&&!x.ready);
+    if(wait.length&&performance.now()>startAnyway){startAnyway=performance.now()+6000;return lobbyToast(wait.map(x=>x.name).join(', ')+(wait.length>1?' are':' is')+' not ready. Click again to start anyway.')||false;}
+    return netSend({t:'duel',map:m,nb:!!S.nobuild});
+  }
+  startMatch({custom:m,nb:!!S.nobuild});
+}
+
+/* ---- the Create tab ---- */
+let cmaps={live:null,mine:{},wait:[],reps:{}},newTheme='isle';
+const MAP_THEMES=[['isle','Meadow'],['frost','Snow'],['dune','Desert'],['night','Night']];
+const askMaps=()=>{if(NET.be&&NET.user)netSend({t:'mapList',admin:isAdmin()});};
+const cmRow=(m,sub,btns)=>{const t=mapOf(m.t);return `<div class="cmap"><i style="background:${t.bg}"></i><span><b>${esc(m.n)}</b><small>${sub}</small></span><span class="cb">${btns}</span></div>`;};
+const cmBtn=(a,k,l,y)=>`<button class="btn${y?' y':''}" data-a="${a}" data-k="${esc(k)}">${l}</button>`;
+function renderCreate(){
+  const L=myMaps();$('cmMine').innerHTML=L.map(m=>{const st=cmaps.mine[m.id],n=Math.floor(m.d.length/6);
+    return cmRow(m,`${n} piece${n===1?'':'s'} · ${st==='live'?'<em class="ok">Published</em>':st==='wait'?'<em>Waiting to be checked</em>':st==='no'?'<em class="no">Not approved: change it and try again</em>':'Only you can see it'}`,
+      cmBtn('edit',m.id,'Edit',1)+cmBtn('play',m.id,'Play')+cmBtn('pub',m.id,st==='live'?'Update':'Publish')+cmBtn('del',m.id,'✕'));}).join('')||'<p class="hint">No maps yet. Give your first one a name and press Create.</p>';
+  $('cmNew').classList.toggle('hidden',L.length>=MAP_SLOTS.length);
+  $('cmTheme').innerHTML=MAP_THEMES.map(t=>`<button data-v="${t[0]}" class="${t[0]===newTheme?'on':''}">${t[1]}</button>`).join('');
+  $('cmLive').innerHTML=!NET.user?'<p class="hint">Log in to see and play maps other players made, and to publish yours.</p>':!cmaps.live?'<p class="hint">Loading…</p>':
+    cmaps.live.map(m=>cmRow(m,'by '+esc(m.by),cmBtn('try',m.key,'Play',1)+(m.by===mapOwner()?'':cmBtn('rep',m.key,'Report')))).join('')||'<p class="hint">Nobody has published a map yet. Yours could be the first!</p>';
+  $('adMaps').innerHTML=cmaps.wait.map(m=>cmRow(m,'by '+esc(m.by),cmBtn('look',m.key,'Look')+cmBtn('yes',m.key,'Approve',1)+cmBtn('no',m.key,'No'))).join('')+
+    (cmaps.live||[]).filter(m=>cmaps.reps[m.key]).map(m=>cmRow(m,`by ${esc(m.by)} · <em class="no">${cmaps.reps[m.key]} report${cmaps.reps[m.key]>1?'s':''}</em>`,cmBtn('try',m.key,'Look')+cmBtn('keep',m.key,'Keep')+cmBtn('off',m.key,'Remove'))).join('')||'<p class="hint">Nothing to check.</p>';
+  $('adBadge').textContent=cmaps.wait.length+Object.keys(cmaps.reps).length;$('adBadge').classList.toggle('hidden',!isAdmin()||$('adBadge').textContent==='0');
+}
+function onMapList(m){   // everything here was written by other players
+  const L=a=>(Array.isArray(a)?a:[]).map(x=>{const c=cleanMap(x);return c&&{...c,key:String(x.key),by:String(x.by||'?').slice(0,16),raw:x};}).filter(Boolean);
+  cmaps={live:L(m.live),mine:m.mine||{},wait:L(m.wait),reps:m.reps||{}};if(mode==='lobby')renderCreate();
+}
+function createClick(e){
+  const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k,mine=myMaps().find(m=>m.id===k),live=(cmaps.live||[]).find(m=>m.key===k),wait=cmaps.wait.find(m=>m.key===k);
+  if(a==='edit'&&mine)startMatch({custom:mine,edit:mine.id});
+  else if(a==='play'&&mine)playSmallMap(mine);
+  else if(a==='try'&&live)playSmallMap(live);
+  else if(a==='look'&&wait)startMatch({custom:wait,edit:'look'});
+  else if(a==='del'&&mine){if(confirm('Delete "'+mine.n+'"? This also removes it from the maps other players see, and can\'t be undone.')){deleteMyMap(k);delete cmaps.mine[k];if(NET.user)netSend({t:'mapDel',id:k,admin:isAdmin()});renderCreate();}}
+  else if(a==='pub'&&mine){
+    if(!NET.user)return showAuth('Log in or sign up to publish your map');
+    if(spawnCount(mine)<2)return lobbyToast('Add at least 2 spawns before you publish');
+    if(mine.d.length<90)return lobbyToast('Build a bit more first: at least 15 pieces');
+    netSend({t:'mapPub',id:k,admin:isAdmin(),map:{n:mine.n,t:mine.t,d:mine.d}});
+  }
+  else if(a==='rep'&&live){if(confirm('Report "'+live.n+'"? Use this when a map is rude or mean.'))netSend({t:'mapReport',key:k});}
+  else if(a==='yes'&&wait)netSend({t:'mapOk',map:wait.raw});
+  else if(a==='no'&&wait)netSend({t:'mapNo',map:wait.raw});
+  else if(a==='off'&&live){if(confirm('Remove "'+live.n+'" for everyone?'))netSend({t:'mapOff',key:k});}
+  else if(a==='keep'&&live)netSend({t:'mapKeep',key:k});
 }
 
 /* ================= GAME UPDATE ================= */
@@ -4618,6 +5080,7 @@ function updateGame(dt){
   const bc=Math.hypot(B.pos.x,B.pos.z);
   G.doorsOpen=B.t>B.speed*3&&bc<HALF*1.05;
   if(B.t>B.len*0.5&&bc>HALF*0.9)G.forceDrop=true;
+  if(G.duel)duelTick();
   updateStorm(dt);updateDrops(dt);
   updatePlayer(dt);
   for(const f of G.fighters)if(f.ai&&f.alive)updateBot(f,dt);
@@ -4626,10 +5089,11 @@ function updateGame(dt){
     // smooth movement for players and bots whose games run on someone else's computer
     for(const f of G.fighters){if(!f.isRemote||!f.alive||!f.gotState)continue;if(f.pos.distanceTo(f.netPos)>10)f.pos.copy(f.netPos);else f.pos.lerp(f.netPos,1-Math.exp(-dt*(f.isBot?8:12)));}
     G.netT-=dt;if(G.netT<=0){G.netT=1/10;sendState();}
-    if(amBotHost()){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.25;sendBots();}/* 4 a second: 99 bots is a lot of online traffic */}
+    if(amBotHost()&&!G.custom){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.25;sendBots();}/* 4 a second: 99 bots is a lot of online traffic */}
   }
   updateCars(dt);
   for(const f of G.fighters)animateFighter(f,dt);
+  if(G.edit&&!G.edit.walk)G.player.model.group.visible=false;
   // far-away fighters skip the small stuff (held item, hats, eyes): you can't see it, and it costs draw calls
   camera.getWorldDirection(_camDir);
   for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model,dist=f.pos.distanceTo(camera.position),far=dist>55;
@@ -4689,7 +5153,10 @@ function onNet(m){
     case 'matches':clearTimeout(matchWait);matchWait=0;if(m.err)matchNote('Could not load matches: '+m.err);else renderMatches(m.list);break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
-    case 'start':if(mode==='lobby')startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb});break;
+    case 'start':if(G&&(G.edit||G.training)&&!G.online)toLobby();   // your party's match begins while you're building or training
+      if(mode!=='lobby')netSend({t:'leave'});else startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,custom:m.custom});break;
+    case 'cmaps':onMapList(m);break;
+    case 'mapMsg':lobbyToast(m.msg);break;
     case 'st':if(G&&G.online)onRemoteState(m);break;
     case 'ev':if(G&&G.online)onRemoteEvent(m.from,m.e);break;
     case 'left':if(G&&G.online){const f=G.remote.get(m.id);if(f)remoteEliminate(f,null,null,null,true);}break;
@@ -4770,13 +5237,14 @@ function onRemoteEvent(from,e){
       break;
     case 'build':if(f&&e.spec&&BGEO[e.spec.g]&&MATS[e.m])placeBuild(f,e.spec,e.m,true);break;
     case 'sdmg':{const s=G.solidById.get(e.s);if(s)damageSolid(s,clamp(+e.d||0,0,500),null);break;}
-    case 'vdmg':case 'horn':case 'veh':carEvent(e,f);break;
+    case 'vdmg':case 'cfix':case 'horn':case 'veh':carEvent(e,f);break;
     case 'chest':{const ch=chests[e.i];if(ch&&!ch.used){markChestOpen(ch);sfx('open',0.8/(1+Math.hypot(ch.x-G.player.pos.x,ch.z-G.player.pos.z)/10));}
       for(const m of (e.items||[]).slice(0,8))if(m&&validItem(m.item)&&!G.itemById.has(m.id))spawnItem(m.item,+m.x,+m.z,+m.y,String(m.id));break;}
     case 'spawn':if(validItem(e.item)&&!G.itemById.has(e.id))spawnItem(e.item,+e.x,+e.z,+e.y,String(e.id));break;
     case 'pick':{const it=G.itemById.get(e.id);if(it&&!it.dead)removeItem(it);break;}
     case 'icount':{const it=G.itemById.get(e.id);if(it&&!it.dead)it.item.count=+e.c||1;break;}
-    case 'dead':if(f)remoteEliminate(f,e.by,e.w,e.how);break;
+    case 'round':if(G.duel&&from===G.botHostId)duelResult(e);break;
+    case 'dead':if(f&&!(G.duel&&e.r!==G.duel.n))remoteEliminate(f,e.by,e.w,e.how);break;
     case 'down':if(f&&f.alive){f.down=true;f.downHp=100;feedDown(f,e.by===G.me?G.player:(e.by?(G.remote.get(e.by)||G.botsById.get(e.by)||null):null));}break;
     case 'revive':{const t=e.to===G.me?G.player:(amBotHost()?G.botsById.get(e.to):null);if(f&&t&&!t.isRemote)reviveFighter(t,f);break;}
   }
@@ -4914,14 +5382,14 @@ function onLoggedIn(){
   // 2) coins and items earned as a guest move into the account, once (the guest wallet is emptied)
   let moved=0,movedItems=0;
   if(!isEmptyProgress(S.progress)){moved=Number(S.progress.coins)||0;movedItems=extraItems(S.progress.owned)+extraItems(S.progress.gOwned)+extraItems(S.progress.pOwned)+extraItems(S.progress.eOwned)+extraItems(S.progress.petOwned)+extraItems(S.progress.wOwned);mergeProgress(u.progress,S.progress);S.progress={};}
-  saveProg();
+  saveProg();syncMyMaps(u.maps);
   if(moved||movedItems)lobbyToast(`Your guest progress was added to your account: +${moved} coins${movedItems?` and ${movedItems} item${movedItems>1?'s':''}`:''}`);
   else if(restored)lobbyToast('Restored your coins and items from this computer’s backup');
 }
 let lobbyToastT=null;
 function lobbyToast(text){const el=$('lobbyToast');el.textContent=text;el.classList.add('show');clearTimeout(lobbyToastT);lobbyToastT=setTimeout(()=>el.classList.remove('show'),5000);}
 function questEvent(type,amt=1){
-  if(!amt||amt<0)return;
+  if(!amt||amt<0||G&&G.custom)return;   // duels are for fun: they don't count for quests
   const p=prog();let earned=0;const done=[];
   for(const q of p.daily.list){const d=QUEST_POOL.find(x=>x.id===q.id);if(!d||q.done||d.type!==type)continue;
     const goal=d.n[q.tier]||d.n[0];q.prog=Math.min(goal,(q.prog||0)+amt);
@@ -5435,8 +5903,8 @@ function refreshLobby(){
   $('nameTag').querySelector('div').textContent=NET.user?'SIGNED IN · DRAG TO SPIN':'GUEST · DRAG TO SPIN';
   $('acctName').textContent=NET.user?NET.user.name:'Guest';$('acctBtn').textContent=NET.user?'Log out':'Log in';
   renderShop();renderQuests();renderLocker();renderPlayWidgets();renderPass();showLobbyAd();
-  const online=S.mode==='online',train=S.mode==='train';
-  document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train?S.mode:'bots')));
+  const online=S.mode==='online',train=S.mode==='train',duel=S.mode==='duel';renderCreate();$('teamModes').classList.toggle('hidden',duel);
+  document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train||duel?S.mode:'bots')));
   const P=NET.social.party,party=!!P&&P.members.length>1,ts=P&&P.leader!==P.me?P.size:teamSize();
   document.querySelectorAll('.teamBtn').forEach(b=>b.classList.toggle('on',+b.dataset.s===ts));
   $('modeTitle').textContent=(party?'PARTY · ONLINE':online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[ts].toUpperCase()+(S.nobuild&&(!party||P.leader===P.me)?' · ZERO BUILD':'');
@@ -5445,6 +5913,7 @@ function refreshLobby(){
   $('playBtn').innerHTML=mem?(me&&me.ready?'READY ✓<small>Waiting for your leader</small>':'READY UP'):'PLAY'+(party?`<small>${left?left+' not ready yet':'Everyone is ready'}</small>`:'');$('playBtn').classList.toggle('rdy',!!(mem&&me&&me.ready));
   $('modeSub').textContent=party?(P.leader===P.me?'You start the match for your party':'Waiting for your party leader to start'):online?(!NET.be?'Not available here yet':NET.user?(ts>1?'Real players · bots fill empty team spots':'Real players · bots fill empty spots'):'Log in to play online'):(ts>1?'You + bot teammates vs bot teams':'You vs '+(MAX_FIGHTERS-1)+' bots · works offline');
   if(train&&!party){$('modeTitle').textContent='TRAINING';$('modeSub').textContent='Target dummies · unlimited ammo and mats · no storm';}
+  if(duel&&!mem){$('modeTitle').textContent='1V1 ARENA'+(S.nobuild?' · ZERO BUILD':'');$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · first to '+DUEL_WINS+' rounds':'You vs a bot · to duel a friend, invite them in Friends';}
   refreshSocial();renderAdmin();
   const lvl=passLevel();$('lvlN').textContent=lvl;$('xpFill').style.width=(ST.xp%XP_LEVEL)/XP_LEVEL*100+'%';
   const cs=[['Matches',ST.matches],['Wins',ST.wins],['Eliminations',ST.kills],['Top 5',ST.top5],['Best kills',ST.bestKills],['Win rate',ST.matches?Math.round(ST.wins/ST.matches*100)+'%':'—'],['Damage',Math.round(ST.dmg)],['K/D',(ST.kills/Math.max(1,ST.matches-ST.wins)).toFixed(2)],['Level',lvl]];
@@ -5454,11 +5923,11 @@ function refreshLobby(){
   $('sSens').value=S.sens;$('oSens').textContent=(+S.sens).toFixed(2);$('sFov').value=S.fov;$('oFov').textContent=S.fov;$('sVol').value=S.vol;$('oVol').textContent=Math.round(S.vol*100);document.querySelectorAll('#sGfx button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.gfx in GFX?S.gfx:'auto')));document.querySelectorAll('#sView button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.view==='first'?'first':'third')));$('hairSeg').innerHTML=Object.keys(HAIR).map(h=>`<button data-v="${h}" class="${S.hair===h?'on':''}">${h}</button>`).join('');document.querySelectorAll('#sMusic button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.music));
   buildLobbyChar();
 }
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;extraPrev=null;lobbyZoom=1;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','pass','locker','shop','quests','friends','career','settings','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{lobbyTab=b.dataset.tab;extraPrev=null;lobbyZoom=1;document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));['play','pass','locker','shop','quests','create','friends','career','settings','admin'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==lobbyTab));
   if(lobbyTab!=='shop'&&shopPreview)shopPreview=null;
   buildLobbyChar();   // the Admin tab shows the skin maker's outfit, the Shop shows what you try on
   if(lockerEditing&&lobbyTab!=='locker'){lockerEditing=false;renderLocker();}
-  if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();if(lobbyTab==='play')renderPlayWidgets();askMatches();
+  if(lobbyTab==='shop')renderShop();if(lobbyTab==='quests')renderQuests();if(lobbyTab==='play')renderPlayWidgets();if(lobbyTab==='create'||lobbyTab==='admin'){renderCreate();askMaps();}askMatches();
   if(lobbyChar)lobbyChar.glider.visible=gliderShown();});
 document.querySelectorAll('#lockerCard .ltabs button').forEach(b=>b.onclick=()=>{lockerView=b.dataset.lt;extraPrev=null;lobbyZoom=1;if(lockerView==='weapons'){lobbySpin=Math.PI/2+0.5;inspX=0;}setLobbyPet();renderLocker();});
 $('shopCard').addEventListener('click',e=>{const bd=e.target.closest('[data-bundle]'),c=e.target.closest('.sc');if(!bd&&!c)return;shopPreview=bd?{kind:'bundle',id:+bd.dataset.bundle}:{kind:c.dataset.kind,id:c.dataset.id};buildLobbyChar();renderShop();});
@@ -5486,15 +5955,22 @@ $('hairSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.hair=
 $('sMusic').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.music=b.dataset.v;musI=0;persist();refreshLobby();};
 // map vote cards: how many votes each map has, and which one is yours
 const mapCards=(votes,mine)=>MAPS.map(m=>`<button data-m="${m.id}" class="${m.id===mine?'on':''}"><i style="background:${m.bg}"></i><span><b>${m.name}</b>${m.sub}</span>${votes&&votes[m.id]?`<em>${votes[m.id]} vote${votes[m.id]>1?'s':''}</em>`:''}</button>`).join('');
-$('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('voteOverlay').classList.add('hidden');S.map=b.dataset.m;persist();startMatch({map:S.map,nb:!!S.nobuild});};
+$('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ar=ARENAS.find(a=>a.id===b.dataset.m);if(ar){if(playSmallMap(ar.m,true)!==false)$('voteOverlay').classList.add('hidden');return;}$('voteOverlay').classList.add('hidden');S.map=b.dataset.m;persist();startMatch({map:S.map,nb:!!S.nobuild});};
 $('voteBack').onclick=()=>$('voteOverlay').classList.add('hidden');
 $('mmMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.vote=b.dataset.m;sfx('click');netSend({t:'vote',map:NET.vote});for(const x of $('mmMaps').children)x.classList.toggle('on',x===b);};
 let startAnyway=0;
+function voteFor(title,sub,cards){$('voteOverlay').querySelector('h2').textContent=title;$('voteOverlay').querySelector('p').textContent=sub;$('voteMaps').innerHTML=cards;$('voteOverlay').classList.remove('hidden');}
+$('createCard').addEventListener('click',createClick);$('adMaps').addEventListener('click',createClick);$('cmRefresh').onclick=()=>{cmaps.live=null;renderCreate();askMaps();};
+$('cmTheme').onclick=e=>{const b=e.target.closest('button');if(b){newTheme=b.dataset.v;renderCreate();}};
+$('cmAdd').onclick=()=>{const n=cleanMapName($('cmName').value);if(n.length<3)return lobbyToast('Give your map a name: at least 3 letters');const id=MAP_SLOTS.find(i=>!myMaps().some(m=>m.id===i));if(!id)return;
+  $('cmName').value='';const m={id,n,t:newTheme,d:''};saveMyMap(m);renderCreate();startMatch({custom:m,edit:id});};
+$('cmName').addEventListener('keydown',e=>{if(e.key==='Enter')$('cmAdd').click();});
 $('playBtn').onclick=async()=>{
   $('nameInput').blur();
   const P=NET.social.party;
+  if(S.mode==='duel'&&!(P&&P.leader!==P.me))return voteFor('Pick an arena',P&&P.members.length>1?'You against your friend. First to '+DUEL_WINS+' rounds wins.':'You against a bot. Invite a friend in Friends to duel them instead.',ARENAS.map(a=>`<button data-m="${a.id}"><i style="background:${mapOf(a.m.t).bg}"></i><span><b>${a.m.n}</b>${a.sub}</span></button>`).join(''));
   if(S.mode==='train'&&!(P&&P.members.length>1))return startMatch({training:true});
-  if(S.mode!=='online'&&!(P&&P.members.length>1)){$('voteMaps').innerHTML=mapCards(null,S.map);$('voteOverlay').classList.remove('hidden');return;}   // a party always plays online
+  if(S.mode!=='online'&&!(P&&P.members.length>1)){voteFor('Vote for the map','You\'re the only real player in a bot lobby, so your vote wins.',mapCards(null,S.map));return;}   // a party always plays online
   if(!NET.be)return alert(NET.why);
   if(!NET.user)return showAuth('Log in or sign up to play online');
   if(P&&P.leader!==P.me){const me=P.members.find(x=>x.uid===P.me);netSend({t:'partyColors',colors:lookColors()});return netSend({t:'ready',on:!(me&&me.ready)});}

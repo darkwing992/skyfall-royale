@@ -8,10 +8,14 @@
     },
     "queue": {
       ".read": "auth != null",
-      ".indexOn": ["t"],
+      ".indexOn": [
+        "t"
+      ],
       "$uid": {
         ".write": "auth != null && auth.uid === $uid",
-        "match": { ".write": "auth != null" }
+        "match": {
+          ".write": "auth != null"
+        }
       }
     },
     "lobbyStart": {
@@ -23,8 +27,12 @@
     },
     "matches": {
       ".read": "auth != null",
-      ".indexOn": ["created"],
-      "$match": { ".write": "auth != null" }
+      ".indexOn": [
+        "created"
+      ],
+      "$match": {
+        ".write": "auth != null"
+      }
     },
     "names": {
       "$name": {
@@ -64,7 +72,9 @@
       }
     },
     "admins": {
-      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
     },
     "shop": {
       ".read": true,
@@ -83,11 +93,63 @@
       "$leader": {
         ".read": "auth != null",
         ".write": "auth != null && auth.uid === $leader",
-        "match": { ".write": "auth != null" },
+        "match": {
+          ".write": "auth != null"
+        },
         "members": {
           "$m": {
             ".write": "auth != null && auth.uid === $m && (data.exists() || !newData.exists() || root.child('invites/' + $m + '/' + $leader).exists())"
           }
+        }
+      }
+    },
+    "cmapWait": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": {
+          ".write": "auth != null && (auth.uid === $uid || root.child('admins/' + auth.uid).exists())",
+          ".validate": "$id.matches(/^m[0-4]$/) && newData.hasChildren(['n', 't', 'd', 'by', 'c'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9 _'!-]{1,20}$/)"
+          },
+          "t": {
+            ".validate": "newData.isString() && newData.val().matches(/^(isle|frost|dune|night)$/)"
+          },
+          "d": {
+            ".validate": "newData.isString() && newData.val().length <= 3000 && newData.val().matches(/^[0-9a-z]+$/)"
+          },
+          "by": {
+            ".validate": "newData.isString() && root.child('names/' + newData.val().toLowerCase()).val() === $uid"
+          },
+          "c": {
+            ".validate": "newData.val() === now || newData.val() === data.val()"
+          },
+          "no": {
+            ".validate": "newData.val() === true && root.child('admins/' + auth.uid).exists()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "cmapLive": {
+      ".read": "auth != null",
+      ".indexOn": [
+        "c"
+      ],
+      "$id": {
+        ".write": "auth != null && (root.child('admins/' + auth.uid).exists() || (!newData.exists() && (!data.exists() || data.child('uid').val() === auth.uid)))"
+      }
+    },
+    "cmapReports": {
+      ".read": "auth != null && root.child('admins/' + auth.uid).exists()",
+      "$id": {
+        ".write": "auth != null && root.child('admins/' + auth.uid).exists()",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && root.child('cmapLive/' + $id).exists()",
+          ".validate": "newData.val() === true"
         }
       }
     }
