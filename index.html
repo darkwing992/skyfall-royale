@@ -976,7 +976,8 @@ function setupHud(){
 /* ================= RENDERER ================= */
 const canvas=$('c');
 // graphics quality. Low: fewer pixels, no shadows or smoothing, shorter view distance, thinner grass (best for Chromebooks)
-const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,gear:30,aa:false},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,gear:55,aa:true},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,gear:90,aa:true}};
+// loot, crate, car, far: how many metres away loot, crates, car details and players' skin details are still drawn
+const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,gear:30,aa:false,loot:45,crate:100,car:40,far:60},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,gear:55,aa:true,loot:85,crate:1e9,car:70,far:1e9},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,gear:90,aa:true,loot:85,crate:1e9,car:70,far:1e9}};
 const autoGfx=()=>TOUCH||/CrOS/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high';
 const gfx=()=>GFX[S.gfx in GFX?S.gfx:autoGfx()];
 const renderer=new THREE.WebGLRenderer({canvas,antialias:gfx().aa,alpha:true});   // smoothing can only be chosen here: changing it needs a refresh
@@ -1208,7 +1209,7 @@ function makeTex(name,size,draw){
     // rnd() is local so textures look the same every time, independent of the match seed
     let s=name.length*9973;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
     draw(g,size,rnd);
-    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(gfx()===GFX.low?2:8,renderer.capabilities.getMaxAnisotropy());
     return TEX['_'+name]=t;};
 }
 // draw something at x,y and again on the opposite edges so the texture tiles seamlessly
@@ -1319,7 +1320,7 @@ function makeSolid(o){
 }
 function solidCenter(s){const a=s.aabb;return new V3((a.minX+a.maxX)/2,(a.minY+a.maxY)/2,(a.minZ+a.maxZ)/2);}
 function destroySolid(s){
-  if(s.dead)return;s.dead=true;
+  if(s.dead)return;s.dead=true;unbatch(s);
   if(s.root)scene.remove(s.root);
   if(s.extras)for(const e of s.extras)scene.remove(e);
   if(s.inst)for(const [m,id] of s.inst){m.setMatrixAt(id,ZERO_M);m.instanceMatrix.needsUpdate=true;}
@@ -1331,7 +1332,7 @@ function destroySolid(s){
 }
 function damageSolid(s,dmg,by,point){
   if(s.isVehicle){damageCar(s,dmg,by);return;}
-  if(s.dead||s.perm)return;s.hp-=dmg;
+  if(s.dead||s.perm)return;s.hp-=dmg;if(by&&by.isPlayer)unbatch(s);
   const r=s.root;if(r&&!r.userData.pulsing){r.userData.pulsing=r.matrixAutoUpdate=true;tweens.push({t:0,dur:0.12,base:r.scale.clone(),obj:r,type:'pulse'});}
   if(by&&by.isPlayer&&point)dmgNumber(point,Math.round(dmg),'#cfd6e6',false,true);
   if(sharesFor(by)&&s.netId)netEv(evBy(by,{k:'sdmg',s:s.netId,d:Math.round(dmg)}));
@@ -1347,10 +1348,16 @@ function rayNear(o,d,maxD,x,y,z,r){
 const _im=new THREE.Mesh(),_imat=new THREE.Matrix4(),_ihits=[];
 function rayInstances(rc,out){   // like three.js does it for trees and rocks, but only for the ones near the ray
   const o=rc.ray.origin,d=rc.ray.direction,q=this.userData.sph;_im.geometry=this.geometry;_im.material=this.material;
-  for(let i=0;i<this.count;i++){if(!rayNear(o,d,rc.far,q[i*4],q[i*4+1],q[i*4+2],q[i*4+3]))continue;
+  const test=i=>{if(!rayNear(o,d,rc.far,q[i*4],q[i*4+1],q[i*4+2],q[i*4+3]))return;
     this.getMatrixAt(i,_imat);_im.matrixWorld.multiplyMatrices(this.matrixWorld,_imat);_ihits.length=0;_im.raycast(rc,_ihits);
-    for(const h of _ihits){h.instanceId=i;h.object=this;out.push(h);}}
+    for(const h of _ihits){h.instanceId=i;h.object=this;out.push(h);}};
+  const cells=this.userData.cells;if(!cells){for(let i=0;i<this.count;i++)test(i);return;}
+  for(const k of _cells){const L=cells.get(k);if(L)for(const i of L)test(i);}   // one that spans two cells is tested twice, which is harmless
 }
+// the island in 32 m squares: a ray only looks at pieces in the squares it could cross
+let rayGrid=new Map(),rayStamp=0;const _cells=[],rayCell=v=>Math.floor(v/32)+64;
+function eachCell(x0,x1,z0,z1,fn){for(let i=rayCell(x0);i<=rayCell(x1);i++)for(let j=rayCell(z0);j<=rayCell(z1);j++)fn(i*256+j);}
+const cellPut=(map,q,i,v)=>eachCell(q[i]-q[i+3],q[i]+q[i+3],q[i+2]-q[i+3],q[i+2]+q[i+3],k=>{const L=map.get(k);if(L)L.push(v);else map.set(k,[v]);});
 // the island is built and won't move: stop recalculating it every frame, and remember where each piece is for castRay
 function freezeWorld(){
   const v=new V3(),sph=(geo,mat)=>{if(!geo.boundingSphere)geo.computeBoundingSphere();v.copy(geo.boundingSphere.center).applyMatrix4(mat);return [v.x,v.y,v.z,geo.boundingSphere.radius*mat.getMaxScaleOnAxis()*1.02+0.05];};
@@ -1360,15 +1367,51 @@ function freezeWorld(){
   const moves=o=>{o.matrixAutoUpdate=true;};
   for(const c of chests)c.g.traverse(moves);for(const q of spinners)q.o.traverse(moves);
   for(const m of rayTargets){
-    if(m.isInstancedMesh){const q=m.userData.sph=new Float32Array(m.count*4);for(let i=0;i<m.count;i++){m.getMatrixAt(i,_imat);q.set(sph(m.geometry,_imat),i*4);}m.raycast=rayInstances;}
+    if(m.isInstancedMesh){const q=m.userData.sph=new Float32Array(m.count*4);for(let i=0;i<m.count;i++){m.getMatrixAt(i,_imat);q.set(sph(m.geometry,_imat),i*4);}m.raycast=rayInstances;
+      if(!G.custom){const c=m.userData.cells=new Map();for(let i=0;i<m.count;i++)cellPut(c,q,i*4,i);}}
     else if(!m.matrixAutoUpdate)m.userData.sph=sph(m.geometry,m.matrixWorld);}
+  if(G.custom)return;   // small maps are rebuilt while editing, so theirs stay in one list
+  rayTargets=rayTargets.filter(m=>{const q=m.userData.sph;if(!q||m.isInstancedMesh)return true;cellPut(rayGrid,q,0,m);return false;});
+  if(gfx()===GFX.low)batchWorld();
 }
+/* Low graphics: every separate mesh costs a slow computer time, so houses, lamps and other still pieces are joined into a few big ones
+   (one per material and 64 m square). Shots still hit the hidden originals. A piece leaves the big mesh when you hit it (so it can shake) or when it breaks. */
+function batchWorld(){
+  const groups=new Map(),one=new THREE.Matrix4(),pos=new V3(),rot=new THREE.Quaternion(),size=new V3(),n3=new THREE.Matrix3(),v=new V3();
+  for(const s of solids)for(const top of [s.root,...(s.extras||[])])if(top)top.traverse(m=>{
+    const g=m.geometry,t=m.material;if(m.isSprite&&!G.map.night){m.visible=false;return;}   // lamp glow
+    if(!m.isMesh||m.isInstancedMesh||m.isSkinnedMesh||m.children.length||!m.visible||m.matrixAutoUpdate||m.renderOrder||Array.isArray(t)||t.transparent||t.map||!t.visible||m.matrixWorld.determinant()<=0)return;
+    const names=['position','normal','color','aTex'].filter(k=>g.attributes[k]),a=g.attributes;
+    // textures laid out in the piece's own space (roof shingles) need pieces that face the same way
+    m.matrixWorld.decompose(pos,rot,size);const own=t.customProgramCacheKey().includes('obj'),q=own?rot.toArray().map(x=>x.toFixed(2)).join():'';
+    const key=[t.uuid,Math.floor(m.matrixWorld.elements[12]/64+(a.position.getX(0)/64)),Math.floor(m.matrixWorld.elements[14]/64+(a.position.getZ(0)/64)),q,...names.map(k=>k+a[k].itemSize)].join('|');
+    let L=groups.get(key);if(!L)groups.set(key,L={t,names,frame:own?new THREE.Matrix4().makeRotationFromQuaternion(rot):one,list:[],nv:0,ni:0});
+    L.list.push([s,m]);L.nv+=a.position.count;L.ni+=g.index?g.index.count:a.position.count;});
+  for(const L of groups.values()){if(L.list.length<2)continue;
+    const geo=new THREE.BufferGeometry(),inv=L.frame.clone().invert(),mat=new THREE.Matrix4(),index=new THREE.BufferAttribute(new Uint32Array(L.ni),1),to={};let iv=0,ii=0;
+    for(const k of L.names){const n=L.list[0][1].geometry.attributes[k].itemSize;to[k]=new THREE.BufferAttribute(new Float32Array(L.nv*n),n);geo.setAttribute(k,to[k]);}
+    for(const [s,m] of L.list){const a=m.geometry.attributes,ix=m.geometry.index,n=a.position.count,c=ix?ix.count:n;mat.multiplyMatrices(inv,m.matrixWorld);n3.getNormalMatrix(mat);
+      for(const k of L.names){const A=a[k],T=to[k],z=A.itemSize,f=A.normalized?1/(A.array instanceof Uint8Array?255:A.array instanceof Int8Array?127:A.array instanceof Uint16Array?65535:32767):1;
+        for(let i=0;i<n;i++)if(k==='position'){v.fromBufferAttribute(A,i).applyMatrix4(mat);T.setXYZ(iv+i,v.x,v.y,v.z);}
+          else if(k==='normal'){v.fromBufferAttribute(A,i).applyMatrix3(n3).normalize();T.setXYZ(iv+i,v.x,v.y,v.z);}
+          else for(let j=0;j<z;j++)T.array[(iv+i)*z+j]=A.array[i*z+j]*f;}
+      for(let i=0;i<c;i++)index.array[ii+i]=iv+(ix?ix.getX(i):i);
+      (s.batch=s.batch||[]).push([m,index,ii,c]);m.visible=false;iv+=n;ii+=c;}
+    geo.setIndex(index);disposables.push(geo);const big=new THREE.Mesh(geo,L.t);big.applyMatrix4(L.frame);big.updateMatrixWorld(true);big.matrixAutoUpdate=false;scene.add(big);}
+}
+function unbatch(s){if(!s.batch)return;for(const [m,index,at,n] of s.batch){index.array.fill(0,at,at+n);index.needsUpdate=true;m.visible=true;}s.batch=null;}
 // a hidden group doesn't need its (many) parts recalculated
 function restWhenHidden(g){const up=g.updateMatrixWorld;g.updateMatrixWorld=function(force){if(this.visible)up.call(this,force);};return g;}
 const _near=[];
 function castRay(o,d,maxD,ignore,minD=0,skipFighters=false){
   _ray.set(o,d);_ray.near=minD;_ray.far=maxD;
-  _near.length=0;for(const m of rayTargets){const q=m.userData.sph;if(!q||m.isInstancedMesh||rayNear(o,d,maxD,q[0],q[1],q[2],q[3]))_near.push(m);}
+  // the ground first: nothing behind a hill needs checking
+  let lim=maxD,ground=null;
+  for(let t=Math.max(minD,0.3);t<maxD;t+=1.1){const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;if(y<getH(x,z)){lim=_ray.far=t;ground=new V3(x,y,z);break;}}
+  _near.length=_cells.length=0;const ex=o.x+d.x*lim,ez=o.z+d.z*lim,stamp=++rayStamp;
+  eachCell(Math.min(o.x,ex),Math.max(o.x,ex),Math.min(o.z,ez),Math.max(o.z,ez),k=>{_cells.push(k);const L=rayGrid.get(k);
+    if(L)for(const m of L){const u=m.userData,q=u.sph;if(u.stamp===stamp||u.ref&&u.ref.dead)continue;u.stamp=stamp;if(rayNear(o,d,lim,q[0],q[1],q[2],q[3]))_near.push(m);}});
+  for(const m of rayTargets){const q=m.userData.sph;if(!q||m.isInstancedMesh||rayNear(o,d,lim,q[0],q[1],q[2],q[3]))_near.push(m);}
   const hits=_ray.intersectObjects(_near,false);
   let best=null;
   for(const h of hits){
@@ -1377,19 +1420,14 @@ function castRay(o,d,maxD,ignore,minD=0,skipFighters=false){
     if(skipFighters&&ref.isFighter)continue;
     best={dist:h.distance,point:h.point.clone(),ref};break;
   }
-  const lim=best?best.dist:maxD;
-  for(let t=Math.max(minD,0.3);t<lim;t+=1.1){
-    const x=o.x+d.x*t,y=o.y+d.y*t,z=o.z+d.z*t;
-    if(y<getH(x,z))return {dist:t,point:new V3(x,y,z),ref:null,terrain:true};
-  }
-  return best;
+  return best||(ground?{dist:lim,point:ground,ref:null,terrain:true}:null);
 }
 
 /* ================= WORLD BUILD ================= */
 function disposeWorld(){
   if(scene){scene.traverse(o=>{if(o.isInstancedMesh)o.dispose&&o.dispose();});}
   for(const d of disposables)d.dispose();disposables.length=0;
-  scene=null;document.body.classList.remove('custom','editing','editFly');rayTargets=[];buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];garages=[];document.body.classList.remove('garage');document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
+  scene=null;document.body.classList.remove('custom','editing','editFly');rayTargets=[];rayGrid=new Map();buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];garages=[];document.body.classList.remove('garage');document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
   for(const d of dmgNums)d.el.remove();dmgNums=[];
   $('killfeed').innerHTML='';
 }
@@ -1527,7 +1565,7 @@ function buildAmbient(){
 }
 function updateAmbient(dt,t){
   for(const s of spinners){if(s.bob)s.o.position.y=s.y+Math.sin(t*1.3+s.ph)*0.15;else s.o.rotation[s.axis||'y']+=s.v*dt;}
-  if(pollen){pollen.position.set(Math.floor(camera.position.x/44)*44,camera.position.y,Math.floor(camera.position.z/44)*44);
+  if(pollen&&(pollen.visible=gfx()!==GFX.low||G.map.look==='f')){pollen.position.set(Math.floor(camera.position.x/44)*44,camera.position.y,Math.floor(camera.position.z/44)*44);
     for(const s of pollen.children){const u=s.userData;s.position.y+=Math.sin(t*0.7+u.ph)*dt*0.2+u.v*dt*0.3;s.position.x+=Math.sin(t*0.4+u.ph)*dt*0.4+dt*0.25;
       if(G&&G.map.look==='f'){s.position.y-=dt*(1.4+u.v*3);if(s.position.y<-3)s.position.y=10;}   // falling snow
       if(s.position.y>10)s.position.y=-3;if(s.position.x>22)s.position.x=-22;
@@ -2199,7 +2237,7 @@ function makeChest(x,z,y,rot,air){
   const lm=new THREE.Mesh(GEO.box,M(air?'#f0b429':'#3a8d99'));lm.scale.set(1.2,0.24,0.75);lm.position.set(0,0.12,-0.375);lm.castShadow=true;lid.add(lm);
   const em=new THREE.Mesh(GEO.box,M('#ffe27a',{emissive:'#ffb300'}));em.scale.set(0.26,0.26,0.06);em.position.set(0,0.3,-0.76);g.add(em);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffd56a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.8}));glow.scale.setScalar(air?6:3);glow.position.y=0.6;g.add(glow);
-  g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);
+  g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);restWhenHidden(g);
   const c={x,y,z,g,lid,glow,em,opened:false,openT:0,idx:chests.length,air};chests.push(c);return c;
 }
 function markChestOpen(ch){ch.opened=ch.used=true;ch.g.remove(ch.glow);ch.g.remove(ch.em);}
@@ -3022,7 +3060,7 @@ function makeCharacter(c){
   const o=c.outfitDef||(c.outfit&&c.outfit!=='default'?OUTFITS.find(x=>x.id===c.outfit):null);
   const suitCol=o?o.suit:c.suit,accCol=o?o.accent:c.accent;
   const fab=(col,r,pat,glow)=>TM(col,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{flatShading:false,roughness:r,skinning:true,emissive:glow||'#000000',emissiveIntensity:glow?0.28:0}});
-  const mdl=o&&o.model&&MODELS[o.model];let gear=null;
+  const mdl=o&&o.model&&MODELS[o.model];let gear=null,skin=null;
   const mats=mdl?null:[fab(suitCol,0.75,o&&o.pattern,o&&o.glow),M((o&&o.skin)||c.skin||'#f1c9a5',{flatShading:false,roughness:0.6,skinning:true}),fab(accCol,0.8,o&&o.legPat)];
   if(mats)mats.push(o&&o.bareArms?mats[1]:mats[0]);
   // skeleton (positions are relative to the body group, which sits at hip height + 0.12)
@@ -3035,7 +3073,7 @@ function makeCharacter(c){
   const legL=bone(root,pv.legL[0],pv.legL[1]-1,0),legR=bone(root,pv.legR[0],pv.legR[1]-1,0);
   body.add(root);
   if(mdl)attachRig(mdl,body,{head,armLi,armRi,legL,legR}).group=g; // full model: these bones only pose it (before the arm turn below)
-  else{const mesh=new THREE.SkinnedMesh(HUMAN.geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
+  else{const mesh=skin=new THREE.SkinnedMesh(HUMAN.geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
     const sk=new THREE.Skeleton([root,head,armL,armLi,armR,armRi,legL,legR]),id=o?(GEAR[o.id]?o.id:'custom'):'default';mesh.bind(sk);
     gear=gearMesh(id,T=>GEAR[id](T,wear),{s:suitCol||'#ff7f3f',a:accCol||'#2b3350',k:(o&&o.skin)||c.skin||'#f1c9a5'});gear.frustumCulled=false;body.add(gear);gear.bind(sk);}
   // the model is in a T-pose (A-pose for full models): rotate the inner arm bones down so the pivots animate hanging arms
@@ -3053,7 +3091,7 @@ function makeCharacter(c){
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol);
   if(o&&o.parts)addParts(on=>({head,body:root,armL:armLi,armR:armRi,legL,legR})[on],o.parts,'outfit');
   if(o&&o.back==='guitar'){const gt=guitarModel();gt.position.set(0,0.12,0.17);gt.rotation.z=0.55;root.add(gt);}
-  return {group:g,gear,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default',fat:!!(o&&o.fat),ride:!!glider.userData.ride};
+  return {group:g,gear,skin,mats,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default',fat:!!(o&&o.fat),ride:!!glider.userData.ride};
 }
 /* emotes (V key, and bots after an elimination). 'default' (Party Bop) is free for everyone; the rest are sold in the Shop */
 const EMOTES=[
@@ -3691,7 +3729,7 @@ function launchDrop(){
     ok=getH(x,z)>2&&slopeAt(x,z)<0.35&&!POIS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+4)&&riverDist(x,z)>14&&!onLake(x,z);}
   const c=makeChest(x,z,getH(x,z),r()*6.283,true),a=r()*6.283;
   c.wait=c.opened=true;c.fall=0;c.wx=Math.cos(a)*60;c.wz=Math.sin(a)*60;G.drops.push(c);
-  if(!ok){markChestOpen(c);c.wait=false;c.g.visible=false;return;}   // nowhere safe to land: keep the crate count the same for everyone, but skip this one
+  if(!ok){markChestOpen(c);c.wait=false;c.lost=true;c.g.visible=false;return;}   // nowhere safe to land: keep the crate count the same for everyone, but skip this one
   const b=c.balloon=new THREE.Group();const e=new THREE.Mesh(GEO.sphere,M('#ff5a4a',{flatShading:false}));e.scale.set(1.9,2.1,1.9);e.position.y=5.2;b.add(e);
   const w=new THREE.Mesh(GEO.cyl,M('#ffd23f'));w.scale.set(1.93,0.4,1.93);w.position.y=5.1;b.add(w);
   for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const q=new THREE.Mesh(GEO.box,M('#e8e2d0'));q.scale.set(0.05,3,0.05);q.position.set(sx*0.75,2.2,sz*0.6);q.rotation.set(sz*0.18,0,-sx*0.18);b.add(q);}
@@ -4328,13 +4366,14 @@ function updateCamera(dt){
 }
 
 /* ================= FX ================= */
-function burst(pos,color,n){for(let i=0;i<n;i++){if(particles.length>160)break;const m=new THREE.Mesh(GEO.box,M(color));const s=rand(0.15,0.4);m.scale.set(s,s,s);m.position.copy(pos).add(new V3(rand(-1,1),rand(-1,1),rand(-1,1)));scene.add(m);particles.push({m,v:new V3(rand(-4,4),rand(2,7),rand(-4,4)),life:rand(0.6,1.1)});}}
+const tooFar=(pos,m)=>pos.distanceToSquared(camera.position)>m*m;   // bots fight all over the island: skip effects too far away to see
+function burst(pos,color,n){if(tooFar(pos,140))return;for(let i=0;i<n;i++){if(particles.length>160)break;const m=new THREE.Mesh(GEO.box,M(color));const s=rand(0.15,0.4);m.scale.set(s,s,s);m.position.copy(pos).add(new V3(rand(-1,1),rand(-1,1),rand(-1,1)));scene.add(m);particles.push({m,v:new V3(rand(-4,4),rand(2,7),rand(-4,4)),life:rand(0.6,1.1)});}}
 // quick bright flash (muzzle flash / bullet impact spark) that lives for a few frames
 const starTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.translate(64,64);   // a ragged star for muzzle flashes
   const r=g.createRadialGradient(0,0,0,0,0,62);r.addColorStop(0,'#fff');r.addColorStop(0.35,'rgba(255,255,255,.85)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.beginPath();
   for(let k=0;k<14;k++){const a=k/14*Math.PI*2,R=k%2?15:[62,44,56,40,60,46,52][k>>1];g.lineTo(Math.cos(a)*R,Math.sin(a)*R);}g.fill();return new THREE.CanvasTexture(c);})();
 function flashAt(pos,size,color,star){
-  if(particles.length>220)return;
+  if(particles.length>220||tooFar(pos,size*200))return;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:star?starTex:glowTex,rotation:star?rng()*6.28:0,color,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
   s.scale.set(size,size,size);s.position.copy(pos);scene.add(s);
   particles.push({m:s,spr:true,v:new V3(),life:0.07,max:0.07,grow:size*4,flash:true});
@@ -4342,6 +4381,7 @@ function flashAt(pos,size,color,star){
 // soft dust clouds (camera-facing sprites that grow and fade) for footsteps and landings
 const dustMats=[];
 function dust(pos,n,size,color='#d8c9a6'){
+  if(tooFar(pos,size*120))return;
   for(let i=0;i<n;i++){if(particles.length>200)break;
     const mat=new THREE.SpriteMaterial({map:glowTex,color,transparent:true,opacity:0.5,depthWrite:false});
     const s=new THREE.Sprite(mat);const sz=size*rand(0.6,1.1);s.scale.set(sz,sz,sz);
@@ -4349,7 +4389,7 @@ function dust(pos,n,size,color='#d8c9a6'){
     const a=rand(0,6.28),sp=rand(0.6,1.6)*size;
     particles.push({m:s,spr:true,v:new V3(Math.cos(a)*sp,rand(0.2,0.8),Math.sin(a)*sp),life:rand(0.5,0.9),max:0.9,grow:size*1.6});}
 }
-function puff(pos,color){for(let i=0;i<3;i++){if(particles.length>160)break;const m=new THREE.Mesh(GEO.box,M(color));const s=rand(0.06,0.14);m.scale.set(s,s,s);m.position.copy(pos);scene.add(m);particles.push({m,v:new V3(rand(-2,2),rand(1,3),rand(-2,2)),life:0.35});}}
+function puff(pos,color){if(tooFar(pos,70))return;for(let i=0;i<3;i++){if(particles.length>160)break;const m=new THREE.Mesh(GEO.box,M(color));const s=rand(0.06,0.14);m.scale.set(s,s,s);m.position.copy(pos);scene.add(m);particles.push({m,v:new V3(rand(-2,2),rand(1,3),rand(-2,2)),life:0.35});}}
 // glowing bullet streaks that fly from the muzzle to where the shot landed, coloured by ammo type
 const STREAK=new THREE.CylinderGeometry(1,0.12,1,5,1,true);STREAK.translate(0,0.5,0);STREAK.rotateX(Math.PI/2);
 const streakMats={},STREAK_COL={light:'#ffdf8a',medium:'#8fdcff',shells:'#ffb07a',heavy:'#cda2ff'};
@@ -4363,7 +4403,7 @@ function addTracer(a,b,mine,type){
 function moveTracer(t){const tail=Math.min(Math.max(0,t.d-t.len),t.dist);t.l.position.copy(t.a).addScaledVector(t.dir,tail);t.l.scale.set(t.r,t.r,Math.max(0.05,Math.min(t.d,t.dist)-tail));}
 // the empty case that pops out of the side of the gun
 function ejectCase(f,type){
-  if(particles.length>150)return;
+  if(particles.length>150||tooFar(f.pos,40))return;
   const fp=f.isPlayer&&firstPerson(),k=fp?VM_S:1,aim=fp&&isADS(),q=fp?camera.quaternion:new THREE.Quaternion().setFromAxisAngle(new V3(0,1,0),f.yaw),at=(x,y,z)=>new V3(x,y,z).applyQuaternion(q);
   const m=new THREE.Mesh(caseGeo(type),gunMat());m.scale.setScalar(fp?k:1.5);m.position.copy(fp?at(aim?0.015:0.102,aim?-0.03:-0.078,aim?-0.24:-0.3).add(camera.position):at(0.28,1.35,-0.5).add(f.pos));
   m.rotation.set(rng()*6,rng()*6,0);scene.add(m);
@@ -4383,11 +4423,11 @@ function updateFX(dt){
     if(k>=1)tweens.splice(i,1);}
   for(const it of items){if(it.dead)continue;
     // loot far away is too small to see: skip drawing it (rare guns keep their light beam)
-    const dx=it.x-camera.position.x,dz=it.z-camera.position.z,far=dx*dx+dz*dz>7200;
+    const dx=it.x-camera.position.x,dz=it.z-camera.position.z,far=dx*dx+dz*dz>gfx().loot**2;
     if(it.far!==far){it.far=far;const c=it.mesh.children;if(it.item.rarity>=2)c[0].visible=c[c.length-1].visible=!far;else it.mesh.visible=!far;}
     if(far)continue;it.ph+=dt;it.mesh.position.y=it.y+0.45+Math.sin(it.ph*2)*0.08;it.mesh.children[0].rotation.y+=dt*1.2;}
   if(items.length>400)items=items.filter(i=>!i.dead);
-  for(const c of chests){if(c.wait)continue;if(c.opened){c.openT=Math.min(1,c.openT+dt*4);c.lid.rotation.x=-1.7*c.openT;}else{c.glow.material.opacity=0.55+Math.sin(G.time*3+c.x)*0.25;}}
+  for(const c of chests){if(c.wait||c.lost)continue;if(!(c.g.visible=!tooFar(c.g.position,gfx().crate)))continue;if(c.opened){c.openT=Math.min(1,c.openT+dt*4);c.lid.rotation.x=-1.7*c.openT;}else{c.glow.material.opacity=0.55+Math.sin(G.time*3+c.x)*0.25;}}
   for(const c of clouds){c.position.x+=dt*1.5;if(c.position.x>HALF*1.7)c.position.x=-HALF*1.7;}
   if(busMesh)busMesh.userData.prop.rotation.z+=dt*12;
   if(waterNormalsTex){waterNormalsTex.offset.x+=dt*0.012;waterNormalsTex.offset.y+=dt*0.007;}
@@ -4794,7 +4834,8 @@ function wheelGeo(T){
   const n=T.knobs?6:5;
   for(const s of [-1,1]){for(let i=0;i<n;i++)for(const o of T.knobs?[0]:[-0.13,0.13]){const a=i/n*Math.PI*2+o;metal.part(GEO.box,T.open?'#d8a61c':T.knobs?'#8d9298':'#c4c9cf',s*w*0.66,Math.cos(a)*rim*0.53,Math.sin(a)*rim*0.53,0.035,rim*0.98,T.knobs?0.075:0.032,a,0,s*0.06);}
     metal.part(ROD,'#7e848b',s*w*0.7,0,0,rim*0.24,0.05,rim*0.24,0,0,Math.PI/2);for(let i=0;i<5;i++){const a=i/5*Math.PI*2+0.3;metal.part(ROD,'#33363a',s*w*0.72,Math.cos(a)*rim*0.15,Math.sin(a)*rim*0.15,0.011,0.07,0.011,0,0,Math.PI/2);}}
-  return {tyre:tyre.geo(),metal:metal.geo()};
+  const low=new Panels();lathe(low,[[0,w],[r,w],[r,-w],[0,-w]],'#17181a',10);lathe(low,[[0,w*1.03],[rim,w*1.03]],'#b9bec5',8);lathe(low,[[rim,-w*1.03],[0,-w*1.03]],'#b9bec5',8);   // far away
+  return {tyre:tyre.geo(),metal:metal.geo(),low:low.geo()};
 }
 // a small painted sky that the paint, glass and chrome reflect
 const carEnvs={};
@@ -4834,7 +4875,7 @@ function makeVehicle(kind,x,z,yaw,paint){
   if(Q.glass){v.glass=mesh(Q.glass,'glass');v.glass.renderOrder=2;}
   if(G.map.night){v.beam=new THREE.Mesh(BEAM,beamMat||(beamMat=new THREE.MeshBasicMaterial({map:glowTex,color:'#fff3cf',transparent:true,opacity:0.5,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6})));v.beam.position.set(0,0.16,-T.len/2-5.5);v.beam.visible=false;g.add(v.beam);}   // headlights on the road
   v.sw=mesh(Q.steer,'trim');const s0=T.seats[0];v.sw.position.set(s0[0],s0[1]+(T.open?0.46:0.46),s0[2]-0.5);v.sw.rotation.x=-0.35;
-  for(const a of T.ax)for(const k of [-1,1]){const h=new THREE.Group(),r=new THREE.Group();h.position.set(k*T.track,T.wheel,a);h.add(r);g.add(h);mesh(Q.w.tyre,'tyre',r,true);r.metal=mesh(Q.w.metal,'metal',r);v.wheels.push({h,r,k,a,y:0,spin:0,gy:0});}
+  for(const a of T.ax)for(const k of [-1,1]){const h=new THREE.Group(),r=new THREE.Group();h.position.set(k*T.track,T.wheel,a);h.add(r);g.add(h);r.tyre=mesh(Q.w.tyre,'tyre',r,true);r.geos=Q.w;r.metal=mesh(Q.w.metal,'metal',r);v.wheels.push({h,r,k,a,y:0,spin:0,gy:0});}
   // what bullets hit: the lower body and the roof. The windows are open to shots, so people inside can be hit
   const s=carSlice(T,0),box=(sy,y,sz,z,sx=T.hw*2)=>{const m=new THREE.Mesh(GEO.box,hitboxMat);m.scale.set(sx,sy,sz);m.position.set(0,y,z);m.userData.ref=v;tilt.add(m);rayTargets.push(m);};
   box(s.yt-T.sill,(s.yt+T.sill)/2,T.len,0);box(0.08,T.roof-0.04,T.cab[2]-T.cab[1],(T.cab[1]+T.cab[2])/2,T.hw*1.4);
@@ -5058,7 +5099,7 @@ function poseCar(v,dt){
   const on=!!v.riders[0]&&!v.dead;if(!v.dead){if(v.beam)v.beam.visible=on;const h=on&&G.map.night?'head1':'head0',t=v.brakeOn&&on?'tail2':on&&G.map.night?'tail1':'tail0';if(v.hm!==h){v.hm=h;v.head.material=carMat(h);}if(v.tm!==t){v.tm=t;v.tail.material=carMat(t);}}
 }
 function carFx(v,dt){
-  const d=v.pos.distanceTo(camera.position);v.root.visible=d<Math.min(330,gfx().view*0.75);const near=d<70;if(v.near!==near){v.near=near;v.sw.visible=near&&!v.dead;for(const w of v.wheels)w.r.metal.visible=near||d<130;}
+  const d=v.pos.distanceTo(camera.position);v.root.visible=d<Math.min(330,gfx().view*0.75);const near=d<gfx().car,full=near||gfx().car>=70&&d<130;if(v.near!==near||v.full!==full){v.near=near;v.full=full;v.sw.visible=near&&!v.dead;for(const {r} of v.wheels){r.metal.visible=full;r.tyre.geometry=full?r.geos.tyre:r.geos.low;}}
   if(v.awake&&d<90&&v.ground&&v.dust!==undefined){const sp=Math.hypot(v.vel.x,v.vel.z);v.fxT-=dt;
     if(v.fxT<=0&&(sp>6&&v.dust||v.slip>0.35)){v.fxT=v.slip>0.35?0.045:0.09;const w=v.wheels[2+(v.k2=(v.k2||0)^1)];w.h.getWorldPosition(_q);_q.y=w.gy;dust(_q,1,v.slip>0.35&&!v.dust?1.3:clamp(sp/16,0.5,1.5),v.dust||'#dfe2e6');}
     if(v.slip>0.3&&sp>3)for(const i of [2,3])skid(v,i);else v.sk=null;}
@@ -5623,6 +5664,7 @@ function updateGame(dt){
   for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model,dist=f.pos.distanceTo(camera.position),far=dist>55;if(m.gear)m.gear.visible=dist<gfx().gear*S.fov/camera.fov;   // clothes are too small to see far away (further when you zoom in)
    
     m.body.visible=m.group.visible&&(dist<30||(f.pos.x-camera.position.x)*_camDir.x+(f.pos.y-camera.position.y)*_camDir.y+(f.pos.z-camera.position.z)*_camDir.z>dist*0.2);   // nobody draws players behind you
+    if(m.skin){const one=dist*camera.fov/S.fov>gfx().far;if(m.one!==one){m.one=one;m.skin.material=one?m.mats[0]:m.mats;}}   // a tiny figure in one colour is one draw instead of six
     if(far)m.hold.visible=false;if(f.lodFar!==far){f.lodFar=far;for(const c of m.head.children)c.visible=!far;}}
   for(const f of G.fighters)if(f.petObj){
     const o=f.petObj,on=o.visible=f.alive&&f.state==='ground'&&f.pos.distanceTo(camera.position)<120;if(!on){f.petIn=false;continue;}
