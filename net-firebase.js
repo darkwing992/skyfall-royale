@@ -307,8 +307,9 @@
       if (L.ref) { L.ref.onDisconnect().cancel(); quiet(L.ref.remove()); }
     }
     async function loungeTop() {
-      const out = {}; await Promise.all(['dash', 'aim', 'memo'].map(async g => { const r = db.ref('loungeTop/' + g).orderByChild('s'), v = (await (g === 'dash' ? r.limitToFirst(5) : r.limitToLast(5)).once('value')).val() || {};
-        out[g] = Object.keys(v).map(k => ({ n: String(v[k].n), s: Number(v[k].s) || 0 })).sort((a, b) => g === 'dash' ? a.s - b.s : b.s - a.s); }));
+      const low = g => g === 'dash' || g === 'climb';   // the shortest time wins
+      const out = {}; await Promise.all(['dash', 'climb', 'aim', 'memo', 'rush'].map(async g => { const r = db.ref('loungeTop/' + g).orderByChild('s'), v = (await (low(g) ? r.limitToFirst(5) : r.limitToLast(5)).once('value')).val() || {};
+        out[g] = Object.keys(v).map(k => ({ n: String(v[k].n), s: Number(v[k].s) || 0 })).sort((a, b) => low(g) ? a.s - b.s : b.s - a.s); }));
       onNet({ t: 'lgTop', top: out });
     }
 

@@ -316,7 +316,7 @@
         ],
         "$uid": {
           ".write": "auth != null && (auth.uid === $uid && newData.exists() || !newData.exists() && (root.child('admins/' + auth.uid).exists() || root.child('staff/' + auth.uid + '/r').val() === 'mod' || root.child('staff/' + auth.uid + '/r').val() === 'lead'))",
-          ".validate": "$g.matches(/^(dash|aim|memo)$/) && root.child('names/' + newData.child('n').val().toLowerCase()).val() === auth.uid && newData.child('s').isNumber() && newData.child('s').val() >= ($g === 'dash' ? 12 : 1) && newData.child('s').val() <= ($g === 'dash' ? 90 : 60) && newData.child('t').val() === now"
+          ".validate": "$g.matches(/^(dash|climb|aim|memo|rush)$/) && root.child('names/' + newData.child('n').val().toLowerCase()).val() === auth.uid && newData.child('s').isNumber() && newData.child('s').val() >= ($g === 'dash' ? 12 : $g === 'climb' ? 9 : 1) && newData.child('s').val() <= ($g === 'dash' ? 90 : $g === 'climb' ? 180 : $g === 'rush' ? 20 : 60) && newData.child('t').val() === now"
         }
       }
     }
