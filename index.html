@@ -2640,7 +2640,7 @@ function cleanItem(id,v){
 }
 /* ---- styles: every outfit can be changed in the Locker (Edit): colours, patterns, hat, back item, finish. Saved per outfit in prog().style.
    It travels with your look, so what other players send is checked by cleanStyle.
-   s main, a second, t trim and gear, g glow, q hat, b back colour, n skin (outfits with their own skin) · p pattern, l leg pattern, h hat, r sleeves, f finish, k back item, d gear ---- */
+   s main, a second, t trim and gear, g glow, q hat, b back colour, n skin (outfits with their own skin), e cover colour · m cover for face and hands, p pattern, l leg pattern, h hat, r sleeves, f finish, k back item, d gear ---- */
 const BACKS={
   cape(T){T.cape([[1.46,0.15,0.13],[1.36,0.2,0.2],[1.0,0.23,0.24],[0.6,0.27,0.29],[0.24,0.31,0.36]],'b','b*1.4',{trim:1,lining:'b*0.6'});},
   pack(T,W){for(const k of [-1,1])W.strap(T,'b*0.6',k);T.free(0,GEO.box,'b',0,1.2,0.215,0.27,0.34,0.15);T.free(0,GEO.box,'b*0.8',0,1.33,0.22,0.285,0.1,0.17);T.free(0,GEO.box,'b*1.3',0,1.12,0.3,0.18,0.13,0.05);T.free(0,GEO.box,'#d8c88a',0,1.17,0.327,0.03,0.03,0.01);T.free(0,GEO.cyl,'b*1.5',0,1.415,0.21,0.055,0.32,0.055,0,0,1.57);for(const k of [-1,1])T.free(0,GEO.cyl,'b*0.6',k*0.1,1.415,0.21,0.059,0.02,0.059,0,0,1.57);},
@@ -2650,24 +2650,33 @@ const BACKS={
   jets(T,W){for(const k of [-1,1]){W.strap(T,'b*0.6',k);T.free(0,GEO.cyl,'b',k*0.085,1.2,0.215,0.07,0.32,0.07);T.free(0,EYE8,'b*1.4',k*0.085,1.36,0.215,0.07,0.07,0.07);T.free(0,GEO.cyl,'#3a3f4c',k*0.085,1.02,0.215,0.055,0.06,0.055);T.free(0,GEO.cone,'y',k*0.085,0.9,0.215,0.045,0.18,0.045,3.14,0,0,1);T.free(0,GEO.box,'b*0.7',k*0.19,1.12,0.215,0.09,0.12,0.014,0,0,-k*0.4);}T.free(0,GEO.box,'#5c6475',0,1.24,0.2,0.07,0.16,0.06);},
 };
 const FINISH={satin:{roughness:0.3,metalness:0.12},metal:{roughness:0.27,metalness:0.55}};
-const STYLE_OPTS={p:['none',...PATS],l:['none',...PATS],h:['none','cap','beanie','headphones',...ACC_TYPES.filter(x=>!['cap','beanie','headphones','rocker','alien'].includes(x))],r:['long','bare'],f:Object.keys(FINISH),k:Object.keys(BACKS),d:['clean']},FREE_HATS=['none','cap','beanie','headphones'];
+const STYLE_OPTS={p:['none',...PATS],l:['none',...PATS],h:['none','cap','beanie','headphones',...ACC_TYPES.filter(x=>!['cap','beanie','headphones','rocker','alien'].includes(x))],r:['long','bare'],f:Object.keys(FINISH),k:Object.keys(BACKS),d:['clean'],m:['shadow','visor','mask']},FREE_HATS=['none','cap','beanie','headphones'];
 function cleanStyle(v){
   const r={};if(!v||typeof v!=='object')return r;
-  for(const k of ['s','a','t','g','q','b','n'])if(typeof v[k]==='string'&&HEX.test(v[k]))r[k]=v[k].toLowerCase();
+  for(const k of ['s','a','t','g','q','b','n','e'])if(typeof v[k]==='string'&&HEX.test(v[k]))r[k]=v[k].toLowerCase();
   for(const k in STYLE_OPTS)if(STYLE_OPTS[k].includes(v[k]))r[k]=v[k];
   return r;
+}
+const OWN_HEADS=['frog','alien','rocker'],coverCol=st=>st.e||'#14151d';   // these hats are a whole head: a cover replaces them
+// a cover instead of a face, shaped from the head itself: glowing eyes, a glowing visor, or a full mask
+function coverFace(T,kind){
+  const y=v=>HUMAN.piv.head[1]+v,eyes=(out,h)=>{for(const k of [-1,1])T.on('head',y(0.137),k*20,EYE8,'y',[0.026,h,0.01],{out,g:1,r:-k*0.28});};
+  if(kind==='shadow')eyes(0.002,0.012);
+  else if(kind==='visor'){T.band('head',y(0.108),y(0.168),0.009,'c',{a:-84,b:84,n:16,rows:2});T.band('head',y(0.118),y(0.158),0.013,'y',{a:-78,b:78,n:16,rows:2,g:1});}
+  else{T.band('head',y(0.025),y(0.195),0.009,'c',{a:-72,b:72,n:16,rows:7});T.band('head',y(0.03),y(0.19),0.013,'c*1.5',{a:-3,b:3,n:1,rows:7});for(const k of [-1,1])T.band('head',y(0.05),y(0.058),0.013,'c*0.5',{a:k<0?-30:8,b:k<0?-8:30,n:3});eyes(0.011,0.009);}
 }
 const tinted=(c,t)=>{const a=new THREE.Color(c),k=0.35+(a.r*0.3+a.g*0.59+a.b*0.11)*0.85,b=new THREE.Color(t).multiplyScalar(k);b.setRGB(Math.min(1,b.r),Math.min(1,b.g),Math.min(1,b.b));return '#'+b.getHexString();};   // keeps how dark or light the piece was
 // an outfit with a style on top. The basic outfit (o = null) takes its colours from the player
 function styledOutfit(o,st,c){
   if(!Object.keys(st).length)return o;
-  const b=o||{id:'default',suit:c.suit||'#ff7f3f',accent:c.accent||'#2b3350'},opt=(v,d)=>v?(v==='none'?undefined:v):d,hat=opt(st.h,b.acc),own=OUTFITS.find(x=>x.acc===hat);
-  return Object.assign({},b,{suit:st.s||b.suit,accent:st.a||b.accent,skin:b.skin&&(st.n||b.skin),pattern:opt(st.p,b.pattern),legPat:opt(st.l,b.legPat),glow:st.g||b.glow,bareArms:st.r?st.r==='bare':b.bareArms,
+  const b=o||{id:'default',suit:c.suit||'#ff7f3f',accent:c.accent||'#2b3350'},opt=(v,d)=>v?(v==='none'?undefined:v):d,own0=opt(st.h,b.acc),hat=st.m&&OWN_HEADS.includes(own0)?undefined:own0,own=OUTFITS.find(x=>x.acc===hat);
+  return Object.assign({},b,{suit:st.s||b.suit,accent:st.a||b.accent,skin:b.skin&&(st.n||b.skin),pattern:opt(st.p,b.pattern),legPat:opt(st.l,b.legPat),glow:st.m&&!b.glow?undefined:st.g||b.glow,bareArms:st.r?st.r==='bare':b.bareArms,
     acc:hat,accCol:st.q||(hat===b.acc?(st.n&&b.accCol===b.skin?st.n:b.accCol):own?own.accCol:'#222222'),parts:st.d?null:b.parts&&b.parts.map(q=>q.g?(st.g?{...q,c:st.g}:q):st.t?{...q,c:tinted(q.c,st.t)}:q)});
 }
 // the clothing pieces for an outfit with a style: a swapped hat takes the old hat's details off, "clean" leaves only boots
 function gearFor(id,st,only){
-  return [(only?'':id)+(st.h?'~h':'')+(st.d?'~d':'')+(st.k?'~'+st.k:''),T=>{const head=T.head;if(st.h)T.head=()=>T;if(!only){if(st.d)wear.boots(T,'a*0.8',{lace:0});else GEAR[id](T,wear);}T.head=head;if(st.k)BACKS[st.k](T,wear);}];
+  return [(only?'':id)+(st.h?'~h':'')+(st.d?'~d':'')+(st.k?'~'+st.k:'')+(st.m?'~'+st.m:''),T=>{const head=T.head;if(st.h||st.m&&['frog','alien','shredder'].includes(id))T.head=()=>T;else if(st.m)T.head=(...a)=>a[3]<0.165&&a[4]<-0.03?T:head(...a);   // covered: no beards, eye patches or cheeks
+    if(!only){if(st.d)wear.boots(T,'a*0.8',{lace:0});else GEAR[id](T,wear);}T.head=head;if(st.m&&!only)coverFace(T,st.m);if(st.k)BACKS[st.k](T,wear);}];
 }
 function applyShop(items){
   const lists={outfit:OUTFITS,glider:GLIDERS,pickaxe:PICKAXES};
@@ -3042,7 +3051,7 @@ function gearBuild(recipe){   // runs a recipe and returns the joined shape. Col
     g.setAttribute('skinIndex',new THREE.Uint8BufferAttribute(I.concat(gl[2]),4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W.concat(gl[3]),4));return g;};
   return {geo:geoOf(),cols:cols.concat(gl[4]),n0,n1:gl[0].length/3};
 }
-function gearMesh(id,recipe,pal){   // pal: s = suit, a = accent, k = skin, b = back item, y = its glow; t and g recolour all other pieces and all glowing pieces. 's*0.7' is a darker suit colour
+function gearMesh(id,recipe,pal){   // pal: s = suit, a = accent, k = skin, b = back item, y = its glow, c = face mask; t and g recolour all other pieces and all glowing pieces. 's*0.7' is a darker suit colour
   const key=id+Object.values(pal).join();let geo=gearDone[key];
   if(!geo){const sh=gearShape[id]||(gearShape[id]=gearBuild(recipe)),c=new Uint8Array(sh.cols.length*3),seen={};geo=gearDone[key]=new THREE.BufferGeometry();
     for(const k in sh.geo.attributes)geo.setAttribute(k,sh.geo.attributes[k]);
@@ -3148,10 +3157,10 @@ function makeCharacter(c){
   // clothes get a woven fabric texture mapped in the model's own space, so it moves with the body
   // a shop outfit replaces the suit colours with its own colours, pattern and glow
   const st=c.outfitDef?{}:cleanStyle(c.style),o=styledOutfit(c.outfitDef||(c.outfit&&c.outfit!=='default'?OUTFITS.find(x=>x.id===c.outfit):null),st,c);
-  const suitCol=o?o.suit:c.suit,accCol=o?o.accent:c.accent;
+  const suitCol=o?o.suit:c.suit,accCol=o?o.accent:c.accent,skinCol=st.m?coverCol(st):(o&&o.skin)||c.skin||'#f1c9a5';
   const fab=(col,r,pat,glow)=>TM(col,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{flatShading:false,roughness:r,skinning:true,emissive:glow||'#000000',emissiveIntensity:glow?0.28:0,...FINISH[st.f]}});
   const mdl=o&&o.model&&MODELS[o.model],s3=o&&!o.custom&&SCULPT[o.id],s3on=s3&&SK3[o.id]&&SK3[o.id].now;let gear=null,skin=null,backObj=null;
-  const mats=mdl?null:[fab(suitCol,0.75,o&&o.pattern,o&&o.glow),M((o&&o.skin)||c.skin||'#f1c9a5',{flatShading:false,roughness:0.6,skinning:true}),fab(accCol,0.8,o&&o.legPat)];
+  const mats=mdl?null:[fab(suitCol,0.75,o&&o.pattern,o&&o.glow),M(skinCol,{flatShading:false,roughness:0.6,skinning:true}),fab(accCol,0.8,o&&o.legPat)];
   if(mats)mats.push(o&&o.bareArms?mats[1]:mats[0]);
   // skeleton (positions are relative to the body group, which sits at hip height + 0.12)
   const bone=(parent,x,y,z)=>{const b=new THREE.Bone();b.position.set(x,y,z);if(parent)parent.add(b);return b;};
@@ -3162,7 +3171,7 @@ function makeCharacter(c){
   const armR=bone(root,pv.armR[0],pv.armR[1]-1,0),armRi=bone(armR,0,0,0);
   const legL=bone(root,pv.legL[0],pv.legL[1]-1,0),legR=bone(root,pv.legR[0],pv.legR[1]-1,0);
   body.add(root);
-  const rigBones=[root,head,armL,armLi,armR,armRi,legL,legR],pal={s:suitCol||'#ff7f3f',a:accCol||'#2b3350',k:(o&&o.skin)||c.skin||'#f1c9a5',t:st.t,g:st.g,b:st.b||st.t||accCol||'#2b3350',y:st.g||'#7af5ff'};
+  const rigBones=[root,head,armL,armLi,armR,armRi,legL,legR],pal={s:suitCol||'#ff7f3f',a:accCol||'#2b3350',k:skinCol,t:st.t,g:st.g,b:st.b||st.t||accCol||'#2b3350',y:st.g||'#7af5ff',c:st.m?tinted('#b0b0b0',st.t||'#7a86a0'):''};
   if(st.k&&(mdl||s3)){backObj=gearMesh(...gearFor('',{k:st.k},true),pal);backObj.frustumCulled=false;body.add(backObj);body.updateMatrixWorld(true);backObj.bind(new THREE.Skeleton(rigBones));if(s3)body.remove(backObj);}   // these skins have their own body: only the back item is added
   if(mdl)attachRig(mdl,body,{head,armLi,armRi,legL,legR},st).group=g; // full model: these bones only pose it (before the arm turn below)
   else{const mesh=skin=new THREE.SkinnedMesh(HUMAN.geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
@@ -3173,8 +3182,8 @@ function makeCharacter(c){
   // face and hair ride on the head bone; full models have their own face, and some hats bring their own
   if(!mdl){
     const acc=o&&o.acc,hc=/^#[0-9a-f]{6}$/i.test(c.hairCol)?c.hairCol:'#3a2618',hs=HAIR[c.hair]?c.hair:'short';
-    if(!['alien','frog','pumpkin'].includes(acc))head.add(new THREE.Mesh(faceGeo(acc==='rocker'?'#5a2a18':hc,(o&&o.skin)||(HEX.test(c.skin)?c.skin:'#f1c9a5')),FACE_M()));
-    if(hs!=='bald'&&(!acc||['shades','halo','headphones','crown','catears'].includes(acc))){const h=new THREE.Mesh(hairGeo(hs,hc),FACE_M());h.castShadow=true;head.add(h);}
+    if(!st.m&&!['alien','frog','pumpkin'].includes(acc))head.add(new THREE.Mesh(faceGeo(acc==='rocker'?'#5a2a18':hc,(o&&o.skin)||(HEX.test(c.skin)?c.skin:'#f1c9a5')),FACE_M()));
+    if(!st.m&&hs!=='bald'&&(!acc||['shades','halo','headphones','crown','catears'].includes(acc))){const h=new THREE.Mesh(hairGeo(hs,hc),FACE_M());h.castShadow=true;head.add(h);}
   }
   const hold=new THREE.Group();hold.position.set(0.05,mdl?-mdl.armLen:-0.57,0);armR.add(hold);
   const glider=buildGlider(c.gliderDef||findGlider(c.gliderType),c.glider,c.accent);glider.position.y=glider.userData.ride?0.62:2.6;glider.visible=false;g.add(glider);
@@ -4373,7 +4382,7 @@ const VM_HOLD={pistol:{r:[0,-0.135,0.06],l:[-0.035,-0.16,0.03],m:[0,-0.25,0.07],
 const VM_S=0.3;   // hands and gun are drawn at 30% size, right in front of the eye: it looks the same, and walls can't cut into them
 let vm=null,eyeY=0;
 function buildViewModel(){
-  const c=lookColors(),st=cleanStyle(c.style),o=styledOutfit(OUTFITS.find(x=>x.id===c.outfit&&x.id!=='default'),st,c),skin=M((o&&o.skin)||c.skin||'#f1c9a5',{flatShading:false,roughness:0.6}),pat=o&&o.pattern;
+  const c=lookColors(),st=cleanStyle(c.style),o=styledOutfit(OUTFITS.find(x=>x.id===c.outfit&&x.id!=='default'),st,c),skin=M(st.m?coverCol(st):(o&&o.skin)||c.skin||'#f1c9a5',{flatShading:false,roughness:0.6}),pat=o&&o.pattern;
   const sleeve=o&&o.bareArms?skin:TM(o?o.suit:c.suit,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{flatShading:false,roughness:0.75,emissive:(o&&o.glow)||'#000000',emissiveIntensity:o&&o.glow?0.28:0,...FINISH[st.f]}});
   const g=new THREE.Group(),h=new THREE.Group(),tool=new THREE.Group(),UP=new V3(0,1,0);g.scale.setScalar(VM_S);g.add(h);h.add(tool);
   // a hand at the group's origin with a forearm running back toward the shoulder
@@ -6696,8 +6705,8 @@ const OPT_NAMES={none:'None',bare:'Short',long:'Long',satin:'Shiny',metal:'Metal
 const hatsOpen=()=>STYLE_OPTS.h.filter(h=>FREE_HATS.includes(h)||OUTFITS.some(o=>o.acc===h&&prog().owned[o.id]));
 // what can be changed on an outfit: [key, title, choices (none = a colour)]
 function styleRows(o,st){
-  const own=!!(o.model||SCULPT[o.id]),R=[['s','Main colour'],['a',SCULPT[o.id]?'Galaxy colour':o.model?'Skirt colour':'Second colour']];
-  if(!own&&o.skin)R.push(['n','Skin colour']);if(!own)R.push(['t','Trim and gear colour']);if(!o.model)R.push(['g','Glow colour']);
+  const own=!!(o.model||SCULPT[o.id]),R=[...(own?[]:[['m','Cover face and hands',STYLE_OPTS.m],...(st.m?[['e','Cover colour']]:[])]),['s','Main colour'],['a',SCULPT[o.id]?'Galaxy colour':o.model?'Skirt colour':'Second colour']];
+  if(!own&&o.skin&&!st.m)R.push(['n','Skin colour']);if(!own)R.push(['t','Trim and gear colour']);if(!o.model)R.push(['g','Glow colour']);
   if(!own){R.push(['p','Pattern',STYLE_OPTS.p],['l','Leg pattern',STYLE_OPTS.l],['h','Hat',hatsOpen()]);if(!['none','chef','shades','helmet',undefined].includes(st.h||o.acc))R.push(['q','Hat colour']);R.push(['r','Sleeves',STYLE_OPTS.r],['d','Gear',STYLE_OPTS.d]);}
   if(!o.model)R.push(['f','Finish',STYLE_OPTS.f]);R.push(['k','Back item',STYLE_OPTS.k]);if(st.k)R.push(['b','Back item colour']);return R;
 }
@@ -6711,11 +6720,11 @@ function renderEditor(){
   const o=findOutfit(prog().outfit),st=editStyle(o),dyes=(k,none)=>`<div class="sw">${none?`<i class="orig${st[k]?'':' on'}" data-k="${k}" data-c="" title="Original colour">↺</i>`:''}${DYES.map(c=>`<i data-k="${k}" data-c="${c}" style="background:${c}" class="${st[k]===c?'on':''}"></i>`).join('')}<label class="anyCol${st[k]&&!DYES.includes(st[k])?' on':''}" title="Any colour"${st[k]&&!DYES.includes(st[k])?` style="background:${st[k]}"`:''}>+<input type="color" data-k="${k}" value="${st[k]||'#ffffff'}" aria-label="Any colour"></label></div>`;
   $('edName').textContent='Edit '+o.name;
   $('edRows').innerHTML='<h4>Quick looks</h4><div class="seg wrap">'+QUICK.map((q,i)=>`<button data-q="${i}" style="border-bottom:3px solid ${q[1].g}">${q[0]}</button>`).join('')+'<button data-q="r">🎲 Random</button><button data-q="x">↺ Reset all</button></div>'
-    +styleRows(o,st).map(([k,title,L])=>`<h4>${title}</h4>`+(L?`<div class="seg wrap">${['',...L].map(v=>`<button data-k="${k}" data-v="${v}" class="${(st[k]||'')===v?'on':''}">${v?optName(v):k==='k'?'None':k==='d'?'Full':k==='f'?'Cloth':'Original'}</button>`).join('')}</div>${k==='h'?'<p class="hint">Each outfit you own unlocks its hat for all your outfits.</p>':''}`:dyes(k,o.id!=='default'||(k!=='s'&&k!=='a')))).join('');
+    +styleRows(o,st).map(([k,title,L])=>`<h4>${title}</h4>`+(L?`<div class="seg wrap">${['',...L].map(v=>`<button data-k="${k}" data-v="${v}" class="${(st[k]||'')===v?'on':''}">${v?optName(v):k==='k'?'None':k==='m'?'Off':k==='d'?'Full':k==='f'?'Cloth':'Original'}</button>`).join('')}</div>${k==='h'?'<p class="hint">Each outfit you own unlocks its hat for all your outfits.</p>':''}`:dyes(k,o.id!=='default'||(k!=='s'&&k!=='a')))).join('');
 }
 $('edRows').addEventListener('click',e=>{
   const b=e.target.closest('[data-q],[data-v],[data-c]');if(!b)return;const o=findOutfit(prog().outfit),d=b.dataset,rows=styleRows(o,editStyle(o)),ch={};
-  if(d.q==='x')for(const k of ['s','a','t','g','q','b','n',...Object.keys(STYLE_OPTS)])ch[k]='';
+  if(d.q==='x')for(const k of ['s','a','t','g','q','b','n','e',...Object.keys(STYLE_OPTS)])ch[k]='';
   else if(d.q==='r'){const c=()=>rng()<0.5?pick(DYES):'#'+new THREE.Color().setHSL(rng(),0.35+rng()*0.6,0.2+rng()*0.5).getHexString();for(const [k,,L] of rows)ch[k]=L?(rng()<0.45?pick(L):''):c();if(ch.d&&rng()<0.6)ch.d='';}
   else if(d.q)for(const [k] of rows){if(k in QUICK[d.q][1])ch[k]=QUICK[d.q][1][k];else if(k==='f')ch.f='';}
   else ch[d.k]=d.v===undefined?d.c:d.v;
