@@ -11,7 +11,5 @@ boom      Muffled Distant Explosion, NenadSimic       https://opengameart.org/co
 meteor    Chunky Explosion, Joth                      https://opengameart.org/content/chunky-explosion
 thunder1  Rain + Long Thunder, WuxiaScrub             https://opengameart.org/content/rain-long-thunder
 thunder2  100 CC0 SFX #2, rubberduck                  https://opengameart.org/content/100-cc0-sfx-2
-whoosh    100 CC0 SFX #2, rubberduck                  https://opengameart.org/content/100-cc0-sfx-2
 portal    4 Space / Portal Sounds, Ecrivain           https://opengameart.org/content/4-space-portal-sounds
 quake     Earthquake and Open sesame, mieki256        https://opengameart.org/content/earthquake-and-open-sesame
-wind      Space Winds, aquinn                         https://opengameart.org/content/space-winds

@@ -1052,19 +1052,10 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 
 /* ================= AUDIO ================= */
 let AC=null,master=null,noiseBuf=null;
-// background ambience: a soft looping wind, plus the odd bird chirp (see updateAmbience)
-let windSrc=null,windGain=null,chirpT=5;
-function startAmbience(){
-  if(!AC||windSrc)return;
-  windSrc=AC.createBufferSource();windSrc.buffer=noiseBuf;windSrc.loop=true;
-  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=380;windGain=AC.createGain();windGain.gain.value=0.05;
-  windSrc.connect(f);f.connect(windGain);windGain.connect(master);windSrc.start();
-}
-function stopAmbience(){if(windSrc){try{windSrc.stop();}catch(e){}windSrc=null;windGain=null;}}
+// background ambience: the odd bird chirp
+let chirpT=5;
 function updateAmbience(dt){
   if(!AC||!G)return;const p=G.player;
-  const high=p.alive?clamp((p.pos.y-20)/120,0,1):0;   // wind gets louder high up (bus, skydiving)
-  if(windGain)windGain.gain.value=lerp(windGain.gain.value,0.04+high*0.14+(p.state==='fall'?0.12:0),Math.min(1,dt*2));
   chirpT-=dt;
   if(chirpT<=0){chirpT=rand(3,9);
     const inStorm=Math.hypot(p.pos.x-G.storm.cx,p.pos.z-G.storm.cz)>G.storm.r;
@@ -4082,7 +4073,7 @@ function startMatch(opts={}){
     camera.fov=S.fov;camera.updateProjectionMatrix();
     hotbarSig='';
     $('mmOverlay').classList.add('hidden');
-    if(!opts.arrive)showPause(true);if(!opts.lounge)startAmbience();
+    if(!opts.arrive)showPause(true);
   },40);
 }
 /* Ads: one on the Play screen and one after a match, never while playing. Off until "Add Ads.bat" fills in the two meta tags.
@@ -4143,7 +4134,6 @@ function duelEnd(won){
 function toLobby(){
   evHush();
   editSave();
-  stopAmbience();
   if(G&&G.online)netSend({t:'leave'});if(G&&G.lounge)loungeEnd();
   mode='lobby';G=null;document.body.classList.remove('replaying');disposeWorld();
   $('evWhite').style.opacity=0;$('evEnd').classList.add('hidden');$('hud').classList.remove('vic');$('endScreen').classList.add('hidden');$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');
@@ -6308,13 +6298,13 @@ const srvNow=()=>Date.now()+NET.off,evPaused=()=>EV_PAUSE>0&&EV_LIVE>0&&EV_PAUSE
 const evTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return (d?d+'d ':'')+(s>=3600?two(h)+':':'')+two(m)+':'+two(s%60);};
 const SHOW_TXT=[[0,'The sky is breaking open!'],[14,'Meteors! Look up!'],[22,'The island is cracking apart!'],[34,'Something is pulling at the island…'],[46,'Hold on!']],RIFT_Y=112;
 /* ---- the event's own sounds: recorded files from sounds/ (see CREDITS.txt there). If one can't load, the game's built-in sounds play instead ---- */
-const EVS={},EV_LOOP={quake:3.367,wind:11.5};let evBus=null,evCue=[];   // loop lengths in seconds
-const EV_CUES=[['drums',-14.8,0.4,0.75],['choir',1.6,67.4,0.45],['flight',67,90,0.7],['arrive',89,115,0.8],['quake',21,66.5,0.45],['wind',66.5,89.5,0.14]];   // what plays, from, to (event seconds), how loud
+const EVS={},EV_LOOP={quake:3.367};let evBus=null,evCue=[];   // loop lengths in seconds
+const EV_CUES=[['drums',-14.8,0.4,0.75],['choir',1.6,67.4,0.45],['flight',67,90,0.7],['arrive',89,115,0.8],['quake',21,66.5,0.45]];   // what plays, from, to (event seconds), how loud
 // the end of a pause and the moved start arrive as two messages: use both at once, so the show never jumps
 function evResume(){EV_PAUSE=0;if(EV_NEXT){EV_LIVE=EV_NEXT;EV_NEXT=0;localStorage.setItem('skyfall_event',EV_LIVE);}eventTick();}
 function evLoad(){
   if(!AC||evBus)return;evBus=AC.createDynamicsCompressor();evBus.threshold.value=-6;evBus.knee.value=6;evBus.ratio.value=14;evBus.attack.value=0.002;evBus.release.value=0.2;const out=AC.createGain();out.gain.value=0.85;evBus.connect(out);out.connect(master);   // a limiter, so thunder, meteors and music together never crackle
-  for(const n of ['drums','horn','blast','boom','choir','thunder1','thunder2','meteor','crack','whoosh','quake','portal','wind','flight','arrive'])
+  for(const n of ['drums','horn','blast','boom','choir','thunder1','thunder2','meteor','crack','quake','portal','flight','arrive'])
     fetch('sounds/'+n+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status)).then(b=>AC.decodeAudioData(b)).then(b=>{EVS[n]=b;}).catch(()=>{});
 }
 function evHit(n,vol=1,rate=1,delay=0){   // one sound. false: not loaded, so the caller plays a built-in one
@@ -6391,7 +6381,7 @@ function tunnelTick(q,t,dt){   // the flight through the rift: everyone rides th
     p.yaw=0;p.pitch=0;if(!evHit('portal',1))sfx('horn',2,0.25);evHit('boom',0.9);notify('Through the rift!',3);
   }
   q.tt.forEach(({x,m},i)=>{x.offset.y-=dt*(i?1.5:0.7);m.rotation.z+=dt*(i?0.25:-0.12);});
-  for(const j of q.junk){j.z+=j.v*dt;if(j.z>200)j.z-=200;if(j.z>158&&!j.w8){j.w8=1;if((q.whT||0)<t){q.whT=t+1.6;evHit('whoosh',0.1,rand(0.6,0.9));}}else if(j.z<100)j.w8=0;j.o.position.set(j.x,j.y,j.z-170);j.o.rotation.set(j.w*t*0.5,t*0.4,j.w*t*0.3);}
+  for(const j of q.junk){j.z+=j.v*dt;if(j.z>200)j.z-=200;j.o.position.set(j.x,j.y,j.z-170);j.o.rotation.set(j.w*t*0.5,t*0.4,j.w*t*0.3);}
   for(const v of q.vis){const k=(t-v.t0)/6.2;v.o.visible=k>0&&k<1;if(!v.o.visible)continue;const u=2*k-1;v.o.position.set(v.x,1.5,-25+(u<0?-130:75)*Math.pow(Math.abs(u),2.2));v.o.rotation.y=t*0.5;
     if(k>0.2&&!v.said){v.said=true;const m=mapOf(v.k);notify(m.name+' · '+m.sub,3.4);if(!evHit('portal',0.8,1.25))sfx('open',0.9);}}
   const e=smooth(82,88.5,t),z=26+e*260;q.exit.scale.set(z,z,1);
@@ -6401,7 +6391,6 @@ function tunnelTick(q,t,dt){   // the flight through the rift: everyone rides th
     const w=f.tn||(f.tn=(()=>{const n=f.crowd===undefined,i=n?Math.max(0,f.team):f.crowd+40,a=i*2.39996,R=n?(i%5)*1.2:4+i%4*1.5;return {x:Math.cos(a)*R+evSlot(f)*2.6,y:Math.sin(a)*R*0.7,z:n?-(i%5)*3:-10-(i%8)*5,p:i*1.7};})());
     f.pos.set(w.x+Math.sin(t*0.9+w.p)*0.4+(f===p?q.sx:0),TUN_Y-1+w.y+Math.sin(t*1.3+w.p)*0.4+(f===p?q.sy:0),w.z);f.vel.set(0,0,0);f.onGround=false;f.state='glide';f.emoteT=0;if(f!==p)f.yaw=0;}
   $('evWhite').style.opacity=Math.max(1-smooth(T_IN,T_IN+2.2,t),smooth(86.4,88.2,t));
-  if(!EVS.wind&&(q.rumT=(q.rumT||0)-dt)<=0){q.rumT=2;sfx('storm',0.35);}
   if(t>=T_OUT&&!q.go){q.go=true;$('evWhite').style.opacity=1;   // the new island is built behind the white light. Friends who left stay out
     startMatch(Object.assign({},E.opts,{arrive:true},G.online?{players:E.opts.players.filter(o=>o.id===G.me||(G.remote.get(o.id)||{}).alive)}:{}));}
 }
@@ -6442,7 +6431,7 @@ function showTick(dt){
   if(E&&t>20){if(!q.crack)buildCracks(q);q.crack.geometry.setDrawRange(0,Math.floor(q.crackN/66*smooth(20,44,t))*66);q.crack.material.color.set('#ff7af0').lerp(_tc.set('#7a1fff'),0.5+Math.sin(t*5)*0.4);}
   for(const m of q.mets){if(m.end||t<m.t)continue;const k=(t-m.t)/1.7,y=getH(m.x,m.z);
     if(k>=1){m.end=true;if(m.o)scene.remove(m.o);if(k<1.5){const p=new V3(m.x,Math.max(y,0)+1,m.z),v=clamp(1-p.distanceTo(camera.position)/220,0.08,1);flashAt(p,22,'#ffd0a0',true);flashAt(p,30,'#ff7a3a');for(let i=0;i<3;i++)burst(p,['#ff7a2a','#ffc14a','#3a2a30'][i],7);dust(p,8,5,'#6a5048');if(!evHit(v>0.45?'meteor':'boom',Math.min(1,v*1.2),rand(0.85,1.15)))sfx('boom',1.1*v);G.shake=Math.max(G.shake||0,1.8*v);}continue;}
-    if(!m.o){evHit('whoosh',0.18,rand(0.6,0.9));m.o=new THREE.Group();const b=new THREE.Mesh(GEO.dodec,M('#ff8a3a',{emissive:'#ff5a10'}));b.scale.setScalar(m.s);const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a4a',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));g.scale.set(m.s*9,m.s*9,1);m.o.add(b,g);scene.add(m.o);}
+    if(!m.o){m.o=new THREE.Group();const b=new THREE.Mesh(GEO.dodec,M('#ff8a3a',{emissive:'#ff5a10'}));b.scale.setScalar(m.s);const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a4a',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));g.scale.set(m.s*9,m.s*9,1);m.o.add(b,g);scene.add(m.o);}
     m.o.position.set(m.x*lerp(0.15,1,k),lerp(q.gy+RIFT_Y,y,k*k*0.6+k*0.4),m.z*lerp(0.15,1,k));m.o.children[0].rotation.set(t*5,t*3,0);if((m.d=(m.d||0)-dt)<=0){m.d=0.05;dust(m.o.position,1,m.s*2,'#ff9a4a');}}
   for(const r of q.rocks){if(t<r.t||r.end)continue;const k=(t-r.t)/16;if(k>=1){r.end=true;if(r.o)scene.remove(r.o);continue;}
     if(!r.o){r.o=new THREE.Mesh(GEO.dodec,M(r.c));r.o.scale.setScalar(r.s);r.y=getH(Math.cos(r.a)*r.d,Math.sin(r.a)*r.d);scene.add(r.o);}
