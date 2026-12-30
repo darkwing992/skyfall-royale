@@ -33,7 +33,7 @@ if(TOUCH)document.querySelector('meta[name=viewport]').content='width=1280,user-
 :root{--panel:rgba(10,16,38,.58);--panel2:rgba(10,16,38,.78);--gold:#ffcf3f;--hot:#ff6b4a;--shield:#4fc3ff;--hp:#5be37a;--txt:#fff}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#0b1030;color:var(--txt);font-family:Rubik,system-ui,sans-serif;user-select:none}
-body.lobbyBg{background:radial-gradient(ellipse at 50% 70%,#ff9a5b 0%,#a6477a 28%,#3b2a6e 55%,#121a44 100%)}
+body.lobbyBg,#boot{background:radial-gradient(ellipse at 50% 70%,#ff9a5b 0%,#a6477a 28%,#3b2a6e 55%,#121a44 100%)}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
 .hidden{display:none!important}
 button{font-family:inherit;cursor:pointer;border:0}
@@ -468,6 +468,17 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 #cBan .seg{flex-wrap:wrap}#cBan .set{margin-top:10px}#cBan input[type=color]{width:56px;height:34px;border:0;background:none}#nameTag.wb{padding:10px 14px 8px;border-radius:16px;border:2px solid #ffffff40}
 </style>
 <body class="lobbyBg">
+<!-- covers the page until the game has started. If it can't start (a lost file, or the graphics dropped out) the page reloads by itself, twice at most -->
+<div id="boot" class="lobbyBg" style="position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center"><div class="logo" style="font-size:52px">SKYFALL<span>ROYALE</span></div><p id="bootMsg">Loading…</p><button id="bootBtn" class="btn y hidden" onclick="location.reload()">Try again</button></div>
+<script>
+addEventListener('load',function(){
+  var n=9;try{n=+sessionStorage.getItem('bootTries')||0;sessionStorage.setItem('bootTries',window.__skyfall?0:n+1);}catch(e){}
+  if(window.__skyfall)return;
+  if(n<2){setTimeout(function(){location.reload();},1500);return;}
+  try{sessionStorage.removeItem('bootTries');}catch(e){}
+  document.getElementById('bootMsg').textContent="The game couldn't start. Close other game tabs, check your internet, then try again.";document.getElementById('bootBtn').classList.remove('hidden');
+});
+</script>
 <canvas id="c"></canvas>
 
 <!-- LOBBY -->
@@ -7887,6 +7898,7 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 window.__skyfall={get G(){return G;},get scene(){return scene;},step(dt,n=1){for(let i=0;i<n;i++){updateGame(dt);updateCamera(dt);}updateHUD(dt);renderer.render(scene,camera);},keys,pressed,mouse(v){mouseL=v;clickL=v;},camera,render(){renderer.render(scene,camera);}};
+$('boot').remove();
 })();
 </script>
 </body>
