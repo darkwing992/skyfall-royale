@@ -1420,7 +1420,7 @@ function damageSolid(s,dmg,by,point){
 }
 
 /* ---- raycast ---- */
-const _ray=new THREE.Raycaster();
+const _ray=new THREE.Raycaster();_ray.layers.enable(1);   // layer 1: far pieces that are behind something (hideArea)
 // does the ray pass within r of the point x,y,z before it ends? (a cheap first check: most of the island is nowhere near it)
 function rayNear(o,d,maxD,x,y,z,r){
   x-=o.x;y-=o.y;z-=o.z;let t=x*d.x+y*d.y+z*d.z;t=t<0?0:t>maxD?maxD:t;x-=d.x*t;y-=d.y*t;z-=d.z*t;return x*x+y*y+z*z<=r*r;
@@ -1450,9 +1450,40 @@ function freezeWorld(){
     if(m.isInstancedMesh){const q=m.userData.sph=new Float32Array(m.count*4);for(let i=0;i<m.count;i++){m.getMatrixAt(i,_imat);q.set(sph(m.userData.geo||m.geometry,_imat),i*4);}m.raycast=rayInstances;
       if(!G.custom){const c=m.userData.cells=new Map();for(let i=0;i<m.count;i++)cellPut(c,q,i*4,i);}}
     else if(!m.matrixAutoUpdate)m.userData.sph=sph(m.geometry,m.matrixWorld);}
-  if(G.custom)return;   // small maps are rebuilt while editing, so theirs stay in one list
+  hideSetup(false);if(G.custom)return;   // small maps are rebuilt while editing, so theirs stay in one list
   rayTargets=rayTargets.filter(m=>{const q=m.userData.sph;if(!q||m.isInstancedMesh)return true;cellPut(rayGrid,q,0,m);return false;});
   if(gfx()===GFX.low)batchWorld();
+  hideSetup(true);
+}
+/* Only draw what you can see. three.js already skips what is outside the screen. This also skips far areas that are behind a hill or a house:
+   the graphics card is asked if an (undrawn) box around the area would show. The answer comes a frame or two late, so only far areas are hidden.
+   Hidden pieces move to layer 1: the camera doesn't draw it, but shots still hit it. */
+const HIDE_FROM=110,hideMat=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false,transparent:true}),_fr=new THREE.Frustum(),_frM=new THREE.Matrix4(),_frS=new THREE.Sphere();
+let areas=[],areaN=0;
+function hideSetup(on){
+  const gl=renderer.getContext(),map=new Map(),b=new THREE.Box3(),c=new V3();for(const a of areas)gl.deleteQuery(a.q);areas=[];
+  if(!on||!renderer.capabilities.isWebGL2)return;
+  scene.updateMatrixWorld(true);
+  scene.traverse(m=>{
+    if(!m.isMesh||!m.frustumCulled||m.isSkinnedMesh||m.matrixAutoUpdate&&!m.isInstancedMesh)return;   // only things that stay where they are
+    const g=m.geometry;if(!g.boundingBox)g.computeBoundingBox();b.copy(g.boundingBox).applyMatrix4(m.matrixWorld);b.getSize(c);if(Math.max(c.x,c.z)>200)return;
+    b.getCenter(c);const T=m.isInstancedMesh?110:64,k=(m.isInstancedMesh?'i':'')+Math.floor(c.x/T)+','+Math.floor(c.z/T);
+    let a=map.get(k);if(!a)map.set(k,a={box:new THREE.Box3(),list:[],hid:false,wait:false,old:false});a.box.union(b);a.list.push(m);});
+  for(const a of map.values()){
+    a.box.expandByScalar(1.5);a.q=gl.createQuery();const m=a.m=new THREE.Mesh(GEO.box,hideMat);a.box.getCenter(m.position);a.box.getSize(m.scale);m.renderOrder=-2;m.visible=false;m.updateMatrixWorld(true);m.matrixAutoUpdate=false;
+    m.onBeforeRender=()=>{gl.beginQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE,a.q);};m.onAfterRender=()=>{gl.endQuery(gl.ANY_SAMPLES_PASSED_CONSERVATIVE);a.wait=true;};
+    scene.add(m);areas.push(a);}
+}
+function hideArea(a,hid){if(a.hid===hid)return;a.hid=hid;for(const m of a.list)m.layers.set(hid?1:0);}
+function cullView(){   // once a frame, when the camera is in place
+  camera.updateMatrixWorld();_fr.setFromProjectionMatrix(_frM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  const shade=sun&&sun.castShadow?30:0;   // someone just off the screen can still throw a shadow onto it
+  for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model;_frS.center.copy(m.group.position);_frS.center.y+=1.5;_frS.radius=f.state==='ground'?2.5:6;m.body.visible=m.group.visible&&(f.pos.distanceTo(camera.position)<shade||_fr.intersectsSphere(_frS));}
+  const gl=areas.length&&renderer.getContext();areaN++;
+  areas.forEach((a,i)=>{
+    if(a.wait&&gl.getQueryParameter(a.q,gl.QUERY_RESULT_AVAILABLE)){a.wait=false;if(!a.old)hideArea(a,!gl.getQueryParameter(a.q,gl.QUERY_RESULT));a.old=false;}
+    if(a.box.distanceToPoint(camera.position)<HIDE_FROM||!_fr.intersectsBox(a.box)){hideArea(a,false);a.old=a.wait;a.m.visible=false;}   // near or off the screen: any answer still on its way is out of date
+    else a.m.visible=!a.wait&&(a.hid||(areaN+i)%6===0);});   // hidden ones are asked about every frame, so they come back at once
 }
 /* Low graphics: every separate mesh costs a slow computer time, so houses, lamps and other still pieces are joined into a few big ones
    (one per material and 64 m square). Shots still hit the hidden originals. A piece leaves the big mesh when you hit it (so it can shake) or when it breaks. */
@@ -1664,8 +1695,8 @@ function buildTerrain(){
     const ix=[],i0=ti*per,i1=Math.min(N,i0+per),j0=tj*per,j1=Math.min(N,j0+per);let lo=1e9,hi=-1e9;if(i0>=i1||j0>=j1)continue;
     for(let j=j0;j<j1;j++)for(let i=i0;i<i1;i++){const a=hI(i,j),b=hI(i,j+1),c=hI(i+1,j),d=hI(i+1,j+1);ix.push(a,b,c,c,b,d);lo=Math.min(lo,heights[a],heights[d]);hi=Math.max(hi,heights[a],heights[d]);}
     const g=new THREE.BufferGeometry();for(const k of ['position','color','normal'])g.setAttribute(k,geo.attributes[k]);g.setIndex(new THREE.BufferAttribute(new Uint32Array(ix),1));
-    const x0=-HALF+i0*CELL,x1=-HALF+i1*CELL,z0=-HALF+j0*CELL,z1=-HALF+j1*CELL;g.boundingSphere=new THREE.Sphere(new V3((x0+x1)/2,(lo+hi)/2,(z0+z1)/2),Math.hypot(x1-x0,z1-z0,hi-lo)/2+4);
-    disposables.push(g);const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=true;scene.add(mesh);
+    const x0=-HALF+i0*CELL,x1=-HALF+i1*CELL,z0=-HALF+j0*CELL,z1=-HALF+j1*CELL;g.boundingSphere=new THREE.Sphere(new V3((x0+x1)/2,(lo+hi)/2,(z0+z1)/2),Math.hypot(x1-x0,z1-z0,hi-lo)/2+4);g.boundingBox=new THREE.Box3(new V3(x0,lo,z0),new V3(x1,hi,z1));   // (its own: the points are shared by all tiles)
+    disposables.push(g);const mesh=new THREE.Mesh(g,mat);mesh.receiveShadow=true;mesh.castShadow=true;mesh.matrixAutoUpdate=false;scene.add(mesh);
   }
 }
 
@@ -1720,7 +1751,7 @@ function buildGrass(){
     // blades are lighter at the tips
   };
   disposables.push(mat);
-  const N=Math.round(26000*gfx().grass),im=new THREE.InstancedMesh(geo,mat,N);im.frustumCulled=false;im.receiveShadow=true;
+  const N=Math.round(26000*gfx().grass),im=new THREE.InstancedMesh(geo,mat,N);im.receiveShadow=true;
   const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color();
   const greens=G.map.grass||['#6fbf45','#5aa83c','#86cf55','#4f9a36','#9bd65e'],goldens=['#c2b04a','#cfa645','#b5b04c','#d49a42'];
   let n=0;
@@ -1735,9 +1766,9 @@ function buildGrass(){
     const s=rand(0.5,1.05);e.set(0,rand(0,6.28),0);q.setFromEuler(e);
     m4.compose(new V3(x,h-0.05,z),q,new V3(s,s*rand(0.8,1.3),s));im.setMatrixAt(n,m4);im.setColorAt(n,c.set(pick(fall?goldens:greens)));n++;
   }
-  im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;scene.add(im);
+  im.count=n;addInView(im);
   // little flowers dotted through the meadows
-  const NF=1400,fm=new THREE.InstancedMesh(GEO.ico,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222'}),NF);fm.frustumCulled=false;
+  const NF=1400,fm=new THREE.InstancedMesh(GEO.ico,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222'}),NF);
   const flowerCols=['#ffffff','#ffe14d','#ff8fc8','#b99cff','#ff6b6b','#7fd3ff'];
   let f=0;
   for(let k=0;k<NF*5&&f<NF;k++){
@@ -1747,7 +1778,16 @@ function buildGrass(){
     if(fbm(x*0.05-20,z*0.05+7,2)<0.55)continue;
     const s=rand(0.07,0.13);m4.compose(new V3(x,h+rand(0.25,0.45),z),q.identity(),new V3(s,s*0.6,s));fm.setMatrixAt(f,m4);fm.setColorAt(f,c.set(pick(flowerCols)));f++;
   }
-  fm.count=f;fm.visible=f>0;fm.instanceMatrix.needsUpdate=true;if(fm.instanceColor)fm.instanceColor.needsUpdate=true;scene.add(fm);
+  fm.count=f;addInView(fm);
+}
+// three.js draws every copy in an InstancedMesh wherever you look. This splits one into 110 m squares that are skipped when out of view
+function addInView(im){
+  const T=110,tiles=new Map(),m=new THREE.Matrix4(),c=new THREE.Color(),v=new V3(),s=im.geometry.boundingSphere||(im.geometry.computeBoundingSphere(),im.geometry.boundingSphere),R=s.radius+s.center.length()+0.3;   // 0.3: room to sway
+  for(let i=0;i<im.count;i++){im.getMatrixAt(i,m);const k=Math.floor(m.elements[12]/T)*99+Math.floor(m.elements[14]/T);if(!tiles.has(k))tiles.set(k,[]);tiles.get(k).push(i);}
+  for(const L of tiles.values()){
+    const g=new THREE.BufferGeometry(),q=new THREE.InstancedMesh(g,im.material,L.length),box=new THREE.Box3();let r=0;for(const k in im.geometry.attributes)g.setAttribute(k,im.geometry.attributes[k]);g.setIndex(im.geometry.index);disposables.push(g);
+    L.forEach((i,j)=>{im.getMatrixAt(i,m);q.setMatrixAt(j,m);if(im.instanceColor){im.getColorAt(i,c);q.setColorAt(j,c);}box.expandByPoint(v.setFromMatrixPosition(m));r=Math.max(r,R*m.getMaxScaleOnAxis());});
+    (g.boundingBox=box.expandByScalar(r)).getBoundingSphere(g.boundingSphere=new THREE.Sphere());q.frustumCulled=true;q.castShadow=im.castShadow;q.receiveShadow=im.receiveShadow;scene.add(q);}
 }
 function buildSky(){
   const Q=G.map,[top,mid,bot,fog]=Q.sky;
@@ -1827,7 +1867,7 @@ function kitSet(name,list,o={}){
     const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(geo.index);disposables.push(g);const box=new THREE.Box3(),im=new THREE.InstancedMesh(g,mat,L.length),refs=im.userData.refs=[];im.userData.geo=geo;
     L.forEach((p,i)=>{const s=p.s,r=R*Math.max(...s);q.setFromEuler(e.set(p.rx||0,p.ry||0,p.rz||0,'YXZ'));im.setMatrixAt(i,m4.compose(new V3(p.x,p.y,p.z),q,new V3(...s)));im.setColorAt(i,c.set(p.tint||'#ffffff'));
       box.expandByPoint(new V3(p.x-r,p.y-r,p.z-r));box.expandByPoint(new V3(p.x+r,p.y+r,p.z+r));if(p.ref){refs[i]=p.ref;p.inst.push([im,i]);}});
-    g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());im.castShadow=o.shadow!==false;im.receiveShadow=true;scene.add(im);if(hit)rayTargets.push(im);}
+    g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());im.frustumCulled=true;im.castShadow=o.shadow!==false;im.receiveShadow=true;scene.add(im);if(hit)rayTargets.push(im);}
 }
 const aabbAt=(x,y,z,r,h)=>({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:y-1,maxY:y+h}),SHADES=['#ffffff','#f1ece6','#e2e6ee','#fff4e4'];
 const kitRock=r=>({x:r.x,y:r.y-0.1,z:r.z,s:[r.s,r.s*rand(0.8,1.25),r.s],ry:rand(0,6.28),tint:pick(SHADES),solid:{aabb:aabbAt(r.x,r.y,r.z,r.s*0.8,r.s*0.8),hp:280,mat:'stone',kind:'rock',harvest:'stone',color:pick(G.map.rocks)}});
@@ -2569,7 +2609,7 @@ function makeChest(x,z,y,rot,air){
   const em=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#fff0b0',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0.9}));em.scale.setScalar(0.5);em.position.set(0,0.62,-0.52);g.add(em);
   const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffd56a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:air?0.8:0.45}));glow.scale.setScalar(air?6:3);glow.position.y=air?0.6:1.1;g.add(glow);
   g.position.set(x,y,z);g.rotation.y=rot;scene.add(g);restWhenHidden(g);
-  const c={x,y,z,g,lid,glow,em,opened:false,openT:0,idx:chests.length,air};chests.push(c);return c;
+  const c={x,y,z,g,lid,glow,em,opened:false,openT:0,idx:chests.length,air};restWhenHidden(g);chests.push(c);return c;
 }
 function markChestOpen(ch){ch.opened=ch.used=true;ch.g.remove(ch.glow);ch.g.remove(ch.em);}
 function openChest(ch,f){
@@ -5936,7 +5976,6 @@ function createClick(e){
 }
 
 /* ================= GAME UPDATE ================= */
-const _camDir=new V3();
 function updateGame(dt){
   G.time+=dt;
   const B=G.bus;
@@ -5966,10 +6005,8 @@ function updateGame(dt){
   for(const f of G.fighters)animateFighter(f,dt);
   if(G.edit&&!G.edit.walk)G.player.model.group.visible=false;
   // far-away fighters skip the small stuff (held item, hats, eyes): you can't see it, and it costs draw calls
-  camera.getWorldDirection(_camDir);
   for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model,dist=f.pos.distanceTo(camera.position),far=dist>55;if(m.gear)m.gear.visible=dist<gfx().gear*S.fov/camera.fov;   // clothes are too small to see far away (further when you zoom in)
    
-    m.body.visible=m.group.visible&&(dist<30||(f.pos.x-camera.position.x)*_camDir.x+(f.pos.y-camera.position.y)*_camDir.y+(f.pos.z-camera.position.z)*_camDir.z>dist*0.2);   // nobody draws players behind you
     if(m.skin){const one=dist*camera.fov/S.fov>gfx().far;if(m.one!==one){m.one=one;m.skin.material=one?m.mats[0]:m.mats;}}   // a tiny figure in one colour is one draw instead of six
     if(far)m.hold.visible=false;if(f.lodFar!==far){f.lodFar=far;for(const c of m.head.children)c.visible=!far;}}
   for(const f of G.fighters)if(f.petObj){
@@ -7890,14 +7927,14 @@ function loop(now){
   if(mode==='lobby'){updateLobby(dt);renderer.render(lobbyScene,lobbyCam);}
   else if(G&&scene){
     if(G.started&&!(G.replay&&G.replay.paused))for(let i=G.replay?G.replay.speed:1;i>0;i--)updateGame(dt);
-    updateCamera(dt);updateHUD(dt);
+    updateCamera(dt);updateHUD(dt);cullView();
     renderer.shadowMap.autoUpdate=!slowPC;if(slowPC&&(shN^=1))renderer.shadowMap.needsUpdate=true;   // struggling: redraw shadows every second frame
     renderer.render(scene,camera);
   }
   for(const k in pressed)delete pressed[k];clickL=false;wheel=0;
 }
 requestAnimationFrame(loop);
-window.__skyfall={get G(){return G;},get scene(){return scene;},step(dt,n=1){for(let i=0;i<n;i++){updateGame(dt);updateCamera(dt);}updateHUD(dt);renderer.render(scene,camera);},keys,pressed,mouse(v){mouseL=v;clickL=v;},camera,render(){renderer.render(scene,camera);}};
+window.__skyfall={get G(){return G;},get scene(){return scene;},step(dt,n=1){for(let i=0;i<n;i++){updateGame(dt);updateCamera(dt);}updateHUD(dt);cullView();renderer.render(scene,camera);},keys,pressed,mouse(v){mouseL=v;clickL=v;},camera,render(){renderer.render(scene,camera);}};
 $('boot').remove();
 })();
 </script>
