@@ -39,6 +39,7 @@
     db.ref('news').on('value', s => { const v = s.val() || {}; onNet({ t: 'news', list: Object.keys(v).map(id => Object.assign({ id }, v[id])) }); }, () => {});
     db.ref('maint').on('value', s => onNet({ t: 'maint', v: s.val() }), () => {});
     db.ref('feat').on('value', s => onNet({ t: 'feat', v: s.val() }), () => {});
+    db.ref('cupWin').on('value', s => onNet({ t: 'cupWin', v: s.val() }), () => {});
     const now = () => Date.now() + offset;
     const quiet = p => { if (p && p.catch) p.catch(() => {}); };   // match traffic after the match was cleaned up is refused: that's fine
     let pst = 'lobby', down = false, downT = 0;   // the connection dropped, and we're waiting for it to come back
@@ -154,7 +155,7 @@
       const base = db.ref('matches/' + id);
       // bots fill every empty spot up to MAX_PLAYERS (ids b1, b2, ...); they count as fighters for the win
       const botIds = Array.from({ length: m.custom || m.ev ? 0 : Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
-      match = { id, me, base, alive: new Set([...ids, ...botIds]), offs: [] };
+      match = { id, me, base, who: ids.map(k => m.players[k].uid), alive: new Set([...ids, ...botIds]), offs: [] };
       setPresence('match');
       if (social && social.partyId && social.partyId !== user.uid) db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(false);   // ready up again for the next one
       base.child('left/' + me).onDisconnect().set('lost');
@@ -268,6 +269,7 @@
     }
     async function saveResult(r) {
       if (!user) return;
+      const M = match;   // you can be back in the lobby before all of this is saved
       const k = Math.max(0, Math.min(99, r.kills | 0)), pl = Math.max(1, Math.min(100, r.placement | 0));
       const res = await db.ref('users/' + user.uid + '/stats').transaction(s => {
         s = Object.assign(newStats(), s || {});
@@ -277,7 +279,38 @@
       });
       if (profile && res && res.snapshot) { profile.stats = res.snapshot.val(); onNet({ t: 'stats', stats: profile.stats }); }
       // the most eliminations in one online match in the last 24 hours; the rules turn down anything lower
-      if (k > 0 && match) await db.ref('feat').transaction(v => v && v.k >= k && now() - v.t < 864e5 ? undefined : { uid: user.uid, n: profile.name, k, t: SV.TIMESTAMP }).catch(() => {});
+      if (M) await cupAdd(M.id, k, pl).catch(e => console.warn('Cup points not saved', e));
+      const by = M && social && social.by;
+      if (by && M.who.includes(by)) await db.ref('pals/' + by + '/' + user.uid).set(M.id).then(() => onNet({ t: 'pal' })).catch(e => console.warn('Invite not saved', e));
+      if (k > 0 && M) await db.ref('feat').transaction(v => v && v.k >= k && now() - v.t < 864e5 ? undefined : { uid: user.uid, n: profile.name, k, t: SV.TIMESTAMP }).catch(() => {});
+    }
+
+    /* ---------------- Weekend Cup and invites ----------------
+       cup/<uid> = {n, s, w, o, m, t}      points this cup (w: week number, o: w * 1000000 + s, m: the last match that counted). A new week writes over the old one
+       cupWin = {u, n, s, o}               the last winner: the first player to look after the cup ended writes it, and the rules check it
+       invitedBy/<new uid> = <uid>         once, before the first match
+       pals/<uid>/<new uid> = match id     they played an online match together */
+    const CUP0 = 190800000, CUP_WEEK = 6048e5, CUP_LEN = 1728e5, cupNo = () => Math.floor((now() - CUP0) / CUP_WEEK), cupOn = () => (now() - CUP0) % CUP_WEEK < CUP_LEN;
+    async function cupAdd(id, k, pl) {
+      if (!cupOn()) return;
+      const w = cupNo(), pts = 1 + Math.min(30, k) + (pl === 1 ? 10 : pl <= 5 ? 6 : pl <= 10 ? 4 : pl <= 25 ? 2 : 0), ref = db.ref('cup/' + user.uid), v = (await ref.once('value')).val();
+      if (v && v.m === id) return;
+      const s = (v && v.w === w ? v.s : 0) + pts;
+      await ref.set({ n: profile.name, s, w, o: w * 1e6 + s, m: id, t: SV.TIMESTAMP });
+    }
+    async function cupTop() {
+      const w = cupNo(), v = (await db.ref('cup').orderByChild('o').startAt(w * 1e6).limitToLast(10).once('value')).val() || {};
+      const list = Object.keys(v).map(uid => ({ uid, n: String(v[uid].n), s: Number(v[uid].s) || 0, o: Number(v[uid].o) || 0 })).sort((a, b) => b.o - a.o), top = list[0];
+      if (user && !list.some(x => x.uid === user.uid)) { const me = (await db.ref('cup/' + user.uid).once('value')).val(); if (me && me.w === w) list.push({ uid: user.uid, n: String(me.n), s: me.s, r: '…' }); }
+      onNet({ t: 'cup', list });
+      if (!cupOn() && top) { const win = (await db.ref('cupWin').once('value')).val(); if (!win || win.o < top.o) await db.ref('cupWin').set({ u: top.uid, n: top.n, s: top.s, o: top.o }).catch(() => {}); }
+    }
+    async function invited(name) {
+      if (!NAME_RE.test(name) || profile.stats.matches > 0) return;   // only for new players
+      const me = user.uid, by = (await db.ref('names/' + name.toLowerCase()).once('value')).val();
+      if (!by || by === me || !social) return;
+      await db.ref('invitedBy/' + me).set(by); social.by = by;
+      await friendAdd(name);
     }
 
     /* ---------------- social lounge ----------------
@@ -351,6 +384,9 @@
       listen(db.ref('staff/' + me), 'value', s => onNet({ t: 'role', r: (s.val() || {}).r || '' }));
       listen(db.ref('requests/' + me), 'value', s => { S.requests = s.val() || {}; emitSocial(); });
       listen(db.ref('invites/' + me), 'value', s => { S.invites = s.val() || {}; emitSocial(); });
+      db.ref('invitedBy/' + me).once('value').then(s => { if (s.val()) S.by = s.val(); }).catch(() => {});
+      listen(db.ref('pals/' + me), 'child_added', () => onNet({ t: 'pal' }));   // someone you invited played a match with you
+      cupTop().catch(() => {});
       // coins an admin sent: the game adds them to the wallet, then says giftDone so they're removed
       listen(db.ref('gifts/' + me), 'child_added', c => { const v = c.val(); if (v && (v.coins > 0 || typeof v.item === 'string')) onNet({ t: 'gift', id: c.key, coins: Math.min(1e7, Math.floor(v.coins) || 0), item: v.item || null, kind: v.kind || null, from: String(v.from || '') }); });
       emitSocial();
@@ -589,6 +625,9 @@
           case 'mute': await db.ref('muted/' + m.uid).set(m.on ? { n: m.name, t: SV.TIMESTAMP } : null); log((m.on ? 'Muted ' : 'Unmuted ') + m.name); return await staffData();
           case 'newsPut': await db.ref('news').push({ m: m.m, at: m.at, end: m.end, by: profile.name }); log('Announcement: ' + m.m); return onNet({ t: 'admin', msg: 'Announcement saved' });
           case 'newsDel': await db.ref('news/' + m.id).remove(); log('Removed an announcement: ' + m.m); return;
+          case 'invited': return await invited(String(m.by));
+          case 'cupTop': return await cupTop();
+          case 'cupDel': { await db.ref('cup/' + m.uid).remove(); const w = (await db.ref('cupWin').once('value')).val(); if (w && w.u === m.uid) await db.ref('cupWin').remove(); log('Removed a player from the Weekend Cup'); return await cupTop(); }
           case 'featDel': await db.ref('feat').remove(); log('Removed the featured player'); return;
           case 'maint': await db.ref('maint').set(m.on ? { m: m.m || '', t: SV.TIMESTAMP } : null); log('Maintenance ' + (m.on ? 'on' : 'off')); return onNet({ t: 'admin', msg: m.on ? 'Maintenance is on. Only staff can use the game.' : 'Maintenance is off.' });
           case 'staffSet': {
