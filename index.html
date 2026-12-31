@@ -287,7 +287,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 
 /* ---------- OVERLAYS ---------- */
 .banner.s2{background:linear-gradient(120deg,#7a3dff,#d04ad0 55%,#ff9a5a)!important}#evBox{position:relative;z-index:1;margin-top:10px;padding:8px 12px;border-radius:12px;background:#12063ab8;display:grid;gap:2px}#evBox.hidden{display:none}#evBox small{color:#e6ccff;font-weight:600}#evT{font:26px Bungee,Rubik,sans-serif;color:#fff;letter-spacing:.5px;font-variant-numeric:tabular-nums}#evJoin,#evGo{margin:6px 0 2px;padding:9px;font-size:15px}
-#evWhite{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
+#evSay{position:fixed;z-index:8;left:50%;bottom:12%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;max-width:min(560px,88vw);padding:10px 20px 10px 12px;border-radius:16px;background:#0b1230e0;border:2px solid #5ff2ff;box-shadow:0 0 22px #5ff2ff55;pointer-events:none}#evSay.hidden{display:none}#evSay i{flex:none;width:52px;height:40px;border-radius:13px;background:radial-gradient(ellipse 6px 9px at 32% 48%,#5ff2ff 90%,#0000),radial-gradient(ellipse 6px 9px at 68% 48%,#5ff2ff 90%,#0000),#10162c;border:3px solid #ffb43a}#evSay b{display:block;font:13px Bungee,Rubik,sans-serif;color:#ffb43a}#evSay em{font:600 19px Rubik,sans-serif;color:#fff}@media(max-height:640px){#evSay em{font-size:15px}#evSay{bottom:20%}}#evWhite{position:fixed;inset:0;z-index:7;background:#fff;opacity:0;pointer-events:none}
 #evEnd{z-index:9;background:radial-gradient(circle at 50% 40%,#7a3dff,#2a0f6a 45%,#0a0424 80%);text-align:center}#evEnd .evIn{animation:evIn 1.4s cubic-bezier(.2,.9,.3,1)}@keyframes evIn{from{transform:scale(.3);opacity:0}}#evEnd small{letter-spacing:6px;font-weight:800;color:#e6ccff}#evEnd h2{font:clamp(44px,9vw,104px)/1 Bungee,Rubik,sans-serif;margin:6px 0;color:#fff;text-shadow:0 0 40px #d08aff}#evEnd h3{font:clamp(20px,3.4vw,40px)/1 Bungee,Rubik,sans-serif;margin:0 0 18px;color:#ffcf3f}#evEnd .maps{margin:0 auto 12px;max-width:760px}#evEnd .maps button{pointer-events:none}#evEnd p{color:#e6dcff}
 @media(max-height:640px){#evEnd h2{font-size:52px}#evEnd h3{font-size:22px;margin-bottom:8px}#evEnd p{margin:4px}#evT{font-size:18px}#evBox{margin-top:5px;padding:5px 10px}}
 .overlay{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#050a20aa;}
@@ -904,7 +904,7 @@ addEventListener('load',function(){
   </div>
 </div>
 
-<div id="evWhite"></div>
+<div id="evWhite"></div><div id="evSay" class="hidden"><i></i><span><b>PATCH</b><em></em></span></div>
 <div id="evEnd" class="overlay hidden"><div class="evIn"><small>A NEW SEASON</small><h2>SEASON 2</h2><h3>SHATTERED SKIES</h3><div id="evMaps" class="maps"></div><p>New maps, a new Battle Pass and new places to find.</p><button class="btn y" id="evDone">Go to the lobby</button> <button class="btn" id="evStay">Look around first</button></div></div>
 <div id="endScreen" class="overlay hidden">
   <div class="ocard">
@@ -4715,7 +4715,7 @@ function updatePlayer(dt){
   if(G.vic!==undefined){G.vic+=dt;p.crouch=p.prone=false;p.vel.x=p.vel.z=0;p.vel.y-=22*dt;physics(p,dt);p.emoteT=1;p.emoteId=prog().vEquip;p.animT=G.vic;
     if((G.vicB=(G.vicB||0)-dt)<=0){G.vicB=0.45;const a=rand(0,6.28);burst(new V3(p.pos.x+Math.cos(a)*2.5,p.pos.y+rand(1.5,3),p.pos.z+Math.sin(a)*2.5),pick(['#ffd23f','#ff6b4a','#5fd3ff','#bb62ff']),7);}
     return;}
-  if(G.ev&&G.show.lift)return;   // the rift has you
+  if(G.ev&&G.show.lift)return;   // the ship has you
   p.fireCd-=dt;p.buildCd-=dt;p.bloom=Math.max(0,p.bloom-dt*2.6);
   if(G.edit&&editTick(p,dt))return;
   if(pressed[KB('inv')]&&!G.edit)openInv(!invOpen);
@@ -4961,14 +4961,14 @@ function updateCamera(dt){
     const ads=isADS();const it=curItem(p);
     const zoom=ads?(WEAPONS[it.id].scope||1.4):1;const tf=S.fov/zoom+(p.sprint&&Math.hypot(p.vel.x,p.vel.z)>7.5?5:0);
     if(Math.abs(fovCur-tf)>0.05){fovCur=lerp(fovCur,tf,Math.min(1,dt*14));camera.fov=fovCur;camera.updateProjectionMatrix();}
-    const dist=tg.state==='bus'?34:ads?1.9:(tg.state==='glide'||tg.state==='fall')?6.5:(!p.alive?6:3.6),sh=ads?0.72:0.85;
+    const dist=tg.state==='bus'?34:ads?1.9:(tg.state==='glide'||tg.state==='fall')?6.5:G.show&&G.show.tun?5.5:(!p.alive?6:3.6),sh=ads?0.72:0.85;
     const yaw=p.yaw,pitch=p.pitch;
     const f3=new V3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)),rt=new V3(Math.cos(yaw),0,-Math.sin(yaw));
     if(firstPerson()){   // look through the player's eyes; small steps are smoothed so kerbs and porches don't jolt the view
       const y=tg.pos.y+1.62-0.5*(tg.crK||0)-1.1*(tg.prK||0);eyeY=Math.abs(eyeY-y)>1.2?y:lerp(eyeY,y,Math.min(1,dt*18));
       camera.position.set(tg.pos.x,eyeY,tg.pos.z);camera.rotation.set(pitch,yaw,0);G.camShotMin=0.3;
     }else{
-    const head=new V3(tg.pos.x,tg.pos.y+1.55-0.45*(tg.crK||0)-0.85*(tg.prK||0),tg.pos.z);const piv=head.clone().addScaledVector(rt,sh);
+    const head=new V3(tg.pos.x,tg.pos.y+(G.show&&G.show.tun?3.3:1.55)-0.45*(tg.crK||0)-0.85*(tg.prK||0),tg.pos.z);const piv=head.clone().addScaledVector(rt,sh);
     const back=f3.clone().negate();
     const hit=castRay(piv,back,dist,tg,0.15,true);let d=dist;if(hit)d=Math.max(0.35,hit.dist-0.25);
     const cp=piv.clone().addScaledVector(back,d);cp.y=Math.max(cp.y,getH(cp.x,cp.z)+0.35);
@@ -6689,20 +6689,25 @@ $('acctBtn').onclick=()=>{
 };
 document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;persist();refreshLobby();});
 
-/* ================= LIVE EVENT: a countdown over the middle of the island, then the sky breaks open and Season 2 begins =================
+/* ================= LIVE EVENT: a countdown over the middle of the island, then a planet comes through a portal and Patch the robot flies everyone to Season 2 =================
    Everything follows the clock (the server's, when connected), so every player sees the same thing at the same moment.
-   0 s the sky opens · 46 s everyone is pulled up · T_IN the flight through the rift · T_OUT the drop onto the new island · EV_LEN the Season 2 card */
-const EV_PLAN=Date.UTC(2027,0,5,19,30),EV_LEN=106,T_IN=67,T_OUT=88.5,TUN_Y=900,EV_LEAD=90e3,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 5, 2027, 2:30 PM US Eastern: the countdown ends, then an admin starts the event
+   0 s the portal opens · 10 s the planet comes out · 41 s the ship · T_LIFT up the beam · T_IN on deck, the crash · T_WARP the flight through the rift · T_OUT the drop onto the new island · EV_LEN the Season 2 card */
+const EV_PLAN=Date.UTC(2027,0,5,19,30),EV_LEN=126,T_LIFT=56,T_IN=72,T_WARP=86,T_OUT=108,TUN_Y=900,EV_LEAD=90e3,EV_DOORS=15*60e3,EV_GO=60e3,EV_SEED=222,EV_SEED2=21,EV_CROWD=36;   // January 5, 2027, 2:30 PM US Eastern: the countdown ends, then an admin starts the event
 let EV_LIVE=Number(localStorage.getItem('skyfall_event'))||0,evReady=false,EV_PAUSE=0,EV_NEXT=0,evGoT=0;   // EV_PAUSE: when the admin put it on hold. The real start, set in the database when the admin presses Start (kept here too, so the season is right while offline). evReady: pressed Join, goes in by itself
 const evHold=()=>!EV_LIVE&&evNow()>=EV_PLAN,evOver=()=>EV_LIVE>0&&evNow()>=EV_LIVE+EV_LEN*1000,evAt=()=>EV_LIVE||Math.max(EV_PLAN,evNow()+500);   // evHold: the countdown is at zero, waiting for the admin
 const srvNow=()=>Date.now()+NET.off,evPaused=()=>EV_PAUSE>0&&EV_LIVE>0&&EV_PAUSE<EV_LIVE+EV_LEN*1000,evNow=()=>evPaused()?Math.min(srvNow(),EV_PAUSE):srvNow(),two=n=>String(n).padStart(2,'0');
 const evTxt=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60;return (d?d+'d ':'')+(s>=3600?two(h)+':':'')+two(m)+':'+two(s%60);};
-const SHOW_TXT=[[0,'The sky is breaking open!'],[14,'Meteors! Look up!'],[22,'The island is cracking apart!'],[34,'Something is pulling at the island…'],[46,'Hold on!']],RIFT_Y=112;
+const SHOW_TXT=[[0,'A portal is opening in the sky!'],[11,'Something huge is coming through!'],[21,'A planet! It\'s heading straight for us!'],[31,'The island is breaking apart!'],[41,'Look! A spaceship!'],[T_LIFT,'Into the beam!']],SHIP_Y=30;
+const BOT_TXT=[[36,'Kzzt… hello? Can anybody hear me?'],[43,'I\'m Patch! Hang on, I\'m coming down!'],[51,'That planet is about to hit yours. No time to pack!'],[56,'Step into the light. I\'ve got you!'],[65,'Everybody on board!'],[73.5,'Don\'t look back… okay, you can look back.'],[80.8,'That was way too close! Hold on!'],[84,'Next stop: a brand new season!'],[104,'Here we are. Out you go!'],[110,'Good luck down there, friends!']];
 /* ---- the event's own sounds: recorded files from sounds/ (see CREDITS.txt there). If one can't load, the game's built-in sounds play instead ---- */
 const EVS={},EV_LOOP={quake:3.367};let evBus=null,evCue=[];   // loop lengths in seconds
-const EV_CUES=[['drums',-14.8,0.4,0.75],['choir',1.6,67.4,0.45],['flight',67,90,0.7],['arrive',89,115,0.8],['quake',21,66.5,0.45]];   // what plays, from, to (event seconds), how loud
+const EV_CUES=[['drums',-14.8,0.4,0.75],['choir',1.6,72.4,0.45],['drums',T_IN-0.5,T_WARP-0.6,0.6],['flight',T_WARP-1,T_OUT+1.5,0.7],['arrive',T_OUT+0.5,T_OUT+26.5,0.8],['quake',21,71.5,0.45]];   // what plays, from, to (event seconds), how loud
 // the end of a pause and the moved start arrive as two messages: use both at once, so the show never jumps
 function evResume(){EV_PAUSE=0;if(EV_NEXT){EV_LIVE=EV_NEXT;EV_NEXT=0;localStorage.setItem('skyfall_event',EV_LIVE);}eventTick();}
+let evMdl=0;
+function evModel(){   // the ship and Patch come in their own file, only for the event. Tries again every 4 seconds until it is there
+  if((window.ITEMS3D||{}).ev_ship||Date.now()-evMdl<4000)return;evMdl=Date.now();const x=document.createElement('script');x.src='models/event.js?v=1';x.onload=x.onerror=()=>x.remove();document.head.appendChild(x);
+}
 function evLoad(){
   if(!AC||evBus)return;evBus=AC.createDynamicsCompressor();evBus.threshold.value=-6;evBus.knee.value=6;evBus.ratio.value=14;evBus.attack.value=0.002;evBus.release.value=0.2;const out=AC.createGain();out.gain.value=0.85;evBus.connect(out);out.connect(master);   // a limiter, so thunder, meteors and music together never crackle
   for(const n of ['drums','horn','blast','boom','choir','thunder1','thunder2','meteor','crack','quake','portal','flight','arrive'])
@@ -6718,7 +6723,7 @@ function evSound(t,E){   // music and long sounds follow the event clock, so com
     else if(!on&&c)evStop(i,0.35);});
 }
 function evStop(i,k){const c=evCue[i];if(!c)return;evCue[i]=null;c.g.gain.cancelScheduledValues(AC.currentTime);c.g.gain.setTargetAtTime(0,AC.currentTime,k);c.s.stop(AC.currentTime+k*5);}
-const evHush=()=>evCue.forEach((c,i)=>evStop(i,0.25));
+const evHush=()=>{evCue.forEach((c,i)=>evStop(i,0.25));$('evSay').classList.add('hidden');};
 let riftTex=null;
 // little floating islands: a piece of the old one, and the three maps of Season 2 (used in the flight and in the lobby)
 const ISLEGEO={};
@@ -6741,6 +6746,44 @@ function riftTexture(){
   g.lineCap='round';for(let k=0;k<26;k++){const a0=k/26*6.283;g.strokeStyle=['rgba(255,255,255,.5)','rgba(122,245,255,.45)','rgba(255,154,240,.45)'][k%3];g.lineWidth=2+k%4*2;g.beginPath();for(let i=0;i<=30;i++){const R=50+i*6.4,a=a0+i*0.075;g.lineTo(Math.cos(a)*R,Math.sin(a)*R);}g.stroke();}
   return riftTex=new THREE.CanvasTexture(c);
 }
+/* ---- the planet, the ship and Patch. The two models are in models/event.js, loaded with the sounds ---- */
+// a globe's skin: cells on the ball itself, so there is no seam. hot: dark crust with glowing cracks, otherwise sea and land
+function globe(hot,seg=40){
+  const W=gfx()===GFX.low?256:512,H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),D=im.data,r=mulberry(hot?31:52),P=[],hex=a=>a.map(x=>{const q=new THREE.Color(x);return [q.r*255,q.g*255,q.b*255];});
+  for(let i=0;i<(hot?64:90);i++){const z=r()*2-1,a=r()*6.283,q=Math.sqrt(1-z*z);P.push([q*Math.cos(a),z,q*Math.sin(a),r()]);}
+  const [A,B,C1,C2]=hex(hot?['#2a1730','#5a2c4a','#ff5a1a','#ffe08a']:['#1f6fd0','#58b84a','#ffffff','#e8d59a']);
+  for(let y=0;y<H;y++){const v=(y+0.5)/H*Math.PI,sy=Math.cos(v),q=Math.sin(v);for(let x=0;x<W;x++){
+    const u=x/W*6.2832;let X=q*Math.cos(u),Y=sy,Z=q*Math.sin(u);const w=0.07;X+=w*Math.sin(Y*11+Z*7);Y+=w*Math.sin(Z*12+X*6);Z+=w*Math.sin(X*13+Y*5);
+    let a=-9,b=-9,id=0;for(const p of P){const d=X*p[0]+Y*p[1]+Z*p[2];if(d>a){b=a;a=d;id=p[3];}else if(d>b)b=d;}
+    const e=a-b,i=(y*W+x)*4,n=0.82+0.18*Math.sin(X*31+Y*23)*Math.sin(Z*29-Y*17);let o;
+    if(hot){const k=1-smooth(0.002,0.024,e),t=id*0.9;o=[0,1,2].map(j=>{const s=lerp(A[j],B[j],t)*n*(0.75+Math.min(e,0.2)*1.8);return lerp(s,lerp(C1[j],C2[j],k*k),k);});}
+    else{const land=id<0.42,ice=Math.abs(sy)>0.86,cloud=smooth(0.55,0.95,Math.sin(X*7+Y*15)*Math.sin(Z*8+Y*9)+0.25);o=[0,1,2].map(j=>lerp((ice?C1:land?e<0.012?C2:B:A)[j]*n,255,cloud*0.8));}
+    D[i]=o[0];D[i+1]=o[1];D[i+2]=o[2];D[i+3]=255;}}
+  g.putImageData(im,0,0);const T=new THREE.CanvasTexture(c),G2=new THREE.SphereGeometry(1,seg,seg*0.6|0),m=new THREE.MeshStandardMaterial({map:T,emissive:'#ffffff',emissiveMap:T,emissiveIntensity:hot?0.6:0.45,roughness:1,fog:false});disposables.push(T,G2,m);
+  const o=new THREE.Group(),b=new THREE.Mesh(G2,m),s=evGlow(hot?'#ff6a3a':'#7ac8ff',3.1,hot?0.75:0.6);o.add(s,b);o.ball=b;o.glow=s;
+  if(hot){const L=[],q=mulberry(8);for(let i=0;i<90;i++){const a=q()*6.283,d=1.38+q()*0.42,z=0.012+q()*q()*0.05;L.push([GEO.dodec,['#6a3a4a','#8a4a3a','#4a2a44'][i%3],Math.cos(a)*d,(q()-0.5)*0.05,Math.sin(a)*d,z,z*0.7,z,q()*3,q()*3]);}const R=new THREE.Mesh(joinParts(L),new THREE.MeshStandardMaterial({vertexColors:true,emissive:'#5a2018',roughness:1,fog:false}));disposables.push(R.geometry,R.material);R.rotation.set(0.45,0,0.3);o.add(R);o.belt=R;}
+  return o;
+}
+function evGlow(color,s,opacity){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,opacity,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));disposables.push(m.material);m.scale.set(s,s,1);return m;}
+// things far up in the sky: past the drawing distance they are moved closer and made smaller by the same amount, which looks exactly the same
+function skyAt(o,x,y,z,s){const c=camera.position,d=Math.hypot(x-c.x,y-c.y,z-c.z),k=Math.min(1,camera.far*0.72/d);o.position.set(c.x+(x-c.x)*k,c.y+(y-c.y)*k,c.z+(z-c.z)*k);o.scale.setScalar(Math.max(0.001,s*k));}
+const SHIP_PAL={hull:['#33406e',0.35],hull2:['#53639a',0.35],dark:['#161b30',0.1],trim:['#ffb43a',0.3],rail:['#8d97b8',0.3],deck:['#6a7492',0.5],glow:['#5ff2ff',-1],patch:['#d0603a',0.4],warm:['#ffcf5a',-1],glass:['#a8ecff',0.05]},
+  BOT_PAL=Object.assign({},SHIP_PAL,{body:['#f4ecd9',0.2],body2:['#2fb3a2',0.25],steel:['#9aa3b5',0.4]});
+function evShip(q){   // the ship with Patch in it, or null while the file isn't there yet
+  if(q.ship)return q.ship;if(!(window.ITEMS3D||{}).ev_ship)return null;
+  const S=q.ship=new THREE.Group();S.add(itemMesh3('ev_ship',SHIP_PAL));q.jets=[-9,9].map(x=>{const g=evGlow('#5ff2ff',7,0.9);g.position.set(x,-0.2,8.4);S.add(g);return g;});const u=evGlow('#5ff2ff',9,0.6);u.position.y=-3;S.add(u);
+  const b=q.bot=new THREE.Group(),A=n=>itemMesh3(n,BOT_PAL);b.head=A('ev_bothead');b.head.position.y=0.68;b.aL=A('ev_botarm');b.aR=A('ev_botarm');b.aL.position.set(-0.64,0.22,0);b.aR.position.set(0.64,0.22,0);b.jet=evGlow('#5ff2ff',1.3,0.8);b.jet.position.y=-1;b.add(A('ev_bot'),b.head,b.aL,b.aR,b.jet);
+  scene.add(S,b);return S;
+}
+function botPose(q,t,x,y,z,yaw,s,how){   // how: 'wave', 'steer' or 'calm'
+  const b=q.bot,k=Math.sin;b.visible=true;b.scale.setScalar(s);b.position.set(x,y+k(t*2.1)*0.12*s,z);b.rotation.set(k(t*1.3)*0.05,yaw,k(t*1.7)*0.06);b.jet.material.opacity=0.65+k(t*23)*0.2;
+  b.head.rotation.set(k(t*1.9)*0.1,k(t*0.8)*0.35,k(t*2.4)*0.12);b.aL.rotation.set(how==='steer'?1.25+k(t*3)*0.1:0.2,0,how==='wave'?-0.7-k(t*3)*0.25:-0.22);b.aR.rotation.set(how==='steer'?1.25-k(t*3)*0.1:0.2,0,how==='wave'?2.55+k(t*9)*0.4:0.22);
+}
+function botSay(q,t){   // Patch on the radio: a line on the screen and a few beeps
+  let i=BOT_TXT.length-1;while(i>=0&&t<BOT_TXT[i][0])i--;const on=i>=0&&t<BOT_TXT[i][0]+4.2,el=$('evSay');
+  if(on&&q.line!==i){q.line=i;el.querySelector('em').textContent=BOT_TXT[i][1];if(AC&&S.vol>0){const r=mulberry(i+3);for(let k=0;k<9;k++){const f=520+r()*760;tone(f,f*(0.8+r()*0.5),0.07,'square',0.035,k*0.085+r()*0.03);}}}
+  el.classList.toggle('hidden',!on||!$('evEnd').classList.contains('hidden'));
+}
 function buildShow(at){
   const q=G.show={at,gy:Math.max(getH(0,0),0),txt:'',said:-1,tick:-99,bolts:[],rocks:[],mets:[]},add={transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending},own=x=>{disposables.push(x);return x;};
   G.map=Object.assign({},G.map,{sky:G.map.sky.slice()});q.fog=new THREE.Color(G.map.sky[3]);q.u=skyDome.material.uniforms;q.sky=['top','mid','bot'].map(k=>q.u[k].value.clone());q.sun=sun.intensity;
@@ -6751,13 +6794,14 @@ function buildShow(at){
   q.orb=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:glowTex,color:'#8a3dff',opacity:0.75},add)));h.add(q.orb);
   q.rings=[25,31].map((R,i)=>{const m=new THREE.Mesh(own(new THREE.TorusGeometry(R,0.35,6,64)),new THREE.MeshBasicMaterial(Object.assign({color:i?'#7af5ff':'#d08aff',opacity:0.8},add)));h.add(m);return m;});
   const bm=new THREE.Mesh(own(new THREE.CylinderGeometry(2.2,3.4,46,20,1,true)),new THREE.MeshBasicMaterial(Object.assign({color:'#a86bff',opacity:0.28,side:THREE.DoubleSide},add)));bm.position.y=-23;h.add(bm);scene.add(h);
-  // the rift, hidden until zero
-  const g=own(new THREE.CircleGeometry(1,64));g.rotateX(Math.PI/2);q.rift=new THREE.Group();q.rift.position.set(0,q.gy+RIFT_Y,0);q.rift.visible=false;
+  // the portal, hidden until zero. It stands high in the north and looks down at the island
+  const g=own(new THREE.CircleGeometry(1,64));g.rotateX(Math.PI/2);q.rift=new THREE.Group();q.rift.quaternion.setFromUnitVectors(new V3(0,-1,0),q.dir=new V3(0,-0.63,0.777).normalize());q.rift.visible=false;
   q.disc=[0,1].map(i=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial(Object.assign({map:riftTexture(),side:THREE.DoubleSide},i?Object.assign({opacity:0.55},add):{transparent:true,depthWrite:false,fog:false})));m.position.y=-i;m.renderOrder=i+1;q.rift.add(m);return m;});
   q.halo=new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({map:glowTex,color:'#b06bff',opacity:0.8},add)));q.halo.scale.set(4.4,2.6,1);q.rift.add(q.halo);scene.add(q.rift);
-  const r=mulberry(77);for(let i=0;i<34;i++){const a=r()*6.283,d=22+r()*150;q.mets.push({t:14+r()*30,x:Math.cos(a)*d,z:Math.sin(a)*d,s:1.2+r()*1.8});}
-  for(let i=0;i<54;i++){const a=r()*6.283,d=14+r()*110;q.rocks.push({t:33+r()*16,a,d,s:0.6+r()*2.6,c:['#7a5434','#8a8f96','#5fb548','#c0603a'][i%4]});}
+  const r=mulberry(77);for(let i=0;i<34;i++){const a=r()*6.283,d=22+r()*150;q.mets.push({t:19+r()*34,x:Math.cos(a)*d,z:Math.sin(a)*d,s:1.2+r()*1.8});}
+  for(let i=0;i<54;i++){const a=r()*6.283,d=14+r()*110;q.rocks.push({t:37+r()*22,a,d,s:0.5+r()*1.7,c:['#7a5434','#8a8f96','#6a5a4a','#c0603a'][i%4]});}
 }
+const _ev=new V3(),own2=x=>{disposables.push(x);return x;};
 function buildCracks(q){   // glowing cracks that run out from the middle over the ground
   const P=[],N=48,ray=Array.from({length:11},(_,i)=>({a:i/11*6.283,x:0,z:0})),r=mulberry(5);
   for(let s=0;s<N;s++)for(const c of ray){const d=3+s*2.6,a=c.a+(r()-0.5)*0.16,x=Math.cos(a)*d,z=Math.sin(a)*d,w=0.42*(1-s/N)+0.08,nx=-Math.sin(a)*w,nz=Math.cos(a)*w,at=(x,z)=>[x,Math.max(getH(x,z),0)+0.22,z];
@@ -6767,49 +6811,80 @@ function buildCracks(q){   // glowing cracks that run out from the middle over t
 }
 // the people in one team, in the same order in everybody's game, so friends always end up side by side
 const evSlot=f=>{if(f.crowd!==undefined)return 0;const T=G.fighters.filter(o=>o.team===f.team&&o.crowd===undefined).sort((a,b)=>(+String(a.netId).slice(1)||0)-(+String(b.netId).slice(1)||0));return T.indexOf(f)-(T.length-1)/2;};
-const VISIONS=[['ember',70.5],['reef',75.5],['prism',80.5]];
-function tunnelTick(q,t,dt){   // the flight through the rift: everyone rides their glider past pieces of the old island and the three new maps
-  const E=G.ev,p=G.player,own=x=>{disposables.push(x);return x;};
+const VISIONS=[['ember',T_WARP+2],['reef',T_WARP+7.5],['prism',T_WARP+13]];
+function flightTick(q,t,dt){   // on the deck of the ship: the planets collide behind us, then through the portal, past the three new maps
+  const E=G.ev,p=G.player,own=x=>{disposables.push(x);return x;},r=mulberry(9);
   if(!q.tun){
-    const T=q.tun=new THREE.Group();T.position.set(0,TUN_Y,0);scene.add(T);q.rift.visible=false;q.sx=q.sy=0;
-    const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),r=mulberry(9),gr=g.createLinearGradient(0,0,512,0);['#2a0a6a','#5a1f9a','#1a0a5a','#7a2a9a','#2a0a6a'].forEach((k,i)=>gr.addColorStop(i/4,k));g.fillStyle=gr;g.fillRect(0,0,512,512);
+    for(const o of [q.rift,q.world,q.beam,q.crack,q.bot])if(o)o.visible=false;for(const m of q.mets.concat(q.rocks))if(m.o)m.o.visible=false;
+    const T=q.tun=new THREE.Group();T.position.set(0,TUN_Y,0);scene.add(T);q.sx=q.sz=0;q.yw=0;
+    // space: stars all around, our planet and the other one
+    const st=document.createElement('canvas');st.width=1024;st.height=512;const sg=st.getContext('2d'),nb=(x,y,R,c)=>{const g=sg.createRadialGradient(x,y,0,x,y,R);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');sg.fillStyle=g;sg.fillRect(0,0,1024,512);};
+    sg.fillStyle='#070414';sg.fillRect(0,0,1024,512);nb(300,220,260,'rgba(110,40,190,.55)');nb(700,300,240,'rgba(30,90,190,.45)');nb(520,150,180,'rgba(210,60,150,.3)');for(let i=0;i<900;i++){sg.fillStyle=['#ffffff','#bfe6ff','#ffd9f4'][i%3];sg.globalAlpha=0.3+r()*0.7;const z=r()>0.96?2.4:1.1;sg.fillRect(r()*1024,40+r()*432,z,z);}
+    q.sp=new THREE.Mesh(own(new THREE.SphereGeometry(1,24,16)),own(new THREE.MeshBasicMaterial({map:own(new THREE.CanvasTexture(st)),side:THREE.BackSide,fog:false,depthWrite:false})));q.sp.renderOrder=-1;scene.add(q.sp);
+    q.home=globe(false);q.foe=q.world||globe(true);q.foe.visible=true;scene.add(q.home,q.foe);
+    q.hit=evGlow('#fff2d0',1,1);q.hit.visible=false;q.ring=new THREE.Mesh(own(new THREE.RingGeometry(0.93,1,64)),own(new THREE.MeshBasicMaterial({color:'#ffd9a0',transparent:true,side:THREE.DoubleSide,depthWrite:false,fog:false,blending:THREE.AdditiveBlending})));q.ring.visible=false;scene.add(q.hit,q.ring);
+    q.bits=Array.from({length:36},(_,i)=>{const o=new THREE.Mesh(GEO.dodec,M(['#ff7a2a','#58b84a','#5a2c4a','#ffd08a'][i%4],{emissive:i%4?'#401008':'#ff5a10',fog:false}));o.visible=false;scene.add(o);const z=r()*2-1,a=r()*6.283,k=Math.sqrt(1-z*z);return {o,d:[k*Math.cos(a),z,k*Math.sin(a)],v:14+r()*46,s:1.5+r()*7};});
+    // the tunnel
+    q.way=new THREE.Group();T.add(q.way);
+    const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,512,0);['#2a0a6a','#5a1f9a','#1a0a5a','#7a2a9a','#2a0a6a'].forEach((k,i)=>gr.addColorStop(i/4,k));g.fillStyle=gr;g.fillRect(0,0,512,512);
     for(let i=0;i<150;i++){g.fillStyle=['#ffffff','#7af5ff','#ff9af0','#b06bff'][i%4];g.globalAlpha=0.15+r()*0.6;g.fillRect(r()*512,r()*512,1+r()*3,40+r()*190);}
-    q.tt=[0,1].map(i=>{const x=own(new THREE.CanvasTexture(c));x.wrapS=x.wrapT=THREE.RepeatWrapping;x.repeat.set(i?2:3,i?1:2);const G2=own(new THREE.CylinderGeometry(i?16:19,i?16:19,320,32,1,true));G2.rotateX(Math.PI/2);
-      const m=new THREE.Mesh(G2,new THREE.MeshBasicMaterial(Object.assign({map:x,side:THREE.BackSide,fog:false},i?{transparent:true,opacity:0.4,depthWrite:false,blending:THREE.AdditiveBlending}:{})));T.add(m);return {x,m};});
-    q.exit=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ffe9ff',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));q.exit.position.z=-150;T.add(q.exit);
-    q.junk=Array.from({length:22},(_,i)=>{const o=i%4===0?miniIsle('old'):new THREE.Mesh(GEO.dodec,M(['#7a5434','#8a8f96','#5fb548','#c0603a'][i%4],{fog:false})),a=r()*6.283,d=10+r()*4;o.scale.setScalar(i%4===0?1.5+r():0.4+r()*1.1);T.add(o);return {o,x:Math.cos(a)*d,y:Math.sin(a)*d,z:r()*200,v:34+r()*26,w:r()*2-1};});
-    q.vis=VISIONS.map(([k,t0],i)=>{const o=miniIsle(k);o.scale.setScalar(5.4);o.visible=false;T.add(o);return {o,k,t0,x:i%2?11:-11};});
-    p.yaw=0;p.pitch=0;if(!evHit('portal',1))sfx('horn',2,0.25);evHit('boom',0.9);notify('Through the rift!',3);
+    q.tt=[0,1].map(i=>{const x=own(new THREE.CanvasTexture(c));x.wrapS=x.wrapT=THREE.RepeatWrapping;x.repeat.set(i?2:3,i?1:2);const G2=own(new THREE.CylinderGeometry(i?29:33,i?29:33,360,32,1,true));G2.rotateX(Math.PI/2);
+      const m=new THREE.Mesh(G2,new THREE.MeshBasicMaterial(Object.assign({map:x,side:THREE.BackSide,fog:false},i?{transparent:true,opacity:0.4,depthWrite:false,blending:THREE.AdditiveBlending}:{})));q.way.add(m);return {x,m};});
+    q.exit=evGlow('#ffe9ff',1,1);q.exit.position.z=-165;q.way.add(q.exit);
+    q.junk=Array.from({length:22},(_,i)=>{const o=i%4===0?miniIsle('old'):new THREE.Mesh(GEO.dodec,M(['#7a5434','#8a8f96','#5fb548','#c0603a'][i%4],{fog:false})),a=r()*6.283,d=19+r()*7;o.scale.setScalar(i%4===0?1.8+r():0.5+r()*1.4);q.way.add(o);return {o,x:Math.cos(a)*d,y:Math.sin(a)*d,z:r()*220,v:38+r()*30,w:r()*2-1};});
+    q.vis=VISIONS.map(([k,t0],i)=>{const o=miniIsle(k);o.scale.setScalar(6.4);o.visible=false;q.way.add(o);return {o,k,t0,x:i%2?15:-15};});
+    // everybody gets a place on the deck, friends next to each other. The real players stand at the back: best view of the planets, and of the whole ship
+    const L=G.fighters.slice().sort((a,b)=>(a.crowd===undefined?0:1)-(b.crowd===undefined?0:1)||a.team-b.team||(+String(a.netId).slice(1)||0)-(+String(b.netId).slice(1)||0));L.forEach((f,i)=>{const w=i%40,n=i>=40?0.6:0;f.tn={x:[0,1.35,-1.35,2.7,-2.7][w%5]+n,z:7.4-Math.floor(w/5)*1.3+n};});
+    p.yaw=0;p.pitch=0.02;for(const f of G.fighters)if(!f.isRemote&&f.alive){f.model.group.visible=true;f.emoteT=0;f.yaw=0;}
+    if(!evHit('blast',0.5,0.7))sfx('horn',2,0.25);
   }
-  q.tt.forEach(({x,m},i)=>{x.offset.y-=dt*(i?1.5:0.7);m.rotation.z+=dt*(i?0.25:-0.12);});
-  for(const j of q.junk){j.z+=j.v*dt;if(j.z>200)j.z-=200;j.o.position.set(j.x,j.y,j.z-170);j.o.rotation.set(j.w*t*0.5,t*0.4,j.w*t*0.3);}
-  for(const v of q.vis){const k=(t-v.t0)/6.2;v.o.visible=k>0&&k<1;if(!v.o.visible)continue;const u=2*k-1;v.o.position.set(v.x,1.5,-25+(u<0?-130:75)*Math.pow(Math.abs(u),2.2));v.o.rotation.y=t*0.5;
-    if(k>0.2&&!v.said){v.said=true;const m=mapOf(v.k);notify(m.name+' · '+m.sub,3.4);if(!evHit('portal',0.8,1.25))sfx('open',0.9);}}
-  const e=smooth(82,88.5,t),z=26+e*260;q.exit.scale.set(z,z,1);
-  // the move keys steer you around inside the tunnel
-  const mx=stick.x||(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),my=stick.y||(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0);q.sx=clamp(q.sx+mx*7*dt,-6,6);q.sy=clamp(q.sy+my*7*dt,-5,5);
-  for(const f of G.fighters){if(f.isRemote||!f.alive)continue;
-    const w=f.tn||(f.tn=(()=>{const n=f.crowd===undefined,i=n?Math.max(0,f.team):f.crowd+40,a=i*2.39996,R=n?(i%5)*1.2:4+i%4*1.5;return {x:Math.cos(a)*R+evSlot(f)*2.6,y:Math.sin(a)*R*0.7,z:n?-(i%5)*3:-10-(i%8)*5,p:i*1.7};})());
-    f.pos.set(w.x+Math.sin(t*0.9+w.p)*0.4+(f===p?q.sx:0),TUN_Y-1+w.y+Math.sin(t*1.3+w.p)*0.4+(f===p?q.sy:0),w.z);f.vel.set(0,0,0);f.onGround=false;f.state='glide';f.emoteT=0;if(f!==p)f.yaw=0;}
-  $('evWhite').style.opacity=Math.max(1-smooth(T_IN,T_IN+2.2,t),smooth(86.4,88.2,t));
+  const S=evShip(q),warp=t>=T_WARP,sway=Math.sin(t*1.1)*0.25+(t>80&&t<83?Math.sin(t*30)*0.18:0),y=TUN_Y+sway;
+  if(S){S.position.set(0,y,0);S.rotation.set(Math.sin(t*0.7)*0.012,0,Math.sin(t*0.9)*0.02);for(const j of q.jets)j.scale.setScalar(8+Math.sin(t*31)*1.2+(warp?4:0));const back=smooth(82.6,84.4,t);botPose(q,t,lerp(-1.2,0,back),y+lerp(2.2,1.95,back)+Math.sin(back*3.14)*3,lerp(9.4,-6.9,back),t>104?Math.PI:back<0.5?0.15:Math.sin(t*0.5)*0.2,1.2,t>104||t<76?'wave':back<0.9?'calm':'steer');   // Patch stands with us at the back, then flies over to the helm
+    }
+  // space
+  q.way.visible=warp;q.sp.visible=!warp;q.rift.visible=!warp&&t>79;q.home.visible=!warp&&t<80.3;q.foe.visible=!warp&&t<80.3;
+  if(!warp){const c=camera.position,hx=6,hz=lerp(150,300,smooth(T_IN-2,80,t)),hy=TUN_Y+6,k=clamp((t-T_IN)/(80-T_IN),0,1);
+    q.sp.position.copy(c);q.sp.scale.setScalar(camera.far*0.9);q.sp.rotation.y=t*0.004;
+    const R=62,far=lerp(260,R*1.55,k*k*0.5+k*0.5);skyAt(q.home,hx,hy,hz,R);q.home.ball.rotation.y=t*0.06;skyAt(q.foe,hx-far*0.80,hy+far*0.5,hz-far*0.12,R*0.85);q.foe.ball.rotation.y=t*0.12;q.foe.belt.rotation.y=t*0.2;q.foe.ball.material.emissiveIntensity=0.7+k*0.4;
+    const b=t-80;if(b>0){if(!q.boom){q.boom=true;evHit('blast',1);if(!evHit('meteor',1,0.6))sfx('boom',1.5);evHit('boom',1,0.6,0.3);G.shake=3.2;}
+      const fx=hx-34,fy=hy+20,fz=hz-20;q.hit.visible=true;skyAt(q.hit,fx,fy,fz,1);const z=(190+b*230)*q.hit.scale.x;q.hit.scale.set(z,z,1);q.hit.material.opacity=1-smooth(2.5,6,b);
+      q.ring.visible=b<4.5;skyAt(q.ring,fx,fy,fz,30+b*150);q.ring.rotation.set(1.15,0.35,0);q.ring.material.opacity=0.9*(1-smooth(2,4.5,b));
+      for(const m of q.bits){m.o.visible=b>0.3;skyAt(m.o,fx+m.d[0]*m.v*b,fy+m.d[1]*m.v*b,fz+m.d[2]*m.v*b,m.s*(1-smooth(4,6,b)));m.o.rotation.set(b*m.v*0.06,b*1.2,0);}}
+    if(q.rift.visible){const u=smooth(79,81.5,t),dz=lerp(-330,-28,Math.pow(clamp((t-79)/(T_WARP-79),0,1),2.6));q.rift.quaternion.setFromUnitVectors(new V3(0,-1,0),new V3(0,0,1));skyAt(q.rift,0,TUN_Y+6,dz,70*u);q.disc[0].rotation.y=t*0.5;q.disc[1].rotation.y=-t*0.9;}
+  }else{
+    for(const o of [q.hit,q.ring,...q.bits.map(m=>m.o)])o.visible=false;
+    if(!q.in){q.in=true;if(!evHit('portal',1))sfx('horn',2,0.25);evHit('boom',0.9);notify('Through the portal!',3);}
+    q.tt.forEach(({x,m},i)=>{x.offset.y-=dt*(i?1.5:0.7);m.rotation.z+=dt*(i?0.25:-0.12);});
+    for(const j of q.junk){j.z+=j.v*dt;if(j.z>220)j.z-=220;j.o.position.set(j.x,j.y,j.z-180);j.o.rotation.set(j.w*t*0.5,t*0.4,j.w*t*0.3);}
+    for(const v of q.vis){const k=(t-v.t0)/6.4;v.o.visible=k>0&&k<1;if(!v.o.visible)continue;const u=2*k-1;v.o.position.set(v.x,3,-32+(u<0?-130:80)*Math.pow(Math.abs(u),2.2));v.o.rotation.y=t*0.5;
+      if(k>0.2&&!v.said){v.said=true;const m=mapOf(v.k);notify(m.name+' · '+m.sub,3.4);if(!evHit('portal',0.8,1.25))sfx('open',0.9);}}
+    const e=smooth(T_OUT-6.5,T_OUT,t),z=34+e*300;q.exit.scale.set(z,z,1);}
+  // the view: back at the planets first, then ahead. The mouse still works on top of this
+  const yw=(Math.PI-0.24)*(1-smooth(82.7,84.5,t));p.yaw+=yw-q.yw;const turn=yw-q.yw;q.yw=yw;
+  const mx=stick.x||(keys[KB('right')]?1:0)-(keys[KB('left')]?1:0),my=stick.y||(keys[KB('forward')]?1:0)-(keys[KB('back')]?1:0),c=Math.cos(p.yaw),s=Math.sin(p.yaw),vx=(mx*c-my*s)*4,vz=(-mx*s-my*c)*4;   // a walk around the deck
+  q.sx=clamp(q.sx+vx*dt,-4-p.tn.x,4-p.tn.x);q.sz=clamp(q.sz+vz*dt,-5-p.tn.z,8.5-p.tn.z);
+  for(const f of G.fighters){if(f.isRemote||!f.alive)continue;const w=f.tn,me=f===p;f.pos.set(w.x+(me?q.sx:0),y,w.z+(me?q.sz:0));f.vel.set(me?vx:0,0,me?vz:0);f.onGround=true;f.state='ground';if(!me)f.yaw+=turn;}
+  $('evWhite').style.opacity=Math.max(1-smooth(T_IN,T_IN+1.8,t),t>80?0.9*(1-smooth(80.15,81.1,t)):0,smooth(T_WARP-0.7,T_WARP-0.05,t)*(1-smooth(T_WARP,T_WARP+1.3,t)),smooth(T_OUT-2.1,T_OUT-0.3,t));
   if(t>=T_OUT&&!q.go){q.go=true;$('evWhite').style.opacity=1;   // the new island is built behind the white light. Friends who left stay out
     startMatch(Object.assign({},E.opts,{arrive:true},G.online?{players:E.opts.players.filter(o=>o.id===G.me||(G.remote.get(o.id)||{}).alive)}:{}));}
 }
 function arriveTick(q,t,dt){   // the drop onto the new island, then the Season 2 card. After that you can look around as long as you like
   const E=G.ev;q.s=(q.s||0)+dt;
-  if(!q.said){q.said=true;notify('Welcome to Season 2 · '+G.map.name,6);if(!EVS.arrive){sfx('win',0.9);sfx('horn',2,0.2);}evHit('blast',0.6,1.1);}
+  if(!q.said){q.said=true;notify('Welcome to Season 2 · '+G.map.name,6);$('evSay').classList.add('hidden');if(!EVS.arrive){sfx('win',0.9);sfx('horn',2,0.2);}evHit('blast',0.6,1.1);}
   if(!E.done)$('evWhite').style.opacity=1-smooth(0.1,1.8,q.s);
+  const S=q.s<16&&evShip(q);if(S){const k=smooth(3.5,16,q.s),z=-260*k*k,y=Math.max(getH(0,0),0)+182+k*70;S.position.set(0,y,z);S.rotation.set(k*0.2,0,Math.sin(q.s)*0.03);for(const j of q.jets)j.scale.setScalar(8+k*9);botPose(q,q.s,0,y+1.95,z+7.5,Math.PI,1.3,'wave');}else if(q.ship)q.ship.visible=q.bot.visible=false;
+  botSay(q,t);
   for(const f of G.fighters){if(f.crowd===undefined||f.landed)continue;const k=clamp(q.s/(11+f.crowd%9*0.7),0,1),y=Math.max(f.gy,lerp(f.y0,f.gy,k));f.pos.y=y;f.state='glide';f.onGround=false;if(k>=1){f.landed=true;f.state='ground';f.onGround=true;f.emoteId=EMOTES[f.crowd%EMOTES.length].id;f.emoteT=f.crowd%3?1e9:0;}}
-  if(t>=EV_LEN&&q.s>9&&!E.done){E.done=true;if(E.test)PREVIEW=true;applySeason();$('evWhite').style.opacity=0;$('evMaps').innerHTML=mapCards(null,null,2);$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('evEnd').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();if(!EVS.arrive)sfx('win',1);sfx('open',0.6);}
+  if(t>=EV_LEN&&q.s>9&&!E.done){E.done=true;if(E.test)PREVIEW=true;applySeason();$('evWhite').style.opacity=0;$('evSay').classList.add('hidden');$('evMaps').innerHTML=mapCards(null,null,2);$('pause').classList.add('hidden');$('mapOverlay').classList.add('hidden');$('evEnd').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();if(!EVS.arrive)sfx('win',1);sfx('open',0.6);}
 }
 function evBolt(q,x,z){
-  const a=new V3(Math.cos(x)*20,q.gy+RIFT_Y,Math.sin(z)*20),b=new V3(x,getH(x,z),z),N=9,mat=M('#ffffff',{emissive:'#d9b8ff',fog:false}),list=[];let p=a;
+  const a=new V3(x*0.5+rand(-25,25),q.gy+115,z*0.5-30),b=new V3(x,getH(x,z),z),N=9,mat=M('#ffffff',{emissive:'#d9b8ff',fog:false}),list=[];let p=a;
   for(let i=1;i<=N;i++){const n=a.clone().lerp(b,i/N);if(i<N){n.x+=rand(-6,6);n.z+=rand(-6,6);}const m=new THREE.Mesh(GEO.box,mat);m.position.copy(p).lerp(n,0.5);m.lookAt(n);m.scale.set(0.45,0.45,p.distanceTo(n));scene.add(m);list.push(m);p=n;}
   q.bolts.push({list,t:0.16});flashAt(b.clone().setY(b.y+1),16,'#d9b8ff');const d=b.distanceTo(camera.position),v=clamp(1-d/260,0.1,1);if(!evHit(d<70?'thunder2':'thunder1',v*0.9,rand(0.85,1.12),Math.min(d/340,0.6))){sfx('crash',0.5*v);sfx('storm',0.6*v);}G.shake=Math.max(G.shake||0,v*0.9);
 }
 function showTick(dt){
-  const q=G.show;if(q.gone)return;if(!G.ev)q.at=evAt();else if(!G.ev.test&&G.ev.at!==EV_LIVE){q.at=G.ev.at=EV_LIVE;G.ev.opts=Object.assign({},G.ev.opts,{event:EV_LIVE});}const t=(evNow()-q.at)/1000,E=G.ev,go=E||EV_LIVE;if(t>-90)evLoad();if(go&&!evPaused())evSound(t,E);
-  if(q.arr)return arriveTick(q,t,dt);if(E&&t>=T_IN){q.lift=true;return tunnelTick(q,t,dt);}
+  const q=G.show;if(q.gone)return;if(!G.ev)q.at=evAt();else if(!G.ev.test&&G.ev.at!==EV_LIVE){q.at=G.ev.at=EV_LIVE;G.ev.opts=Object.assign({},G.ev.opts,{event:EV_LIVE});}const t=(evNow()-q.at)/1000,E=G.ev,go=E||EV_LIVE;if(t>-90){evLoad();if(E)evModel();}if(go&&!evPaused())evSound(t,E);
+  if(q.arr)return arriveTick(q,t,dt);if(E&&t>-1)botSay(q,t);if(E&&t>=T_IN){q.lift=true;return flightTick(q,t,dt);}
   if(t<0){
     const s=Math.ceil(-t),txt=!E&&evHold()?'SOON':evTxt(-t*1000),k=clamp(1+t/3600,0,1);
     if(q.txt!==txt){q.txt=txt;const c=q.cv.getContext('2d');c.clearRect(0,0,1024,320);c.textAlign='center';c.lineJoin='round';
@@ -6821,42 +6896,52 @@ function showTick(dt){
     else if((s===600||s===120)&&!go&&q.tick!==s){q.tick=s;notify('The live event starts in '+s/60+' minutes. Join from the lobby!',5);}
     return;
   }
-  const end=!E?smooth(66,73,t):0,rise=smooth(33,62,t),up=smooth(0,12,t)*(1-end),R=Math.max(0.01,(52*up+34*rise)*(1-end));   // people in a normal match see the rift close again
+  const end=!E?smooth(66,73,t):0,rise=smooth(31,66,t),up=smooth(0,10,t)*(1-end),R=Math.max(0.01,165*up);   // people in a normal match see the planet go back and the portal close
   if(!q.rift.visible){q.rift.visible=true;q.holo.visible=false;if(t<3){const c=new V3(0,q.gy+46,0);flashAt(c,60,'#ffffff');flashAt(c,40,'#d08aff',true);for(let i=0;i<4;i++)burst(c,pick(['#d08aff','#7af5ff','#ffffff']),12);if(!evHit('blast',1)){sfx('boom',1.2);sfx('horn',2,0.25);}evHit('boom',1,0.8);evHit('horn',1,1,0.25);G.shake=2.5;}}
-  q.rift.scale.set(R,R,R);q.disc[0].rotation.y=t*0.25;q.disc[1].rotation.y=-t*0.5;q.disc[1].position.y=-0.02;
+  // the planet pushes out of the portal, then comes closer and closer
+  if(!q.world&&t<T_IN){q.world=globe(true);scene.add(q.world);}
+  const out=smooth(9,29,t)*(1-end),near=Math.pow(clamp((t-29)/(T_IN-29),0,1),1.7)*(1-end),o=q.dir.clone().multiplyScalar(lerp(-125,112,out)).add(_ev.set(0,q.gy+290,-330)).lerp(_ev.set(0,q.gy+172,-128),near);
+  q.world.visible=t>8&&end<1;skyAt(q.world,o.x,o.y,o.z,96);q.world.ball.rotation.set(0.3,t*0.05,0);q.world.belt.rotation.y=t*0.09;q.world.belt.visible=out>0.97;q.world.glow.material.opacity=0.75*out*out;q.world.ball.material.emissiveIntensity=0.55+near*0.5+Math.sin(t*3)*0.05;q.src=o;
+  skyAt(q.rift,0,q.gy+290,-330,R);q.disc[0].rotation.y=t*0.25;q.disc[1].rotation.y=-t*0.5;q.disc[1].position.y=-0.02;
   ['#12042e','#5a1f8a','#ff5a8a'].forEach((c,i)=>q.u[['top','mid','bot'][i]].value.copy(q.sky[i]).lerp(_tc.set(c),up*0.92));G.map.sky[3]='#'+_tc2.copy(q.fog).lerp(_tc.set('#6a2f96'),up*0.85).getHexString();sun.intensity=lerp(q.sun,q.sun*0.45,up);
-  const say=SHOW_TXT.filter(x=>t>=x[0]&&t<x[0]+4).length?SHOW_TXT.findIndex((x,i)=>t>=x[0]&&!(SHOW_TXT[i+1]&&t>=SHOW_TXT[i+1][0])):-1;if(say>=0&&say!==q.said){q.said=say;notify(SHOW_TXT[say][1],4);if(say&&!(say===2?evHit('crack',1,0.7)&&evHit('blast',0.7,0.8):evHit('horn',0.9,[1,1,1,0.85,1.15][say])))sfx('horn',1.6,0.2);}
+  const say=SHOW_TXT.filter(x=>t>=x[0]&&t<x[0]+4).length?SHOW_TXT.findIndex((x,i)=>t>=x[0]&&!(SHOW_TXT[i+1]&&t>=SHOW_TXT[i+1][0])):-1;if(say>=0&&say!==q.said){q.said=say;notify(SHOW_TXT[say][1],4);if(say&&!(say===3?evHit('crack',1,0.7)&&evHit('blast',0.7,0.8):say===4?evHit('portal',0.9,0.6):evHit('horn',0.9,[1,1,0.7,1,1,1.15][say])))sfx('horn',1.6,0.2);}
   for(let i=q.bolts.length-1;i>=0;i--){const b=q.bolts[i];b.t-=dt;if(b.t<=0){for(const m of b.list)scene.remove(m);q.bolts.splice(i,1);}}
-  if(t<64&&(q.boltT=(q.boltT||1.5)-dt)<=0){q.boltT=rand(0.7,2.4)*(t>33?0.6:1);const a=rand(0,6.28),d=rand(15,120);evBolt(q,Math.cos(a)*d,Math.sin(a)*d);}
-  if((q.rumT=(q.rumT||0)-dt)<=0&&t<66){q.rumT=2.2;if(!EVS.quake)sfx('storm',0.5+rise*0.6);else if(t>22&&t<46)evHit('crack',rand(0.25,0.6),rand(0.6,1));G.shake=Math.max(G.shake||0,0.2+rise*0.7);}
-  if(E&&t>20){if(!q.crack)buildCracks(q);q.crack.geometry.setDrawRange(0,Math.floor(q.crackN/66*smooth(20,44,t))*66);q.crack.material.color.set('#ff7af0').lerp(_tc.set('#7a1fff'),0.5+Math.sin(t*5)*0.4);}
+  if(t<64&&(q.boltT=(q.boltT||1.5)-dt)<=0){q.boltT=rand(0.9,2.6)*(t>33?0.7:1);const a=rand(0,6.28),d=rand(15,120);evBolt(q,Math.cos(a)*d,Math.sin(a)*d);}
+  if((q.rumT=(q.rumT||0)-dt)<=0&&t<66){q.rumT=2.2;if(!EVS.quake)sfx('storm',0.5+rise*0.6);else if(t>30&&t<T_LIFT)evHit('crack',rand(0.25,0.6),rand(0.6,1));G.shake=Math.max(G.shake||0,0.2+rise*0.7);}
+  if(E&&t>29){if(!q.crack)buildCracks(q);q.crack.geometry.setDrawRange(0,Math.floor(q.crackN/66*smooth(30,54,t))*66);q.crack.material.color.set('#ff7af0').lerp(_tc.set('#7a1fff'),0.5+Math.sin(t*5)*0.4);}
   for(const m of q.mets){if(m.end||t<m.t)continue;const k=(t-m.t)/1.7,y=getH(m.x,m.z);
     if(k>=1){m.end=true;if(m.o)scene.remove(m.o);if(k<1.5){const p=new V3(m.x,Math.max(y,0)+1,m.z),v=clamp(1-p.distanceTo(camera.position)/220,0.08,1);flashAt(p,22,'#ffd0a0',true);flashAt(p,30,'#ff7a3a');for(let i=0;i<3;i++)burst(p,['#ff7a2a','#ffc14a','#3a2a30'][i],7);dust(p,8,5,'#6a5048');if(!evHit(v>0.45?'meteor':'boom',Math.min(1,v*1.2),rand(0.85,1.15)))sfx('boom',1.1*v);G.shake=Math.max(G.shake||0,1.8*v);}continue;}
     if(!m.o){m.o=new THREE.Group();const b=new THREE.Mesh(GEO.dodec,M('#ff8a3a',{emissive:'#ff5a10'}));b.scale.setScalar(m.s);const g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:'#ff9a4a',transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));g.scale.set(m.s*9,m.s*9,1);m.o.add(b,g);scene.add(m.o);}
-    m.o.position.set(m.x*lerp(0.15,1,k),lerp(q.gy+RIFT_Y,y,k*k*0.6+k*0.4),m.z*lerp(0.15,1,k));m.o.children[0].rotation.set(t*5,t*3,0);if((m.d=(m.d||0)-dt)<=0){m.d=0.05;dust(m.o.position,1,m.s*2,'#ff9a4a');}}
+    m.o.position.set(m.x*lerp(0.15,1,k),lerp(q.src.y*0.62,y,k*k*0.6+k*0.4),lerp(q.src.z*0.62,m.z,k));m.o.children[0].rotation.set(t*5,t*3,0);if((m.d=(m.d||0)-dt)<=0){m.d=0.05;dust(m.o.position,1,m.s*2,'#ff9a4a');}}
   for(const r of q.rocks){if(t<r.t||r.end)continue;const k=(t-r.t)/16;if(k>=1){r.end=true;if(r.o)scene.remove(r.o);continue;}
     if(!r.o){r.o=new THREE.Mesh(GEO.dodec,M(r.c));r.o.scale.setScalar(r.s);r.y=getH(Math.cos(r.a)*r.d,Math.sin(r.a)*r.d);scene.add(r.o);}
-    const a=r.a+k*k*8,d=r.d*(1-k*k);r.o.position.set(Math.cos(a)*d,lerp(r.y-1,q.gy+RIFT_Y,Math.pow(k,1.5)),Math.sin(a)*d);r.o.rotation.set(t*0.8+r.a,t*0.6,0);}
+    const a=r.a+k*k*8,d=r.d*(1-k*k);r.o.position.set(Math.cos(a)*d,lerp(r.y-1,q.gy+150,Math.pow(k,1.5)),Math.sin(a)*d-120*k*k);r.o.rotation.set(t*0.8+r.a,t*0.6,0);}
   if(E){
-    if(t>=46){   // everyone floats up in a slow spiral. Other real players move in their own game
+    const S=t>40&&evShip(q);if(S){   // the ship swoops in over everybody's heads, stops above the middle and switches on its beam. Patch comes down to get us
+      const k=smooth(41,50,t),y=q.gy+SHIP_Y+Math.sin(t*1.2)*0.5,g=1-k;S.visible=true;S.position.set(-170*g+90*Math.sin(k*3.14)*g,y+125*g*g,210*g);S.rotation.set(-0.25*Math.sin(k*3.14),-0.75*g,-0.5*Math.sin(k*3.14)*g);for(const j of q.jets)j.scale.setScalar(6+g*9+Math.sin(t*31));
+      if(!q.sIn&&k>0.05){q.sIn=true;if(k<0.6&&!evHit('meteor',0.7,0.5))sfx('boom',0.8);}
+      const by=Math.max(getH(0,15),0),on=smooth(49.6,51,t);if(!q.beam){const m=new THREE.Mesh(own2(new THREE.CylinderGeometry(2.3,1,1,28,1,true)),own2(new THREE.MeshBasicMaterial({color:'#5ff2ff',transparent:true,side:THREE.DoubleSide,depthWrite:false,fog:false,blending:THREE.AdditiveBlending})));m.geometry.translate(0,-0.5,0);q.beam=new THREE.Group();const n=new THREE.Mesh(own2(new THREE.CylinderGeometry(1.2,0.6,1,20,1,true)),m.material);n.geometry.translate(0,-0.5,0);m.frustumCulled=n.frustumCulled=false;q.beam.add(m,n);scene.add(q.beam);}
+      const wide=lerp(5,17,smooth(T_LIFT-1,T_LIFT+3,t)),L=(y-3-by)*on;q.beam.visible=on>0;q.beam.position.set(0,y-2.7,0);q.beam.children.forEach((m,i)=>{const P=m.geometry.attributes.position,w=wide*(i?0.55:1);m.scale.set(1,Math.max(0.01,L),1);if(q.wd!==wide)for(let v=0;v<P.count;v++){if(P.getY(v)<-0.5){const a=Math.atan2(P.getZ(v),P.getX(v));P.setX(v,Math.cos(a)*w);P.setZ(v,Math.sin(a)*w);}}P.needsUpdate=true;});q.wd=wide;q.beam.children[0].material.opacity=(0.24+Math.sin(t*9)*0.04)*(0.2+0.8*smooth(8,24,Math.hypot(camera.position.x,camera.position.z)));
+      const d=smooth(50.5,53.5,t)-smooth(65,69,t);if(t>50.4&&t<69)botPose(q,t,0,lerp(y-5,by+3,d),15*d,Math.PI,2.6,t<55?'wave':'calm');else q.bot.visible=false;}
+    if(t>=T_LIFT){   // everyone floats up in a slow spiral. Other real players move in their own game
       if(!q.lift){q.lift=true;const p=G.player;if(p.car)exitCar(p,true);openInv(false);closeWheel();ghost.visible=false;p.buildMode=false;for(const f of G.fighters){f.lf=null;}}
       for(const f of G.fighters){if(f.isRemote||!f.alive)continue;const L=f.lf||(f.lf={a:Math.atan2(f.pos.z,f.pos.x),d:Math.max(4,Math.hypot(f.pos.x,f.pos.z)),y:f.pos.y,w:f.crowd===undefined?0:(f.crowd%7)*0.35});
-        const k=clamp((t-46-L.w)/21,0,1),a=L.a+k*k*3.5,d=lerp(L.d,5,smooth(0,1,k));f.pos.set(Math.cos(a)*d,lerp(L.y,q.gy+RIFT_Y-9,k*k*0.75+k*0.25),Math.sin(a)*d);f.vel.set(0,0,0);f.onGround=false;f.emoteT=1;f.emoteId='zerog';}
+        const k=clamp((t-T_LIFT-L.w)/12.6,0,1),e=smooth(0,1,k),a=L.a+e*2.4,d=lerp(L.d,1.2,smooth(0,0.8,k));f.pos.set(Math.cos(a)*d,lerp(L.y,q.gy+SHIP_Y-4,k*k*0.8+k*0.2),Math.sin(a)*d);f.vel.set(0,0,0);f.onGround=false;f.emoteT=1;f.emoteId='zerog';if(k>=1&&f!==G.player)f.model.group.visible=false;}
     }
-    $('evWhite').style.opacity=smooth(63.5,T_IN,t);
-  }else if(t>74){q.gone=true;evHush();q.rift.visible=false;}
+    $('evWhite').style.opacity=smooth(T_IN-2.4,T_IN-0.1,t);
+  }else if(t>74){q.gone=true;evHush();q.rift.visible=q.world.visible=false;}
 }
 function eventStart(opts,arr){   // everyone starts on the ground around the countdown, or in the air over the new island
   const at=opts.event;G.ev={at,opts,test:at!==EV_LIVE,done:false};G.started=true;G.bus.t=G.bus.len;busMesh.visible=false;stormMesh.visible=stormMesh2.visible=false;if(arr)G.show={at,arr:true};
   for(const f of G.fighters){if(f.isRemote)continue;const n=f.crowd===undefined,i=n?Math.max(0,f.team):f.crowd+101,sl=evSlot(f)*2.2;let x=0,z=0;
-    for(let k=0;k<40;k++){const a=(i+k*0.37)*2.39996,d=(n?48:22)+((i*7+k*5)%26);x=Math.cos(a)*d;z=Math.sin(a)*d;if(getH(x,z)>1.4&&slopeAt(x,z)<0.5&&!queryColliders(x,z,n?5:1.2,cq).some(s=>s.aabb.maxY>getH(x,z)+0.4)){x-=Math.sin(a)*sl;z+=Math.cos(a)*sl;break;}}
-    const y=getH(x,z)+0.05;f.pos.set(x,arr?Math.max(y,0)+(n?170:95+i%7*9):y,z);f.gy=y;f.y0=f.pos.y;f.state=arr?(n?'fall':'glide'):'ground';f.vel.set(0,0,0);f.onGround=!arr;f.model.group.visible=true;f.yaw=Math.atan2(x,z);if(!n&&!arr){f.emoteId=EMOTES[f.crowd%EMOTES.length].id;f.emoteT=f.crowd%3?1e9:0;}}
-  G.player.pitch=arr?-0.45:0.5;updateHeld(G.player);
+    for(let k=0;k<40;k++){const a=n&&!arr?Math.PI/2+(((i*0.618+k*0.21)%1)-0.5)*1.4:(i+k*0.37)*2.39996,d=n&&!arr?27+(i*7+k*5)%22:(n?48:22)+((i*7+k*5)%26);x=Math.cos(a)*d;z=Math.sin(a)*d;if(getH(x,z)>1.4&&slopeAt(x,z)<0.5&&!queryColliders(x,z,n?5:1.2,cq).some(s=>s.aabb.maxY>getH(x,z)+0.4)){x-=Math.sin(a)*sl;z+=Math.cos(a)*sl;break;}}
+    const y=getH(x,z)+0.05;f.pos.set(arr&&n?x*0.28:x,arr?Math.max(y,0)+(n?168:95+i%7*9):y,arr&&n?z*0.28:z);f.gy=y;f.y0=f.pos.y;f.state=arr?(n?'fall':'glide'):'ground';f.vel.set(0,0,0);f.onGround=!arr;f.model.group.visible=true;f.yaw=Math.atan2(x,n&&!arr?z+70:z);if(!n&&!arr){f.emoteId=EMOTES[f.crowd%EMOTES.length].id;f.emoteT=f.crowd%3?1e9:0;}}
+  G.player.pitch=arr?-0.45:0.42;updateHeld(G.player);
 }
 let evWait=0;
 function joinEvent(at=EV_LIVE){
   const left=at-evNow(),P=NET.social.party;initAudio();if(left<EV_DOORS)evLoad();
-  if(!at)return;if(at!==EV_LIVE)return isAdmin()&&startMatch({event:at});   // the test is only ever on the admin's own screen
+  evModel();if(!at)return;if(at!==EV_LIVE)return isAdmin()&&startMatch({event:at});   // the test is only ever on the admin's own screen
   if(evOver())return;evReady=false;
   const net=NET.be&&NET.on&&NET.user;
   if(net&&P&&P.members.length>1&&left<=EV_GO+3000){   // late, or already on: whoever presses Join takes the whole party in, in one match
