@@ -3202,7 +3202,10 @@ function joinParts(parts){
 }
 const FACE_M=()=>M('#ffffff',{vertexColors:true,flatShading:false,roughness:0.7}),CAP=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI*0.5),EYE=new THREE.SphereGeometry(1,12,8);
 const EYE8=EYE,CAP8=CAP;
-const faceMesh=(brow,skin)=>itemMesh3('face',{skin:[shadeTo(skin,-0.1),0],lash:[shadeTo(brow,-0.6),0],brow:[brow,0.3],iris:['#2f7fb5',0],iris2:['#143a5a',0],black:['#07080c',0],shine:['#ffffff',-0.9]},true);
+const faceCache={},EYE_HI=new THREE.SphereGeometry(1,8,6),EYE_LO=new THREE.SphereGeometry(1,5,4);
+function faceGeo(brow,skin,low){const sk=new THREE.Color(skin),dk='#'+sk.clone().multiplyScalar(0.8).getHexString(),key=brow+skin+(low?1:0),EYE=low?EYE_LO:EYE_HI;return faceCache[key]||(faceCache[key]=joinParts([-1,1].flatMap(k=>[[EYE,skin,k*0.098,0.118,0.002,0.014,0.03,0.02,0,k*0.4],[EYE,dk,k*0.106,0.118,-0.002,0.007,0.018,0.011,0,k*0.4],[EYE,dk,k*0.038,0.149,-0.1125,0.0215,0.0065,0.0105],[EYE,dk,k*0.0085,0.092,-0.131,0.0065,0.005,0.006],[EYE,'#ffffff',k*0.038,0.137,-0.112,0.0195,0.013,0.01],[EYE,'#2a4a5e',k*0.037,0.137,-0.1195,0.0095,0.0105,0.005],[EYE,'#0c0f14',k*0.037,0.137,-0.123,0.005,0.006,0.003],[EYE,'#ffffff',k*0.037+0.003,0.141,-0.1255,0.002,0.002,0.001],[GEO.box,brow,k*0.039,0.162,-0.1155,0.036,0.007,0.012,0,0,k*0.12]])
+  .concat([[EYE,skin,0,0.112,-0.128,0.0095,0.026,0.012,-0.18],[EYE,skin,0,0.097,-0.134,0.0125,0.0095,0.0105],[GEO.box,'#7a3a34',0,0.063,-0.1275,0.04,0.0035,0.006],[EYE,'#b5665a',0,0.0665,-0.126,0.02,0.0045,0.006],[EYE,'#c97a6c',0,0.057,-0.1255,0.018,0.0055,0.006]])));}
+function faceMesh(brow,skin){const m=new THREE.Mesh(faceGeo(brow,skin,gfx()===GFX.low),FACE_M());m.userData.far=()=>faceGeo(brow,skin,true);return m;}
 const HAIR=['short','spiky','long','bun','mohawk','buzz','bald'];
 const hairMesh=(id,c)=>itemMesh3('hair_'+id,{col:[c,0.4],hi:[shadeTo(c,0.13),0.4],tie:['#ec1a62',0.2]},true);
 /* ---- clothes: every outfit's boots, belts, pockets, coats and hat details. They are built around the body's real shape, bend with the same
