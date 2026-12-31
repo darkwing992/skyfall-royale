@@ -8,7 +8,7 @@
   'use strict';
   const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
   const EMAIL_DOMAIN = '@players.skyfall-royale.game'; // usernames become hidden emails for Firebase Auth
-  const MAPS = ['isle', 'frost', 'dune', 'night', 'ember', 'reef', 'prism'];   // same ids as in index.html
+  const MAPS = ['isle', 'frost', 'dune', 'night', 'ember', 'reef', 'prism', 'city', 'canyon', 'gloom'];   // same ids as in index.html
   const COUNTDOWN = 60, MAX_PLAYERS = 100;   // waiting lobby: 60s for players to join; only an admin can skip it
   const newStats = () => ({ matches: 0, wins: 0, kills: 0, top5: 0, bestKills: 0, xp: 0, dmg: 0 });
   const toEmail = u => String(u).toLowerCase() + EMAIL_DOMAIN;
