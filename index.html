@@ -159,7 +159,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
 #vignette{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(255,20,20,.75) 100%);opacity:0}
 #stormTint{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(255,90,40,.12),rgba(200,40,20,.5));opacity:0;transition:opacity .4s}
-#scope{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 0,transparent 32vh,#000 32.3vh);opacity:0}
+#scope{position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at center,transparent 0,transparent 32vh,#000 32.3vh);opacity:0}
 #scope:after{content:"";position:absolute;left:50%;top:50%;width:64vh;height:1px;background:#000a;transform:translate(-50%,-50%)}
 #scope:before{content:"";position:absolute;left:50%;top:50%;width:1px;height:64vh;background:#000a;transform:translate(-50%,-50%)}
 #compass{position:absolute;top:12px;left:50%;transform:translateX(-50%)}
@@ -4659,7 +4659,7 @@ if(TOUCH){
     const t=touches.get(e.pointerId);if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
     if(t.a!=='stick'&&Math.hypot(dx,dy)>300){t.x=e.clientX;t.y=e.clientY;t.at=e.timeStamp;return;}   // not a swipe: turning the phone moved the finger's place on the screen
     if(t.a!=='stick'){// a slow finger turns finely, a quick swipe turns you around
-      const v=Math.hypot(dx,dy)/Math.max(4,e.timeStamp-t.at),k=2*(TC().look||1)*(0.3+0.7*Math.min(1,v/1.1))*(overEnemy()?0.55:1);lookBy(dx*k,dy*k);t.x=e.clientX;t.y=e.clientY;t.at=e.timeStamp;return;}
+      const v=Math.hypot(dx,dy)/Math.max(4,e.timeStamp-t.at),low=isADS()&&curWeapon(G.player).scope?0.55:0.3,k=2*(TC().look||1)*(low+(1-low)*Math.min(1,v/1.1))*(overEnemy()?0.55:1);lookBy(dx*k,dy*k);t.x=e.clientX;t.y=e.clientY;t.at=e.timeStamp;return;}
     const d=Math.hypot(dx,dy),k=Math.min(1,60/(d||1)),go=d>12;t.far=d>105;stick.x=go?dx/d:0;stick.y=go?-dy/d:0;
     $('tStick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;
   });
