@@ -16,6 +16,41 @@ if(TOUCH&&self!==top&&name!=='sky'){
   sky.style.cssText='position:fixed;left:0;top:0;width:1280px;border:0;transform-origin:0 0';document.body.style.cssText='margin:0;background:#0b1030';
   fit();addEventListener('resize',fit);document.body.appendChild(sky);
 }
+/* Split screen: ?split shows two copies of the game next to each other, and <plaintext> keeps this outer copy from running. They play a normal
+   online team match, but their messages go straight from one half to the other. Player 1 has the keyboard and mouse, player 2 a controller.
+   What you play and wear comes from the lobby in sessionStorage.skyfall_split; what player 1 earned goes back in skyfall_won */
+window.SIDE=name==='half1'?1:name==='half2'?2:0;
+if(!SIDE&&/[?&]split\b/.test(location.search))(function(){
+  var H=null;try{H=JSON.parse(sessionStorage.getItem('skyfall_split'));}catch(e){}
+  if(!H)return location.replace(location.pathname);
+  document.write('<plaintext style="display:none">');
+  var b=document.body,F=[],ok=[],game=0,going=false,copy=function(x){return JSON.parse(JSON.stringify(x));},side=function(i){return F[i-1].contentWindow.half;};
+  document.title='Skyfall Royale';b.style.cssText='margin:0;background:#000;overflow:hidden;font:600 16px system-ui,sans-serif;color:#fff';
+  for(var i=1;i<3;i++){var f=document.createElement('iframe');f.name='half'+i;f.allow='fullscreen; autoplay; gamepad';f.title='Player '+i;F.push(f);f.src=location.pathname;b.appendChild(f);}
+  var fit=function(){var w=Math.floor((innerWidth-4)/2),k=Math.min(1,w/960);F.forEach(function(f,i){f.style.cssText='position:fixed;border:0;top:0;transform-origin:0 0;left:'+i*(w+4)+'px;width:'+w/k+'px;height:'+innerHeight/k+'px;transform:scale('+k+')'+(i?';pointer-events:none':'');});};   // no mouse on player 2's side
+  fit();addEventListener('resize',fit);addEventListener('mousedown',function(e){e.preventDefault();F[0].contentWindow.focus();});
+  var c=document.createElement('div');c.style.cssText='position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#24337a,#070b22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center';
+  c.innerHTML='<h1 style="margin:0;font-size:38px">SPLIT SCREEN</h1><div><b style="color:#ffcf3f">Player 1 (left)</b> &nbsp; keyboard and mouse</div><div><b style="color:#5fd3ff">Player 2 (right)</b> &nbsp; <span id="sPad2"></span></div><button id="sGo" disabled style="font:800 24px system-ui;padding:14px 44px;border:0;border-radius:14px;background:#ffb21e;color:#2a1600;cursor:pointer"></button><button id="sBack" style="font:600 15px system-ui;background:none;border:0;color:#aab4e8;cursor:pointer">Back to the lobby</button><small style="color:#aab4e8">With two controllers, player 1 can use the second one.</small>';b.appendChild(c);
+  var go=c.querySelector('#sGo'),pad=c.querySelector('#sPad2'),look=setInterval(function(){
+    var p=[].some.call(navigator.getGamepads?navigator.getGamepads():[],function(g){return g&&g.connected&&g.buttons.length>=10;}),on=ok[1]&&ok[2];
+    pad.textContent=p?'controller connected \u2713':'plug in a controller and press any button on it';go.disabled=!(p&&on);go.style.opacity=go.disabled?.5:1;go.textContent=on?'START':'Loading\u2026';},200);
+  var full=function(){var e=document.documentElement;if(!document.fullscreenElement&&e.requestFullscreen)e.requestFullscreen().catch(function(){});};
+  var start=function(){
+    going=true;game++;side(1).lobby();side(2).lobby();going=false;
+    var seed=Math.floor(Math.random()*2147483647),P=[1,2].map(function(i){return {id:'p'+i,name:side(i).name(),colors:copy(side(i).look()),team:0};});
+    [1,2].forEach(function(i){side(i).net({t:'start',seed:seed,you:'p'+i,size:2,map:H.map,nb:H.nb,raid:H.raid,players:copy(P)});});F[0].contentWindow.focus();
+  };
+  go.onclick=function(){clearInterval(look);c.remove();full();start();};c.querySelector('#sBack').onclick=function(){splitQuit();};
+  window.splitReady=function(i){ok[i]=true;};window.splitFull=full;window.splitQuit=function(){location.href=location.pathname;};
+  window.splitAgain=function(i){if(side(3-i).busy())return false;full();start();return true;};
+  window.splitSend=function(i,m){
+    if(m.t==='result'){if(i===1)save(function(w){w.res.push(copy(m));});return;}
+    var id='p'+i,o=m.t==='st'?[Object.assign({},m,{id:id})]:m.t==='ev'?[{t:'ev',from:id,e:m.e}]:m.t==='bots'?[m]:m.t==='leave'&&!going?[{t:'gone',id:id},{t:'left',id:id}]:[],g=game;
+    o=copy(o);if(o.length)setTimeout(function(){if(g===game)o.forEach(function(x){side(3-i).net(x);});});
+  };
+  function save(fn){try{var w=JSON.parse(sessionStorage.getItem('skyfall_won'))||{u:H.u,res:[],c:{}};fn(w);sessionStorage.setItem('skyfall_won',JSON.stringify(w));}catch(e){}}
+  window.splitWon=function(coins,p){save(function(w){w.c[game]=coins;w.p=copy(p);});};
+})();
 </script>
 <title>Skyfall Royale</title>
 <!-- ads: filled in by "Add Ads.bat". While these are empty there are no ads and nothing is loaded from Google Ads -->
@@ -463,7 +498,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 /* daily reward, ranks, places, profile */
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}.days div{background:#ffffff10;border:2px solid #ffffff14;border-radius:10px;padding:8px 2px;text-align:center;font-size:11px;color:#c8d0f5;font-weight:700}.days div b{display:block;color:#fff;font-size:15px;margin-top:5px}
 .days .got{opacity:.45}.days .now{border-color:var(--gold);background:#ffcf3f26;color:#ffe9a8}.days .big b{color:var(--gold)}
-#upBox{z-index:9}#upBox .ocard{max-width:min(860px,94vw);max-height:96vh;overflow:auto}#upCards{display:flex;gap:14px;justify-content:center}#upCards button{flex:1;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 14px;border-radius:16px;border:2px solid var(--c);background:linear-gradient(#1b2458,#0c1236);color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}#upCards button:hover:enabled,#upCards button:focus-visible{transform:translateY(-4px);box-shadow:0 0 26px var(--c)}#upCards button:disabled{opacity:.4}#upCards svg{width:58px;height:58px;fill:var(--c)}#upCards b{font-family:Bungee;font-size:18px;font-weight:400}#upCards span{font-size:14px;color:#d3d9f7;min-height:54px}#upCards i{font-style:normal;color:var(--c);letter-spacing:4px}#upNow{margin-top:14px;font-size:14px;color:#d3d9f7}@media(max-height:640px){#upBox .ocard{padding:12px 20px}#upBox h2{font-size:24px;margin:0 0 2px}#upSub{margin-bottom:8px}#upCards button{padding:10px;gap:4px}#upCards svg{width:38px;height:38px}#upCards span{min-height:0;flex:1}#upNow{margin-top:6px}}
+.half :is(#repSave,#clipEnd,#clipBtn,#lobby,#pingT){display:none}.half #centerMsg{font-size:22px;padding:0 245px}#upBox{z-index:9}#upBox .ocard{max-width:min(860px,94vw);max-height:96vh;overflow:auto}#upCards{display:flex;gap:14px;justify-content:center}#upCards button{flex:1;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 14px;border-radius:16px;border:2px solid var(--c);background:linear-gradient(#1b2458,#0c1236);color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}#upCards button:hover:enabled,#upCards button:focus-visible{transform:translateY(-4px);box-shadow:0 0 26px var(--c)}#upCards button:disabled{opacity:.4}#upCards svg{width:58px;height:58px;fill:var(--c)}#upCards b{font-family:Bungee;font-size:18px;font-weight:400}#upCards span{font-size:14px;color:#d3d9f7;min-height:54px}#upCards i{font-style:normal;color:var(--c);letter-spacing:4px}#upNow{margin-top:14px;font-size:14px;color:#d3d9f7}@media(max-height:640px){#upBox .ocard{padding:12px 20px}#upBox h2{font-size:24px;margin:0 0 2px}#upSub{margin-bottom:8px}#upCards button{padding:10px;gap:4px}#upCards svg{width:38px;height:38px}#upCards span{min-height:0;flex:1}#upNow{margin-top:6px}}
 #vcBar{position:fixed;left:14px;top:42%;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-start}#vcBar.hidden{display:none}#vcBar button{width:42px;height:42px;border-radius:50%;border:2px solid #ffffff40;background:#0a1030c0;cursor:pointer;padding:8px}#vcBar svg{width:100%;height:100%;fill:#fff}#vcBar .off{border-color:#ff5a5a}#vcBar .off svg{fill:#ff8a8a}#vcBar .loud{border-color:#5be08a;box-shadow:0 0 12px #5be08a}#vcBar b{background:#0a1030c0;border-left:3px solid #5be08a;border-radius:6px;padding:3px 9px;font-size:13px}
 #daily .card{width:560px;text-align:center}#daily .card h3{font-family:Bungee;font-size:26px;margin:0 0 4px}#daily .days div{padding:14px 2px;font-size:12px}#daily .days div b{font-size:18px}
 .places{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.places span{background:#ffffff0d;border-radius:8px;padding:4px 9px;font-size:12px;color:#9aa5d6}.places .on{background:#5be37a2e;color:#c9ffd6;font-weight:700}
@@ -543,7 +578,7 @@ addEventListener('load',function(){
     <div id="adLobby" class="adBox hidden"></div>
     <div id="playBox">
       <div id="partyBar" class="hidden"></div>
-      <div class="modes"><button class="modeBtn on" data-m="bots">Bot lobby</button><button class="modeBtn" data-m="online">Online</button><button class="modeBtn" data-m="duel">1v1</button><button class="modeBtn" data-m="train">Training</button><button class="modeBtn" data-m="extract">Extraction</button></div>
+      <div class="modes"><button class="modeBtn on" data-m="bots">Bot lobby</button><button class="modeBtn" data-m="online">Online</button><button class="modeBtn" data-m="duel">1v1</button><button class="modeBtn" data-m="train">Training</button><button class="modeBtn" data-m="extract">Extraction</button><button class="modeBtn" data-m="split" id="splitBtn">Split screen</button></div>
       <div class="modes" id="teamModes"><button class="modeBtn teamBtn" data-s="1">Solo</button><button class="modeBtn teamBtn" data-s="2">Duos</button><button class="modeBtn teamBtn" data-s="3">Trios</button><button class="modeBtn teamBtn" data-s="4">Squads</button></div>
       <div class="modes" id="nbModes"><button class="modeBtn nbBtn" data-n="0">Build</button><button class="modeBtn nbBtn" data-n="1">Zero Build</button></div>
       <div class="mode"><span id="modeTitle">BOT LOBBY</span><small id="modeSub"></small></div>
@@ -941,6 +976,7 @@ addEventListener('load',function(){
     <div id="endSub">LAST ONE STANDING</div>
     <div class="endStats" id="endStats"></div>
     <div id="endQuests"></div>
+    <button class="btn y hidden" id="againBtn">Play again</button>
     <button class="btn y" id="endBtn">Return to lobby</button>
     <button class="btn hidden" id="clipEnd">Save clip (last 15 seconds)</button>
     <button class="btn" id="repSave">Save replay</button>
@@ -1032,7 +1068,7 @@ const S=Object.assign({},DEF);
 /* Saving: your coins and items live in this browser (guest) or in your account (logged in) — never in the game
    files — so publishing a new version of the game can't touch them. To be extra safe the save is written twice
    (main + backup); if the main copy is ever damaged or missing, it's recovered from the backup instead of starting over. */
-const SAVE_KEY='skyfall_save',BACKUP_KEY='skyfall_save_backup',SAVE_VERSION=2;
+const SAVE_KEY=SIDE?'skyfall_half'+SIDE:'skyfall_save',BACKUP_KEY=SIDE?SAVE_KEY+'b':'skyfall_save_backup',SAVE_VERSION=2;
 let saveLoaded=false,saveExisted=false,movedSave=null;
 // a save handed over by the game's old http:// address (see the top of the page); it's used once the game is set up
 (function takeMovedSave(){
@@ -1058,6 +1094,11 @@ function migrateSave(d){ // older saves: keep everything, just tidy the numbers 
   saveExisted=!!data;
   if(data)Object.assign(S,migrateSave(data));
   saveLoaded=true;
+  if(SIDE){   // split screen: player 1 brings the look and progress from the lobby, player 2 keeps a small save of their own. Win streaks are the halves' own
+    const H=JSON.parse(sessionStorage.getItem('skyfall_split')),own=S.progress||{},keep=data&&SIDE===2?Object.assign({},S):{};
+    Object.assign(S,H.S,keep,{gfx:H.gfx,clip:0,mode:'bots',shadows:H.S.shadows,name:SIDE===1?H.S.name:'Player 2',fov:Math.min(100,(Number(H.S.fov)||78)+10)});   // half a screen is narrow: see a bit more
+    if(SIDE===1)S.progress=Object.assign({},H.S.progress,{run:own.run||{}});else{S.progress=own;S.music='off';}
+  }
 })();
 function persist(){
   if(!saveLoaded)return; // never write before the old save has been read
@@ -3159,7 +3200,8 @@ function gearFor(id,st,only){
   return [(only?'':id)+(st.h?'~h':'')+(st.d?'~d':'')+(st.k?'~'+st.k:'')+(st.m?'~'+st.m:''),T=>{const head=T.head;if(st.h||st.m&&['frog','alien','shredder'].includes(id))T.head=()=>T;else if(st.m)T.head=(...a)=>['@mous','@goatee','@beard','@gasmask','@eyepatch'].includes(a[0])||a[3]<0.165&&a[4]<-0.03?T:head(...a);   // covered: no beards, eye patches or cheeks
     if(!only){if(st.d)wear.boots(T,'a*0.8',{lace:0});else GEAR[id](T,wear);}T.head=head;if(st.m&&!only)coverFace(T,st.m);if(st.k)BACKS[st.k](T,wear);}];
 }
-function applyShop(items){
+let shopItems=null;
+function applyShop(items){shopItems=items||null;
   const lists={outfit:OUTFITS,glider:GLIDERS,pickaxe:PICKAXES};
   for(const L of Object.values(lists))for(let i=L.length-1;i>=0;i--)if(L[i].custom)L.splice(i,1);
   const all=Object.keys(items||{}).map(k=>cleanItem(k,items[k])).filter(Boolean).sort((a,b)=>a.price-b.price);
@@ -4428,7 +4470,7 @@ function bossDown(b,by){
 function raidEscape(){G.won=true;if(G.online)netEv({k:'esc',v:purse(G.player)});const g=G;victoryShow('YOU ESCAPED');setTimeout(()=>{if(G===g)endMatch(true);},VIC_T*1000);}
 function raidEnd(won){
   const p=G.player,R=G.raid,loot=purse(p),xp=p.kills*40+R.down*150+(won?200+loot:0),get=won?loot:0;
-  if(NET.user)netSend({t:'result',kills:p.kills,dmg:G.stats.dmg,placement:50,won:false,xp});else{S.matches++;S.kills+=p.kills;S.xp+=xp;S.dmg+=G.stats.dmg;S.bestKills=Math.max(S.bestKills,p.kills);persist();}
+  if(NET.user||SIDE)netSend({t:'result',kills:p.kills,dmg:G.stats.dmg,placement:50,won:false,xp});else{S.matches++;S.kills+=p.kills;S.xp+=xp;S.dmg+=G.stats.dmg;S.bestKills=Math.max(S.bestKills,p.kills);persist();}
   prog().coins+=get;G.coinsEarned=(G.coinsEarned||0)+get;questEvent('play');saveProg();
   if(G.online)netSend({t:'leave'});   // a friend who is still in there runs the city from now on
   $('endTitle').textContent=won?'ESCAPED':'LOST';$('endSub').textContent=won?'YOU GOT OUT OF ROME WITH YOUR TREASURE':'YOUR TREASURE STAYS IN ROME';
@@ -4619,6 +4661,7 @@ function startMatch(opts={}){
    Players may be children, so every request is marked child-directed and non-personalised. */
 const adMeta=n=>(document.querySelector(`meta[name="${n}"]`)||{content:''}).content.trim(),AD_ID=/^ca-pub-\d{16}$/.test(adMeta('google-adsense-account'))?adMeta('google-adsense-account'):'',AD_SLOTS=adMeta('ad-slots').split(',');
 function showAd(box,slot){
+  if(SIDE)return;
   if(/SkyfallApp/.test(navigator.userAgent))return;   // AdSense doesn't allow its website ads inside an app
   if(!AD_ID||!/^\d{6,14}$/.test(slot||''))return;
   if(!window.adsbygoogle){window.adsbygoogle=[];window.adsbygoogle.requestNonPersonalizedAds=1;
@@ -4640,7 +4683,7 @@ function endMatch(won){
   const p=G.player;const surv=G.time;
   const xp=Math.round(p.kills*60+surv/4+240*(G.teamCount+1-G.placement)/G.teamCount+(won?500:0));
   const xp0=Number((NET.user?NET.user.stats:S).xp)||0,lv0=1+Math.floor(xp0/XP_LEVEL),lv1=1+Math.floor((xp0+xp)/XP_LEVEL);
-  if(NET.user)netSend({t:'result',kills:p.kills,dmg:G.stats.dmg,placement:G.placement,won,xp});
+  if(NET.user||SIDE)netSend({t:'result',kills:p.kills,dmg:G.stats.dmg,placement:G.placement,won,xp});
   else{S.matches++;S.kills+=p.kills;S.xp+=xp;S.dmg+=G.stats.dmg;if(won)S.wins++;if(G.placement<=5)S.top5++;S.bestKills=Math.max(S.bestKills,p.kills);persist();}
   const total=G.teamCount;
   // coins for the match itself, then match-based quests (played / top 10 / win)
@@ -4744,7 +4787,7 @@ function aimHelp(dt){
 // Android, in our own frame on another site: use the whole screen, sideways. On our own page full screen would undo the 1280 wide layout;
 // iPhones don't allow it, and on an iPad a swipe down would leave it again
 const canFull=TOUCH&&name==='sky'&&/Android/.test(navigator.userAgent);
-const goFull=()=>{if(!canFull)return;const d=parent.document,e=d.documentElement;if(!d.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>parent.screen.orientation.lock('landscape')).catch(()=>{});};
+const goFull=()=>{if(SIDE===1)parent.splitFull();if(!canFull)return;const d=parent.document,e=d.documentElement;if(!d.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>parent.screen.orientation.lock('landscape')).catch(()=>{});};
 const grab=()=>{goFull();if(TOUCH||padOn)setLocked(true);else canvas.requestPointerLock();};
 /* ---- controller: in a match it presses the same keys a keyboard would; in the menus the D-pad or left stick moves a highlight ---- */
 let padWas=[],padEl=null,padAt=null,padWait=0,padHeld=false;
@@ -4752,10 +4795,10 @@ function setPad(on){if(padOn===on)return;padOn=on;hotbarSig='';document.body.cla
 for(const ev of ['keydown','mousedown','touchstart'])addEventListener(ev,()=>setPad(false),{passive:true});
 let padB=9;
 function gamepadTick(dt){
-  const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected&&g.buttons.length>=10):null;
+  const gp=navigator.getGamepads?[...navigator.getGamepads()].filter(g=>g&&g.connected&&g.buttons.length>=10)[SIDE===1?1:0]:null;   // split screen: the first controller is player 2's
   if(!gp){if(padOn){setPad(false);if(mode==='game'&&locked&&!TOUCH&&!document.pointerLockElement)setLocked(false);}return;}   // unplugged: pause
   const now=gp.buttons.map(b=>b.pressed||b.value>0.5),dz=v=>Math.abs(v)<0.16?0:(v-Math.sign(v)*0.16)/0.84,[lx,ly,rx,ry]=[0,1,2,3].map(i=>dz(gp.axes[i]||0)),was=padWas;padWas=now;
-  if(now.some(Boolean)||Math.abs(lx)+Math.abs(ly)+Math.abs(rx)+Math.abs(ry)>0.35)setPad(true);if(!padOn)return;
+  if(SIDE===2||now.some(Boolean)||Math.abs(lx)+Math.abs(ly)+Math.abs(rx)+Math.abs(ry)>0.35)setPad(true);if(!padOn)return;
   const hit=i=>now[i]&&!was[i],up=i=>!now[i]&&was[i],press=(a,i)=>{if(hit(i))pressed[KB(a)]=keys[KB(a)]=true;else if(up(i))keys[KB(a)]=false;};
   if(mode==='game'&&G&&locked&&!invOpen&&!G.over){
     if(padEl){padEl.classList.remove('padSel');padEl=null;}
@@ -4775,11 +4818,11 @@ function gamepadTick(dt){
   }
   if(padHeld){stick.x=stick.y=0;padHeld=false;}
   // menus
-  const root=[...document.querySelectorAll('.overlay')].filter(o=>!o.classList.contains('hidden')&&o.id!=='mapOverlay').pop()||(mode==='lobby'?$('lobby'):null);if(!root)return;
+  const root=[...document.querySelectorAll('.overlay')].filter(o=>!o.classList.contains('hidden')&&o.id!=='mapOverlay').pop()||(mode==='lobby'&&!SIDE?$('lobby'):null);if(!root)return;
   const list=[...root.querySelectorAll('button,input[type=range],.sc,.widget,.itile.full,[data-bundle],.sw i,select')].filter(e=>{const q=e.getBoundingClientRect();return q.width>4&&q.height>4&&!e.disabled&&e.offsetParent!==null&&!e.classList.contains('star');});
   const mid=e=>{const q=e.getBoundingClientRect();return [q.left+q.width/2,q.top+q.height/2];};
   const sel=e=>{if(padEl)padEl.classList.remove('padSel');padEl=e;if(!e)return;e.classList.add('padSel');e.scrollIntoView({block:'nearest'});padAt=mid(e);};
-  if(!padEl||!list.includes(padEl)){const main=root.querySelector('#playBtn,#resumeBtn,#endBtn'),near=padAt&&root.contains(padEl)?null:padAt;
+  if(!padEl||!list.includes(padEl)){const main=root.querySelector((SIDE?'#againBtn,':'')+'#playBtn,#resumeBtn,#endBtn'),near=padAt&&root.contains(padEl)?null:padAt;
     sel(near&&mode==='lobby'&&root.id==='lobby'||invOpen&&padAt?list.slice().sort((a,b)=>Math.hypot(mid(a)[0]-padAt[0],mid(a)[1]-padAt[1])-Math.hypot(mid(b)[0]-padAt[0],mid(b)[1]-padAt[1]))[0]:list.includes(main)?main:list.find(e=>e.closest('.pane'))||list[0]);}
   let dx=(now[15]||lx>0.5?1:0)-(now[14]||lx<-0.5?1:0),dy=(now[13]||ly>0.5?1:0)-(now[12]||ly<-0.5?1:0);if(dx&&dy)Math.abs(lx)>Math.abs(ly)?dy=0:dx=0;
   if(!dx&&!dy)padWait=0;else if((padWait-=dt)<=0&&padEl){const first=padWait<-0.5||!was.moving;padWait=first?0.32:0.12;
@@ -4862,7 +4905,8 @@ function showPause(first){$('clipBtn').classList.toggle('hidden',!clipReady());
 }
 $('resumeBtn').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();grab();};
 $('leaveBtn').onclick=()=>{if(G&&(G.edit||G.replay||G.ev||G.lounge))return toLobby();if(G&&!G.over){if(G.online)netSend({t:'leave'});G.placement=teamsAlive();endMatch(false);}};
-$('endBtn').onclick=toLobby;
+$('endBtn').onclick=()=>SIDE?parent.splitQuit():toLobby();
+if(SIDE){document.body.classList.add('half');$('againBtn').classList.remove('hidden');$('endBtn').classList.remove('y');$('againBtn').onclick=()=>{if(!parent.splitAgain(SIDE))$('againBtn').textContent='The other player is not done yet';};}
 canvas.addEventListener('click',()=>{if(!TOUCH&&mode==='game'&&G&&!G.over&&!locked)canvas.requestPointerLock();});
 
 /* ================= INVENTORY ================= */
@@ -6932,6 +6976,7 @@ function placeDummy(d){ // somewhere 8-28m around the player, facing them
 const NET={off:0,gifts:new Set(),be:null,user:null,authWait:null,ready:false,why:'',social:{friends:[],requests:[],invites:[],party:null}};
 (function initNet(){
   // accept either window.FIREBASE_CONFIG or the "const firebaseConfig = {...}" block Firebase shows you
+  if(SIDE){NET.be={send:m=>parent.splitSend(SIDE,m)};NET.on=NET.was=true;return;}
   let cfg=window.FIREBASE_CONFIG||(typeof firebaseConfig!=='undefined'?firebaseConfig:null);
   if(cfg&&cfg.projectId&&!cfg.databaseURL)cfg=Object.assign({},cfg,{databaseURL:'https://'+cfg.projectId+'-default-rtdb.firebaseio.com'});
   if(!cfg||!cfg.apiKey){NET.why='Online play isn\'t set up yet — follow SETUP-ONLINE.txt.';return;}
@@ -7478,7 +7523,7 @@ function collectDaily(){
   p.coins+=c;p.login={n:p.login.n+1,day:todayKey(),t:Date.now()};saveProg();initAudio();sfx('open',0.8);lobbyToast('Daily reward: +'+c+' coins');refreshLobby();
 }
 let dailyT=0,dailyAsked='';
-function askDaily(){clearTimeout(dailyT);dailyT=setTimeout(()=>{   // once a day, when nothing else is open
+function askDaily(){clearTimeout(dailyT);if(SIDE)return;dailyT=setTimeout(()=>{   // once a day, when nothing else is open
   if(mode!=='lobby'||!$('loading').classList.contains('hidden')||lobbyTab!=='play'||dailyAsked===todayKey()||(NET.be&&!NET.ready)||document.querySelector('.overlay:not(.hidden)')||!loginReady())return;
   dailyAsked=todayKey();$('dailyDays').innerHTML=daysHTML();$('daily').classList.remove('hidden');},900);}
 let PLACES=['Beacon Point','Stormwatch Keep','Sunscorch Ruins','Frostfang Peak','Glimmer Lake','Frostmirror Lake',...POI_NAMES];
@@ -7619,6 +7664,21 @@ function saveProg(){
   if(NET.user){S.acct=S.acct||{};S.acct[NET.user.name.toLowerCase()]=JSON.parse(JSON.stringify(prog()));}
   persist();
   if(NET.user)netSend({t:'progress',data:prog()});
+  if(SIDE===1&&G&&G.over){const p=prog();parent.splitWon(G.coinsEarned||0,{daily:p.daily,weekly:p.weekly,miles:p.miles});}
+}
+// back from split screen: what player 1 earned there, for the same player who left. Called until that player is signed in again
+function splitGains(){
+  let w=null;try{w=JSON.parse(sessionStorage.getItem('skyfall_won'));}catch(e){}if(!w||SIDE||w.u!==(NET.user?NET.user.name:''))return;sessionStorage.removeItem('skyfall_won');
+  const p=prog(),c=Object.values(w.c).reduce((a,b)=>a+(Number(b)||0),0);p.coins+=c;Object.assign(p,w.p);
+  for(const r of w.res)if(NET.user)netSend(r);else{S.matches++;S.kills+=r.kills;S.xp+=r.xp;S.dmg+=r.dmg;if(r.won)S.wins++;if(r.placement<=5)S.top5++;S.bestKills=Math.max(S.bestKills,r.kills);}
+  saveProg();if(c)setTimeout(()=>lobbyToast('Split screen: +'+c+' coins'),800);
+}
+const canSplit=!TOUCH&&!SIDE&&location.protocol!=='file:'&&!window.CrazyGames;
+function goSplit(map){
+  const c=JSON.parse(JSON.stringify(S));delete c.acct;c.progress=JSON.parse(JSON.stringify(prog()));c.name=myName();c.xp=totalXp();
+  const H={S:c,u:NET.user?NET.user.name:'',look:lookColors(),items:shopItems,map,raid:map==='rome',nb:map==='rome'||!!S.nobuild,gfx:gfx()===GFX.high?'medium':'low'};   // two pictures: one step lower
+  try{sessionStorage.setItem('skyfall_split',JSON.stringify(H));}catch(e){return lobbyToast('Split screen can\'t start: this browser blocks saving here');}
+  location.search='?split';
 }
 const extraItems=o=>Object.keys(o||{}).filter(k=>k!=='default').length;
 const isEmptyProgress=p=>!p||((Number(p.coins)||0)<=0&&!extraItems(p.owned)&&!extraItems(p.gOwned)&&!extraItems(p.pOwned)&&!extraItems(p.eOwned)&&!extraItems(p.petOwned)&&!extraItems(p.wOwned)&&p.passOwn!==true);
@@ -8183,7 +8243,7 @@ function showUps(){   // after a win, and in the lobby when one is still waiting
   const k=['o','b'].find(k=>myRun(k).offer),box=$('upBox');box.classList.toggle('hidden',!k);if(!k)return;
   const run=myRun(k),L=run.offer.split(',')[0];
   $('upCards').innerHTML=[...L].map(c=>{const u=UPS[c],n=upCount(run.ups,c);return `<button data-u="${c}" ${n>=UP_MAX?'disabled':''} style="--c:${u.c}"><svg viewBox="0 0 40 40"><path d="${u.i}"/></svg><b>${u.n}</b><span>${u.t}</span><i>${'●'.repeat(Math.min(UP_MAX,n+1))+'○'.repeat(Math.max(0,UP_MAX-n-1))}</i></button>`;}).join('');
-  $('upSub').textContent=`It helps your whole team in ${k==='o'?'online matches':'bot matches'} until you lose.`;$('upNow').textContent=run.ups?'You have: '+upText(run.ups):'';
+  $('upSub').textContent=`It helps your whole team in ${SIDE?'split screen':k==='o'?'online matches':'bot matches'} until you lose.`;$('upNow').textContent=run.ups?'You have: '+upText(run.ups):'';
 }
 function pickUp(c){
   const k=['o','b'].find(k=>myRun(k).offer);if(!k)return;const run=myRun(k),L=run.offer.split(',');if(!L[0].includes(c)||upCount(run.ups,c)>=UP_MAX)return;
@@ -8207,7 +8267,8 @@ void main(){float k=s(vec2(u.x*11.,u.y*2.-t*1.5),11.)*.65+s(vec2(u.x*23.,u.y*4.-
     new THREE.SpriteMaterial({map:glowTex,color:c[1],transparent:true,opacity:0.16+n*0.03,depthWrite:false,blending:THREE.AdditiveBlending})]);
   const g=new THREE.Group(),f=new THREE.Mesh(FLAME,m[0]),q=new THREE.Sprite(m[1]);f.scale.set(1,1.1+n*0.24,1);f.onBeforeRender=()=>{m[0].uniforms.t.value=performance.now()/1000%600;};q.position.y=1;q.scale.setScalar(2.6+n*0.12);g.add(f,q);model.group.add(g);model.flame=g;
 }
-const lookColors=()=>({streak:myRun('o').n,ups:myRun('o').ups,hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip,pet:prog().petEquip,wrap:prog().wEquip,title:myTitle().id,style:styleOf(prog().outfit),banner:cleanBanner(prog().banner)});
+const halfLook=SIDE?JSON.parse(sessionStorage.getItem('skyfall_split')).look:null;
+const lookColors=()=>SIDE===1?Object.assign({},halfLook,{streak:myRun('o').n,ups:myRun('o').ups}):({streak:myRun('o').n,ups:myRun('o').ups,hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip,pet:prog().petEquip,wrap:prog().wEquip,title:myTitle().id,style:styleOf(prog().outfit),banner:cleanBanner(prog().banner)});
 /* ---- invite a friend: ?i=<username> in the link. Both players get the Twin Comet skin after an online match together (the database rules check it) ---- */
 {const q=new URLSearchParams(location.search),by=q.get('i');if(by!==null){if(/^[A-Za-z0-9_]{3,16}$/.test(by)){S.ref=by;persist();}q.delete('i');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}}}
 $('invC').onclick=()=>{const i=$('invL');i.select();const ok=()=>lobbyToast('Link copied. Send it to a friend!');if(navigator.clipboard)navigator.clipboard.writeText(i.value).then(ok,()=>{document.execCommand('copy');ok();});else{document.execCommand('copy');ok();}};
@@ -8799,13 +8860,14 @@ function renderAdmin(){
   $('adItems').innerHTML=mine.length?mine.map(o=>`<div class="aitem"><span><b>${esc(o.name)}</b> · ${o.kind} · ${o.free?'free for everyone':o.hidden?'given to a player':'<i class="coin"></i> '+o.price}</span><button class="btn" data-del="${o.id}">Remove</button></div>`).join(''):'<p class="hint">Nothing yet. Make something above and press Make it.</p>';
 }
 function refreshLobby(){
+  splitGains();if(!canSplit&&S.mode==='split')S.mode='bots';$('splitBtn').classList.toggle('hidden',!canSplit);
   const ST=NET.user?NET.user.stats:S;
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
   $('nameTag').querySelector('div').textContent=NET.user?'SIGNED IN · DRAG TO SPIN':'GUEST · DRAG TO SPIN';
   $('acctName').textContent=NET.user?NET.user.name:'Guest';$('acctBtn').textContent=NET.user?'Log out':'Log in';
   renderShop();renderQuests();renderLocker();renderPlayWidgets();renderPass();showLobbyAd();showUps();
-  const online=S.mode==='online',train=S.mode==='train',duel=S.mode==='duel',raid=S.mode==='extract';renderCreate();$('teamModes').classList.toggle('hidden',duel||raid);$('nbModes').classList.toggle('hidden',raid);
-  document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train||duel||raid?S.mode:'bots')));
+  const online=S.mode==='online',train=S.mode==='train',duel=S.mode==='duel',raid=S.mode==='extract',split=S.mode==='split';renderCreate();$('teamModes').classList.toggle('hidden',duel||raid||split);$('nbModes').classList.toggle('hidden',raid);
+  document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train||duel||raid||split?S.mode:'bots')));
   const P=NET.social.party,party=!!P&&P.members.length>1,ts=P&&P.leader!==P.me?P.size:teamSize();
   document.querySelectorAll('.teamBtn').forEach(b=>b.classList.toggle('on',+b.dataset.s===ts));
   $('modeTitle').textContent=(party?'PARTY · ONLINE':online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[ts].toUpperCase()+(S.nobuild&&(!party||P.leader===P.me)?' · ZERO BUILD':'');
@@ -8816,6 +8878,7 @@ function refreshLobby(){
   if(train){$('playBtn').textContent='PLAY';$('playBtn').classList.remove('rdy');$('modeTitle').textContent='TRAINING';$('modeSub').textContent='Target dummies · unlimited ammo and mats · no storm';}
   if(raid&&!mem){$('modeTitle').textContent='EXTRACTION · ANCIENT ROME';$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · one team against Rome':'Beat the bosses, take the treasure, get out alive · solo, or invite a friend to play as 2';}
   if(duel&&!mem){$('modeTitle').textContent='1V1 ARENA'+(S.nobuild?' · ZERO BUILD':'');$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · first to '+DUEL_WINS+' rounds':'You vs a bot · to duel a friend, invite them in Friends';}
+  if(split&&!party){$('modeTitle').textContent='SPLIT SCREEN · 2 PLAYERS'+(S.nobuild?' · ZERO BUILD':'');$('modeSub').textContent='Two players on this computer, one team against bots · player 2 needs a controller';}
   refreshSocial();renderAdmin();showBanner();checkMaint();renderComm();
   const lvl=1+Math.floor(totalXp()/XP_LEVEL);$('lvlN').textContent=lvl;$('xpFill').style.width=(ST.xp%XP_LEVEL)/XP_LEVEL*100+'%';
   const rp=prog().season.rp;$('lvRank').innerHTML=$('rankTag').innerHTML=rankTag(rp);if(lobbyTab==='career')renderProfile();askDaily();
@@ -8872,7 +8935,7 @@ $('hairSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.hair=
 $('sMusic').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.music=b.dataset.v;musI=0;persist();refreshLobby();};
 // map vote cards: how many votes each map has, and which one is yours
 const mapCards=(votes,mine,n=VIEW)=>mapsOf(n).map(m=>`<button data-m="${m.id}" class="${m.id===mine?'on':''}"><i style="background:${m.bg}"></i><span><b>${m.name}</b>${m.sub}</span>${votes&&votes[m.id]?`<em>${votes[m.id]} vote${votes[m.id]>1?'s':''}</em>`:''}</button>`).join('');
-$('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ar=ARENAS.find(a=>a.id===b.dataset.m);if(ar){if(playSmallMap(ar.m,true)!==false)$('voteOverlay').classList.add('hidden');return;}$('voteOverlay').classList.add('hidden');if(b.dataset.m==='tut'||b.dataset.m==='skip'){S.tutAsked=1;persist();if(b.dataset.m==='skip')$('playBtn').click();else startMatch({training:true,tut:true,map:'isle'});return;}S.map=b.dataset.m;persist();startMatch(S.mode==='train'?{training:true,map:S.map}:{map:S.map,nb:!!S.nobuild});};
+$('voteMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ar=ARENAS.find(a=>a.id===b.dataset.m);if(ar){if(playSmallMap(ar.m,true)!==false)$('voteOverlay').classList.add('hidden');return;}$('voteOverlay').classList.add('hidden');if(b.dataset.m==='tut'||b.dataset.m==='skip'){S.tutAsked=1;persist();if(b.dataset.m==='skip')$('playBtn').click();else startMatch({training:true,tut:true,map:'isle'});return;}if(S.mode==='split')return goSplit(b.dataset.m);S.map=b.dataset.m;persist();startMatch(S.mode==='train'?{training:true,map:S.map}:{map:S.map,nb:!!S.nobuild});};
 $('voteBack').onclick=()=>$('voteOverlay').classList.add('hidden');
 $('mmMaps').onclick=e=>{const b=e.target.closest('button');if(!b)return;NET.vote=b.dataset.m;sfx('click');netSend({t:'vote',map:NET.vote});for(const x of $('mmMaps').children)x.classList.toggle('on',x===b);};
 let startAnyway=0;
@@ -8895,6 +8958,7 @@ $('playBtn').onclick=async()=>{
   if(needTut()&&!(P&&P.members.length>1))return voteFor('First time here?','Learn to move, shoot and build before your first match.',tutCard()+`<button data-m="skip"><i style="background:linear-gradient(135deg,#ffb21e,#ff6b4a)"></i><span><b>Skip it</b>I know how to play</span></button>`);
   if(S.mode==='duel'&&!(P&&P.leader!==P.me))return voteFor('Pick an arena',P&&P.members.length>1?'You against your friend. First to '+DUEL_WINS+' rounds wins.':'You against a bot. Invite a friend in Friends to duel them instead.',ARENAS.map(a=>`<button data-m="${a.id}"><i style="background:${mapOf(a.m.t).bg}"></i><span><b>${a.m.n}</b>${a.sub}</span></button>`).join(''));
   if(S.mode==='extract'&&!(P&&P.members.length>1))return startMatch({raid:true,map:'rome',nb:true});
+  if(S.mode==='split'&&!(P&&P.members.length>1))return voteFor('Split screen','Two players, one team. Player 1 has the keyboard and mouse, player 2 a controller.',mapCards(null,S.map)+(m=>`<button data-m="rome"><i style="background:${m.bg}"></i><span><b>Extraction</b>${m.name}</span></button>`)(mapOf('rome')));
   if(S.mode==='train')return voteFor('Pick a map to train on','Only you are in there. Leave any time from the pause menu.',tutCard()+mapCards(null,S.map));
   if(S.mode!=='online'&&!(P&&P.members.length>1)){voteFor('Vote for the map','You\'re the only real player in a bot lobby, so your vote wins.',mapCards(null,S.map));return;}   // a party always plays online
   if(!NET.be)return alert(NET.why);
@@ -9063,7 +9127,7 @@ function autoQuality(raw){
 function loop(now){
   requestAnimationFrame(loop);
   let dt=(now-last)/1000;last=now;autoQuality(dt);if(dt>0.05)dt=0.05;gamepadTick(dt);aimHelp(dt);
-  if(mode==='lobby'){updateLobby(dt);renderer.render(lobbyScene,lobbyCam);}
+  if(mode==='lobby'){if(SIDE)return;updateLobby(dt);renderer.render(lobbyScene,lobbyCam);}
   else if(G&&scene){
     if(G.started&&!(G.replay&&G.replay.paused))for(let i=G.replay?G.replay.speed:1;i>0;i--)updateGame(dt*vicSlow());
     updateCamera(dt);updateHUD(dt);cullView();
@@ -9075,6 +9139,8 @@ function loop(now){
 requestAnimationFrame(loop);
 window.__skyfall={get G(){return G;},get scene(){return scene;},step(dt,n=1){for(let i=0;i<n;i++){updateGame(dt);updateCamera(dt);}updateHUD(dt);cullView();renderer.render(scene,camera);},keys,pressed,mouse(v){mouseL=v;clickL=v;},camera,render(){renderer.render(scene,camera);}};
 $('boot').remove();
+if(SIDE){const H=JSON.parse(sessionStorage.getItem('skyfall_split'));if(H.items)applyShop(H.items);if(SIDE===2){const p=prog(),o=pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id;p.owned[o]=true;p.outfit=o;}   // player 2 gets another outfit each time
+  window.half={net:onNet,look:lookColors,name:myName,lobby:()=>{if(mode==='game')toLobby();$('upBox').classList.add('hidden');$('againBtn').textContent='Play again';},busy:()=>mode==='game'&&!!G&&!G.over};parent.splitReady(SIDE);}
 })();
 </script>
 </body>
