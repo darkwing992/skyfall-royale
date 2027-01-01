@@ -3675,6 +3675,13 @@ function busModel(){   // the airship, from map-lab/guns.py
   for(const k of [-1,1]){const p=prop.clone();p.scale.set(0.36,0.36,-0.36);p.position.set(k*4.5,-7.95,4.35);g.add(p);}
   g.userData.prop=prop;return g;
 }
+const rideName=()=>G&&G.map.s===2?'Patch\'s ship':'the Skybarge';
+function flyBus(dt){   // Season 2: Patch the robot flies everyone in on the ship from the live event. Until its file is here, the airship does the job
+  busMesh.userData.prop.rotation.z+=dt*12;if(G.map.s!==2||!busMesh.visible)return;
+  const q=busMesh.userData.q=busMesh.userData.q||{},t=G.time;
+  if(!q.ship){evModel();if(!evShip(q))return;for(const c of busMesh.children)c.visible=false;busMesh.layers.set(1);busMesh.add(q.ship,q.bot);for(const o of [q.ship,q.bot])o.traverse(m=>{m.castShadow=false;});}
+  q.ship.rotation.set(Math.sin(t*0.7)*0.02,0,Math.sin(t*0.9)*0.035);for(const j of q.jets)j.scale.setScalar(8+Math.sin(t*31)*1.2);botPose(q,t,0,3.5,-6.7,Math.sin(t*0.5)*0.2,2.6,'steer');   // bigger than in the event, so you can see who is flying
+}
 
 /* ================= FIGHTERS ================= */
 function makeFighter(name,isPlayer,colors){
@@ -4728,7 +4735,7 @@ $('quick').addEventListener('input',e=>{const t=e.target,q=$(t.dataset.q);if(!q)
 $('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.hm)return moveHud(true);S.view=b.dataset.v;persist();renderQuick();});
 function showPause(first){$('clipBtn').classList.toggle('hidden',!clipReady());
   $('pauseTitle').textContent=first?'Ready to drop?':'Paused';
-  $('pauseSub').textContent=first?'Board the Skybarge. Press '+KN('jump').toUpperCase()+' over a spot you like to jump.':'The match keeps going while you\'re away.';
+  $('pauseSub').textContent=first?'Board '+rideName()+'. Press '+KN('jump').toUpperCase()+' over a spot you like to jump.':'The match keeps going while you\'re away.';
   $('resumeBtn').textContent=first?'Drop in':'Resume';
   $('leaveBtn').classList.toggle('hidden',!!first);$('leaveBtn').textContent=G&&G.lounge?'Leave the lounge':G&&G.edit&&G.edit.id!=='look'?'Save and leave':'Leave match';
   if(G&&G.edit&&!first)editSave();
@@ -5063,7 +5070,7 @@ function updateCamera(dt){
   const p=G.player;let tg=p;
   if(!p.alive&&G.spectate&&G.spectate.alive)tg=G.spectate;
   if(p.state==='bus'&&p.alive){
-    const pitch=clamp(p.pitch,-1.1,0.6),d=40,bp=G.bus.pos;
+    const pitch=clamp(p.pitch,-1.1,0.6),d=G.map.s===2?27:40,bp=G.bus.pos;
     camera.position.set(bp.x+Math.sin(p.yaw)*Math.cos(pitch)*d,bp.y-Math.sin(pitch)*d+3,bp.z+Math.cos(p.yaw)*Math.cos(pitch)*d);
     camera.rotation.set(pitch,p.yaw,0);
   }else if(G.vic!==undefined){   // the winner's camera: a slow orbit around the front
@@ -5165,7 +5172,7 @@ function updateFX(dt){
   if(items.length>400)items=items.filter(i=>!i.dead);
   for(const c of chests){if(c.wait||c.lost)continue;if(!(c.g.visible=!tooFar(c.g.position,gfx().crate)&&(c.air||!floorOff(c.x,c.y,c.z))))continue;if(c.opened){c.openT=Math.min(1,c.openT+dt*4);c.lid.rotation.x=1.9*c.openT;}else{c.glow.material.opacity=(c.air?0.55:0.35)+Math.sin(G.time*3+c.x)*(c.air?0.25:0.12);}}
   for(const c of clouds){c.position.x+=dt*1.5;if(c.position.x>HALF*1.7)c.position.x=-HALF*1.7;}
-  if(busMesh)busMesh.userData.prop.rotation.z+=dt*12;
+  if(busMesh)flyBus(dt);
   if(waterNormalsTex){waterNormalsTex.offset.x+=dt*0.012;waterNormalsTex.offset.y+=dt*0.007;}
   if(lavaMat&&G.lava)lavaMat.map.offset.y-=dt*0.09;
   if(grassTime)grassTime.value=G.time;
@@ -5340,7 +5347,7 @@ function updateHUD(dt){
   else if(p.reload||p.using){hud.progress.classList.remove('hidden');const o=p.reload||p.using;setT(hud.progLbl,p.reload?'Reloading':'Using '+HEALS[p.slots[p.using.slot].id].name);hud.progFill.style.width=(o.t/o.total*100)+'%';}else hud.progress.classList.add('hidden');
   // center messages
   let cm='',sm='';
-  if(p.alive&&p.state==='bus'){if(!G.doorsOpen){cm='Boarding the Skybarge';sm='Doors open in '+Math.ceil(Math.max(0,3-G.bus.t/G.bus.speed))+' — press '+KN('map')+' for the map';}else{cm='Press '+KN('jump').toUpperCase()+' to jump';sm=TOUCH?'Drag on the right to look around':'Look around with the mouse · M opens the map';}}
+  if(p.alive&&p.state==='bus'){if(!G.doorsOpen){cm='Boarding '+rideName();sm='Doors open in '+Math.ceil(Math.max(0,3-G.bus.t/G.bus.speed))+' — press '+KN('map')+' for the map';}else{cm='Press '+KN('jump').toUpperCase()+' to jump';sm=TOUCH?'Drag on the right to look around':'Look around with the mouse · M opens the map';}}
   else if(p.alive&&p.state==='fall'){sm=KN('jump').toUpperCase()+' to deploy glider · '+(TOUCH?'left thumb':KN('forward')+KN('left')+KN('back')+KN('right'))+' to steer';}
   else if(p.down)sm='Crawl to a teammate · they hold '+KN('interact')+' to revive you';
   if(G.duel)cm=duelHUD();
@@ -6264,7 +6271,7 @@ function tutDone(){
   const P=prog(),first=!P.tut;if(first){P.tut=1;P.coins+=TUT_COINS;}saveProg();G.over=true;openInv(false);$('tutBox').classList.add('hidden');
   for(const id of ['repSave','clipEnd','pause'])$(id).classList.add('hidden');
   $('endTitle').textContent='READY!';$('endSub').textContent='YOU KNOW THE BASICS';$('endStats').innerHTML=first?`<div class="stat"><b>+${TUT_COINS}</b><span>Coins earned</span></div>`:'';
-  $('endQuests').innerHTML=`In a match, you jump from the Skybarge and look for guns first.<br>Stay inside the white circle on the map: the storm hurts.<br>Last one standing wins. Good luck!`;
+  $('endQuests').innerHTML=`In a match, you jump from ${rideName()} and look for guns first.<br>Stay inside the white circle on the map: the storm hurts.<br>Last one standing wins. Good luck!`;
   sfx('win',0.7);confetti();$('endScreen').classList.remove('hidden');if(document.pointerLockElement)document.exitPointerLock();if(TOUCH)setLocked(false);
 }
 
@@ -7262,7 +7269,7 @@ function joinEvent(at=EV_LIVE){
 let PREVIEW=false;
 const SEASON_NAMES=['','First Drop','Shattered Skies'],PLACES1=['Beacon Point','Stormwatch Keep','Sunscorch Ruins','Frostfang Peak','Glimmer Lake','Frostmirror Lake',...POI_NAMES],PLACES2=[...Object.values(NAMES2).slice(0,9),...TOWNS2];
 function applySeason(){
-  if(PREVIEW&&!isAdmin())PREVIEW=false;const real=evOver()?2:1,v=PREVIEW?2:real;if(real===SEASON&&v===VIEW)return;
+  if(PREVIEW&&!isAdmin())PREVIEW=false;const real=evOver()?2:1,v=PREVIEW?2:real;if(v===2)evModel();if(real===SEASON&&v===VIEW)return;
   SEASON=real;VIEW=v;PASS=v===2?PASS2:PASS1;PLACES=v===2?PLACES2:PLACES1;passSel=PASS.length-1;
   $('seTag').textContent='SEASON '+v+(peeking()?' · PREVIEW':'');$('seName').textContent=SEASON_NAMES[v];$('sePass').textContent='Season '+v+' · '+SEASON_NAMES[v];document.querySelector('#news .banner').classList.toggle('s2',v===2);seasonLobby(v===2);
   if(mode==='lobby')refreshLobby();
@@ -7348,8 +7355,8 @@ function loadArt(L){
   if(L.fx==='isles')for(const [x,y,k] of [[560,250,1],[860,170,0.6],[1290,470,0.8]]){const q=(a,b)=>`${x+a*k} ${y+b*k}`;o+=P(`M${q(-120,0)}L${q(120,0)}L${q(60,70)}L${q(5,150)}L${q(-50,80)}Z`,L.hills[2],0.9)+P(`M${q(5,0)}L${q(120,0)}L${q(60,70)}L${q(5,150)}Z`,'#000',0.18)+P(`M${q(-130,0)}L${q(-90,-18)}L${q(80,-20)}L${q(130,0)}Z`,L.hills[1]);
     for(const a of [-70,-20,55])o+=P(`M${q(a-24,-14)}L${q(a,-90)}L${q(a+24,-14)}Z`,L.hills[1])+P(`M${q(a,-90)}L${q(a+24,-14)}L${q(a,-14)}Z`,'#000',0.2);}
   if(L.fx==='bolts')for(const x0 of [420,780,1220]){let x=x0,d=`M${x} 0`;for(let y=70;y<560;y+=70)d+=`L${x+=(r()-0.5)*110|0} ${y}`;o+=`<path d="${d}" fill="none" stroke="#fff" stroke-width="5" opacity=".9"/><path d="${d}" fill="none" stroke="#c9a2ff" stroke-width="18" opacity=".3"/>`;}
-  // the Skybarge, and players gliding down from it
-  o+=`<g transform="translate(300 190)"><ellipse cx="0" cy="0" rx="120" ry="42" fill="${L.hills[2]}"/><ellipse cx="0" cy="-8" rx="112" ry="30" fill="#fff" opacity=".14"/><path d="M-60 52h120l-16 26h-88z" fill="${L.hills[2]}"/><path d="M-50 34v20M50 34v20" stroke="${L.hills[2]}" stroke-width="5"/></g>`;
+  // the Skybarge (Season 2: Patch's ship), and players gliding down from it
+  o+=VIEW===2?`<g transform="translate(300 200)" fill="${L.hills[2]}"><path d="M-150 -6L-118 -62L-88 -14H70Q128 -12 166 8Q120 46 30 52H-70Q-120 44 -150 -6Z"/><path d="M70 -14Q82 -52 122 -38L134 -2Z" fill="#a8ecff" opacity=".6"/><rect x="-128" y="14" width="96" height="36" rx="18"/><path d="M-130 20L-250 32L-130 44Z" fill="#5ff2ff" opacity=".75"/><path d="M-140 -4H150" stroke="#5ff2ff" stroke-width="5" opacity=".8"/></g>`:`<g transform="translate(300 190)"><ellipse cx="0" cy="0" rx="120" ry="42" fill="${L.hills[2]}"/><ellipse cx="0" cy="-8" rx="112" ry="30" fill="#fff" opacity=".14"/><path d="M-60 52h120l-16 26h-88z" fill="${L.hills[2]}"/><path d="M-50 34v20M50 34v20" stroke="${L.hills[2]}" stroke-width="5"/></g>`;
   for(const [x,y,k] of [[520,330,1],[650,420,1.3],[430,440,0.8],[770,360,0.7]])o+=`<g transform="translate(${x} ${y}) scale(${k})" fill="${L.hills[2]}"><path d="M-34 0Q0-26 34 0L20-2 0 2-20-2Z"/><path d="M-3 4h6l2 20h-10z"/><circle cx="0" cy="3" r="5"/></g>`;
   o+=hill(730,L.tall?170:110,90,L.hills[1])+hill(840,90,70,L.hills[2]);
   if(L.fx==='snow')for(let i=0;i<110;i++)o+=`<circle cx="${r()*1600|0}" cy="${r()*900|0}" r="${(1.5+r()*4).toFixed(1)}" fill="#fff" opacity="${(0.4+r()*0.6).toFixed(2)}"/>`;
@@ -7358,7 +7365,7 @@ function loadArt(L){
 const TIPS=['Walls block shots. When someone fires at you, build one before you fire back.','Supply drops hold the best gear, but everyone can see where they land.','Garages repair and repaint your car.','A keycard from a crate opens a vault. The alarm tells everyone near you.','Three eliminations can put a bounty on you. Then everyone sees you on the map.','Bots and players see less far in fog. Use it to get closer.','Crouching makes your shots more accurate. Lying down helps even more, but you crawl.','Tap forward twice to sprint. You stop when you aim or shoot.','Look for named places you have not visited yet: each one gives coins.','Drink shields early. They only help before you get hit.','The storm gets smaller all the time. Check the map before you loot one more house.','Hit things with your pickaxe for wood, stone and metal.','In a team, being knocked down is not the end: a teammate can pick you up.','Headshots do much more damage.','Build your own map in the Create tab and play it with friends.'];
 let heroSig='';
 function showLoading(o){
-  const L=myLoad(),out=prog().outfit;if($('ldArt').dataset.l!==L.id){$('ldArt').dataset.l=L.id;$('ldArt').innerHTML=loadArt(L);}
+  const L=myLoad(),out=prog().outfit;if($('ldArt').dataset.l!==L.id+VIEW){$('ldArt').dataset.l=L.id+VIEW;$('ldArt').innerHTML=loadArt(L);}
   const sig=out+JSON.stringify(styleOf(out))+S.skin+S.hair+S.hairCol+S.suit+S.accent;if(heroSig!==sig){heroSig=sig;$('ldHero').src=outfitThumb(out,'',true,2.5);}
   $('ldMode').textContent=o.edit?'CREATOR ISLAND':o.lounge?'HANG OUT':o.custom?'FIRST TO '+DUEL_WINS+' ROUNDS':o.event?'LIVE EVENT':o.training?'NO PRESSURE':(o.online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[o.size||teamSize()].toUpperCase()+(o.nb?' · ZERO BUILD':'');
   $('ldName').textContent=o.custom?o.custom.n:o.event?'The sky is breaking':o.tut?'Tutorial':o.training?'Training':mapOf(o.map).name;$('ldTip').textContent='Tip: '+pick(TIPS);$('loading').classList.remove('hidden');
