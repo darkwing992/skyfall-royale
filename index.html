@@ -1517,7 +1517,7 @@ function hideSetup(on){
 function hideArea(a,hid){if(a.hid===hid)return;a.hid=hid;for(const m of a.list)m.layers.set(hid?1:0);}
 function cullView(){   // once a frame, when the camera is in place
   camera.updateMatrixWorld();_fr.setFromProjectionMatrix(_frM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
-  const shade=sun&&sun.castShadow?30:0;   // someone just off the screen can still throw a shadow onto it
+  richNear();const shade=sun&&sun.castShadow?30:0;   // someone just off the screen can still throw a shadow onto it
   for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model;_frS.center.copy(m.group.position);_frS.center.y+=1.5;_frS.radius=f.state==='ground'?2.5:6;m.body.visible=m.group.visible&&(f.pos.distanceTo(camera.position)<shade||_fr.intersectsSphere(_frS));}
   const gl=areas.length&&renderer.getContext();areaN++;
   areas.forEach((a,i)=>{
@@ -1578,7 +1578,7 @@ function castRay(o,d,maxD,ignore,minD=0,skipFighters=false){
 /* ================= WORLD BUILD ================= */
 const freeBones=g=>g.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose();});   // every character keeps a small picture of its bones on the graphics card
 function disposeWorld(){
-  if(scene){scene.traverse(o=>{if(o.isInstancedMesh)o.dispose&&o.dispose();});}
+  richTiles=[];if(scene){scene.traverse(o=>{if(o.isInstancedMesh)o.dispose&&o.dispose();});}
   if(scene)freeBones(scene);
   for(const d of disposables)d.dispose();disposables.length=0;if(sun)sun.dispose();   // the sun's shadow picture is big: without this every match leaves one behind on the graphics card
   rainHush();$('tutBox').classList.add('hidden');scene=null;document.body.classList.remove('custom','editing','editFly','raid');rayTargets=[];rayGrid=new Map();buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];garages=[];document.body.classList.remove('garage');document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
@@ -1784,10 +1784,17 @@ function updateAmbient(dt,t){
   for(const fl of birds){fl.a+=fl.sp*dt;const cx=fl.cx+Math.cos(fl.a)*fl.r,cz=fl.cz+Math.sin(fl.a)*fl.r;const yaw=Math.atan2(-Math.sin(fl.a)*Math.sign(fl.sp),Math.cos(fl.a)*Math.sign(fl.sp));
     for(const b of fl.list){const u=b.userData;b.position.set(cx+u.off.x,fl.h+u.off.y+Math.sin(t+u.ph)*1.5,cz+u.off.z);b.rotation.y=yaw;const flap=Math.sin(t*9+u.ph)*0.6;u.pl.rotation.z=flap;u.pr.rotation.z=-flap;}}
 }
+function flowerGeo(){   // five petals, a yellow middle and a stem
+  const p=[],c=[],t=(a,b,d,k)=>{p.push(...a,...b,...d);for(let i=0;i<3;i++)c.push(...k);},at=(a,r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];
+  for(let i=0;i<5;i++){const a=i*1.2566,m=at(a,0.75,0.35),e=at(a,1.5,0.1);t(at(a,0.1,0),at(a+0.5,0.95,0.55),e,[1,1,1]);t(at(a,0.1,0),e,at(a-0.5,0.95,0.55),[0.86,0.86,0.86]);t([0,0.6,0],at(a,0.38,0.3),at(a+1.2566,0.38,0.3),[1,0.8,0.2]);}
+  t([-0.09,0,0],[0.09,0,0],[0,-6,0],[0.3,0.55,0.2]);t([0,0,-0.09],[0,0,0.09],[0,-6,0],[0.3,0.55,0.2]);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();disposables.push(g);return g;
+}
 function buildGrass(){
   // three thin blades per tuft, drawn as one instanced mesh (thousands of tufts in a single draw call)
   const pos=[];for(let k=0;k<3;k++){const a=k*Math.PI/3,cx=Math.cos(a)*0.12,cz=Math.sin(a)*0.12,w=0.07,hgt=0.55+k*0.12;
-    const px=-Math.sin(a)*w,pz=Math.cos(a)*w;pos.push(cx*0.3-px,0,cz*0.3-pz, cx*0.3+px,0,cz*0.3+pz, cx,hgt,cz);}
+    const px=-Math.sin(a)*w,pz=Math.cos(a)*w;if(gfx()!==GFX.high){pos.push(cx*0.3-px,0,cz*0.3-pz, cx*0.3+px,0,cz*0.3+pz, cx,hgt,cz);continue;}
+    const P=(t,s)=>[cx*(0.3+1.5*t*t)+s*px*(0.65-t*0.25),hgt*t*(1.35-0.2*t),cz*(0.3+1.5*t*t)+s*pz*(0.65-t*0.25)],q=[P(0,-1),P(0,1),P(0.55,-1),P(0.55,1),P(1,0)];for(const i of [0,1,3,0,3,2,2,3,4])pos.push(...q[i]);}   // High: blades bend over
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.computeVertexNormals();disposables.push(geo);
   const mat=new THREE.MeshStandardMaterial({color:'#ffffff',side:THREE.DoubleSide,roughness:0.9});
   mat.onBeforeCompile=sh=>{grassTime=sh.uniforms.gTime={value:0};
@@ -1816,7 +1823,7 @@ function buildGrass(){
   }
   im.count=n;addInView(im);
   // little flowers dotted through the meadows
-  const NF=1400,fm=new THREE.InstancedMesh(GEO.ico,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222'}),NF);
+  const NF=1400,fm=gfx()===GFX.low?new THREE.InstancedMesh(GEO.ico,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222'}),NF):new THREE.InstancedMesh(flowerGeo(),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222',vertexColors:true,side:THREE.DoubleSide}),NF);
   const flowerCols=['#ffffff','#ffe14d','#ff8fc8','#b99cff','#ff6b6b','#7fd3ff'];
   let f=0;
   for(let k=0;k<NF*5&&f<NF;k++){
@@ -1893,6 +1900,48 @@ function unpack(D,set){   // a Blender piece as a geometry. set: the colour of e
   if(D.n)g.setAttribute('normal',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(b,v*(6+w),v*4),4),3,0,true));else g.computeVertexNormals();
   return g;
 }
+/* Close-up detail for trees, bushes and rocks, made from the Blender piece itself: single leaves over the leafy parts, ridges on bark, cracks in rock.
+   Only to look at, and only near the camera: shots and bumps still use the plain piece. Not on Low. */
+const RICH=/^(rock\d|lavaRock|mesa|hoodoo|bush|pine|pineSnow|oak2?|palm\d|cypress|umbrella|gnarl|emberTree|emberPine|emberDead|reefTree|prismTree)$/,richCache={};let richTiles=[];
+function rough3(x,y,z){   // smooth bumps, -1 to 1
+  const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z),h=(a,b,c)=>{let n=Math.imul(X+a,374761393)^Math.imul(Y+b,668265263)^Math.imul(Z+c,1274126177);n=Math.imul(n^n>>>13,1103515245);return ((n^n>>>16)>>>0)/2147483648-1;};
+  const k=(b,c)=>h(0,b,c)*(1-u)+h(1,b,c)*u;return (k(0,0)*(1-v)+k(1,0)*v)*(1-w)+(k(0,1)*(1-v)+k(1,1)*v)*w;
+}
+function rich(name,look,over){
+  const D=window.WORLD2&&WORLD2[name];if(gfx()===GFX.low||!D||!RICH.test(name))return null;
+  const id=G.map.id+'|'+name+'|'+look;if(richCache[id])return richCache[id];
+  const g=kit(name,look,over),a=g.attributes,ix=g.index,raw=atob(D.d),paint=i=>D.p[raw.charCodeAt(D.v*6+i*2+1)],R=mulberry(name.length*977+D.v),size=Math.max(D.b[3]-D.b[0],D.b[4]-D.b[1]),stone=!/leaf/.test(D.p.join());
+  const pos=[],col=[],tex=[],put=(p,c,t)=>{pos.push(p[0],p[1],p[2]);col.push(c[0],c[1],c[2]);tex.push(t);},mid=(p,q)=>p.map((v,i)=>(v+q[i])/2),key=p=>Math.round(p[0]*500)+','+Math.round(p[1]*500)+','+Math.round(p[2]*500);
+  const V=i=>[a.position.getX(i),a.position.getY(i),a.position.getZ(i),a.color.getX(i),a.color.getY(i),a.color.getZ(i)],leaves=[],hard=[];
+  for(let i=0;i<ix.count;i+=3){const q=ix.getX(i),T=[V(q),V(ix.getX(i+1)),V(ix.getX(i+2))];T.t=a.aTex.getX(q);T.n=paint(q);(/^(leaf|snow|under)/.test(T.n)?leaves:hard).push(T);}
+  // rock and bark: split the long edges (both sides of an edge agree, so no gaps), then push the points in and out
+  let H=hard;const far=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]);
+  for(let pass=0;pass<4&&H.length<1500;pass++){const L=stone?size*0.17:0.3,out=[];
+    for(const T of H){const [A,B,C]=T,ab=far(A,B)>L&&mid(A,B),bc=far(B,C)>L&&mid(B,C),ca=far(C,A)>L&&mid(C,A),n=(...v)=>{v.t=T.t;v.n=T.n;out.push(v);};
+      if(ab&&bc&&ca){n(A,ab,ca);n(ab,B,bc);n(ca,bc,C);n(ab,bc,ca);}
+      else if(ab&&bc){n(ab,B,bc);n(A,ab,bc);n(A,bc,C);}else if(bc&&ca){n(bc,C,ca);n(B,bc,ca);n(B,ca,A);}else if(ca&&ab){n(ca,A,ab);n(C,ca,ab);n(C,ab,B);}
+      else if(ab){n(A,ab,C);n(ab,B,C);}else if(bc){n(B,bc,A);n(bc,C,A);}else if(ca){n(C,ca,B);n(ca,A,B);}else out.push(T);}
+    H=out;}
+  const face=T=>{const [A,B,C]=T,u=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],v=[C[0]-A[0],C[1]-A[1],C[2]-A[2]];return [u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];},N=new Map();
+  for(const T of H){const n=face(T);for(const p of T){const k=key(p),m=N.get(k)||[0,0,0];m[0]+=n[0];m[1]+=n[1];m[2]+=n[2];N.set(k,m);}}
+  for(const T of H)for(const p of T){const n=N.get(key(p)),l=Math.hypot(...n)||1,f=5/size;let d=0;
+    if(/^rock/.test(T.n))d=size*(0.035*rough3(p[0]*f,p[1]*f*1.6,p[2]*f)+0.02*rough3(p[0]*f*2.7+9,p[1]*f*4,p[2]*f*2.7)-0.03*Math.max(0,1-Math.abs(rough3(p[0]*f*0.8+31,p[1]*f*0.5,p[2]*f*0.8))*7));
+    else if(/^bark/.test(T.n))d=0.05*rough3(p[0]*9,p[1]*0.9,p[2]*9)+0.02*rough3(p[0]*17,p[1]*3,p[2]*17);
+    const k=1+(d<0?d/size*(stone?9:60):0)*0.5;put([p[0]+n[0]/l*d,p[1]+n[1]/l*d,p[2]+n[2]/l*d],[p[3]*k,p[4]*k,p[5]*k],T.t);}
+  // leaves: folded diamonds lying on the leafy parts like shingles, tips out and down
+  let area=0;for(const T of leaves){T.f=face(T);T.a=Math.hypot(...T.f)/2;area+=T.a;for(const p of T)put(p,[p[3]*0.82,p[4]*0.82,p[5]*0.82],T.t);}
+  const needle=/pine|cypress/i.test(name),count=Math.min(1300,area*(size<3?60:16)),W=size<3?0.12:needle?0.17:0.23,D0=new V3(),U=new V3(),S=new V3(),nn=new V3();
+  for(const T of leaves){let c=T.a/area*count;c=Math.floor(c)+(R()<c%1?1:0);if(/^palm/.test(name))break;
+    while(c-->0){let u=R(),v=R();if(u+v>1){u=1-u;v=1-v;}const w=1-u-v,q=[0,1,2,3,4,5].map(i=>T[0][i]*w+T[1][i]*u+T[2][i]*v),s=W*(0.7+R()*0.6),b=0.72+R()*0.62,C=[q[3]*b,q[4]*b,q[5]*b],C2=C.map(x=>x*0.86);
+      nn.set(...T.f).normalize();D0.set(R()-0.5,needle?-0.5-R()*0.5:0.25-R(),R()-0.5).addScaledVector(nn,0.1);D0.addScaledVector(nn,-D0.dot(nn));if(D0.lengthSq()<0.01)D0.set(R()-0.5,0,R()-0.5);D0.normalize();S.crossVectors(nn,D0);
+      const at=(l,x,h)=>[q[0]+(D0.x*l+S.x*x+nn.x*h)*s,q[1]+(D0.y*l+S.y*x+nn.y*h)*s,q[2]+(D0.z*l+S.z*x+nn.z*h)*s],x=needle?0.42:0.62,A=at(-0.8,0,0.02),B=at(1.1,0,0.75),E=at(0.1,x,0.2),F=at(0.1,-x,0.2);
+      // shortcut: leaves have one side only, so they can't be seen from inside the tree
+      const up=(P,Q,Z,k)=>{const f=face([P,Q,Z]),o=f[0]*nn.x+f[1]*nn.y+f[2]*nn.z>0;for(const e of o?[P,Q,Z]:[P,Z,Q])put(e,k,T.t);};up(A,E,B,C);up(A,B,F,C2);}}
+  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));o.setAttribute('color',new THREE.Float32BufferAttribute(col,3));o.setAttribute('aTex',new THREE.Float32BufferAttribute(tex,1));o.computeVertexNormals();return richCache[id]=o;
+}
+function richNear(){   // once a frame: detailed close up, plain further off. A scope brings the detail closer too
+  for(const t of richTiles){const near=t.box.distanceToPoint(camera.position)*camera.fov/75<(t.near?50:42);if(near!==t.near){t.near=near;t.im.geometry=near?t.hi:t.lo;}}
+}
 /* ---- what players carry: models/items.js, from map-lab/items.py ---- */
 const itemCache={},shadeTo=(c,k)=>'#'+new THREE.Color(c).lerp(new THREE.Color(k<0?'#000000':'#ffffff'),Math.abs(k)).getHexString();
 const ITEM_PAINT={metal:['#8b93a3',0.5],white:['#ffffff',0.1],black:['#15171f',0],belly:['#f4eedd',0.15],rope:['#d9c08a',0.4],gold:['#f0b429',0.2],frame:['#2f3850',0.35],line:['#1c2233',0],grip:['#161a26',0.4],claw:['#efe6d0',0.2],
@@ -1908,14 +1957,15 @@ function itemMesh3(name,set,rough){   // rough: cloth instead of metal
 // many copies of one piece. Each {x,y,z,s:[x,y,z],ry,rx,rz,tint,solid}: solid = what you can bump into, shoot and harvest.
 // They are split into big squares, so only the ones in view are drawn. The solids are made in list order, the same for everyone
 function kitSet(name,list,o={}){
-  if(!list.length)return;const geo=kit(name,o.look,o.over),mat=o.mat||kitMat(),T=gfx()===GFX.low?440:220,tiles=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),hit=list.some(p=>p.solid||p.ref);
+  if(!list.length)return;const geo=kit(name,o.look,o.over),mat=o.mat||kitMat(),hi=rich(name,o.look||'',o.over),T=gfx()===GFX.low?440:hi?110:220,tiles=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),hit=list.some(p=>p.solid||p.ref);
   if(!geo.boundingSphere)geo.computeBoundingSphere();const R=geo.boundingSphere.radius+geo.boundingSphere.center.length();
-  for(const p of list){if(p.ref)p.inst=p.ref.inst;else if(p.solid)p.ref=makeSolid(Object.assign({inst:p.inst=[]},p.solid));const k=Math.floor((p.x+HALF)/T)*99+Math.floor((p.z+HALF)/T);if(!tiles.has(k))tiles.set(k,[]);tiles.get(k).push(p);}
+  for(const p of list){if(p.ref)p.inst=p.ref.inst;else if(p.solid)p.ref=makeSolid(Object.assign({inst:p.inst=[]},p.solid));const k=Math.floor((p.x+HALF)/T)*999+Math.floor((p.z+HALF)/T);if(!tiles.has(k))tiles.set(k,[]);tiles.get(k).push(p);}
   for(const L of tiles.values()){
     const g=new THREE.BufferGeometry();for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.setIndex(geo.index);disposables.push(g);const box=new THREE.Box3(),im=new THREE.InstancedMesh(g,mat,L.length),refs=im.userData.refs=[];im.userData.geo=geo;
     L.forEach((p,i)=>{const s=p.s,r=R*Math.max(...s);q.setFromEuler(e.set(p.rx||0,p.ry||0,p.rz||0,'YXZ'));im.setMatrixAt(i,m4.compose(new V3(p.x,p.y,p.z),q,new V3(...s)));im.setColorAt(i,c.set(p.tint||'#ffffff'));
       box.expandByPoint(new V3(p.x-r,p.y-r,p.z-r));box.expandByPoint(new V3(p.x+r,p.y+r,p.z+r));if(p.ref){refs[i]=p.ref;p.inst.push([im,i]);}});
-    g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());im.frustumCulled=true;im.castShadow=o.shadow!==false;im.receiveShadow=true;scene.add(im);if(hit)rayTargets.push(im);}
+    g.boundingBox=box;g.boundingSphere=box.getBoundingSphere(new THREE.Sphere());im.frustumCulled=true;im.castShadow=o.shadow!==false;im.receiveShadow=true;scene.add(im);if(hit)rayTargets.push(im);
+    if(hi){const h=new THREE.BufferGeometry();for(const k in hi.attributes)h.setAttribute(k,hi.attributes[k]);h.boundingBox=box;h.boundingSphere=g.boundingSphere;disposables.push(h);richTiles.push({im,box,lo:g,hi:h,near:false});}}
 }
 const aabbAt=(x,y,z,r,h)=>({minX:x-r,maxX:x+r,minZ:z-r,maxZ:z+r,minY:y-1,maxY:y+h}),SHADES=['#ffffff','#f1ece6','#e2e6ee','#fff4e4'];
 const kitRock=r=>({x:r.x,y:r.y-0.1,z:r.z,s:[r.s,r.s*rand(0.8,1.25),r.s],ry:rand(0,6.28),tint:pick(SHADES),solid:{aabb:aabbAt(r.x,r.y,r.z,r.s*0.8,r.s*0.8),hp:280,mat:'stone',kind:'rock',harvest:'stone',color:pick(G.map.rocks)}});
