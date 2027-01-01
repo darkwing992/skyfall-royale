@@ -7,6 +7,15 @@
 /* Phones and tablets get on-screen buttons, and a page laid out 1280 wide so every menu fits. Computers with a touchscreen keep the mouse. */
 window.TOUCH=/SkyfallApp/.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches);
 if(TOUCH)document.querySelector('meta[name=viewport]').content='width=1280,user-scalable=no';
+/* Inside another site's page (itch.io, CrazyGames) a phone ignores that line. There the game runs in its own 1280 wide frame, shrunk to fit,
+   and <plaintext> keeps the rest of this outer copy from running. */
+if(TOUCH&&self!==top&&name!=='sky'){
+  document.write('<plaintext style="display:none">');
+  var sky=document.createElement('iframe'),fit=function(){var k=innerWidth/1280||1;sky.style.height=innerHeight/k+'px';sky.style.transform='scale('+k+')';};
+  sky.name='sky';sky.allow='fullscreen; autoplay; clipboard-write; gamepad';sky.src=location.pathname+(location.search?location.search+'&':'?')+'sky=1'+location.hash;
+  sky.style.cssText='position:fixed;left:0;top:0;width:1280px;border:0;transform-origin:0 0';document.body.style.cssText='margin:0;background:#0b1030';
+  fit();addEventListener('resize',fit);document.body.appendChild(sky);
+}
 </script>
 <title>Skyfall Royale</title>
 <!-- ads: filled in by "Add Ads.bat". While these are empty there are no ads and nothing is loaded from Google Ads -->
@@ -75,7 +84,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 .wsTxt{display:flex;flex-direction:column;gap:3px}.wsTxt small{font-size:10px;font-weight:800;letter-spacing:1.5px;color:var(--gold)}.wsTxt b{font-family:Bungee,Rubik,sans-serif;font-size:15px;line-height:1.1}.wsTxt span{font-size:12px;color:#c8d0f5}
 .adBox{pointer-events:auto;width:300px;text-align:center;font-size:10px;letter-spacing:1px;color:#aab4e8}.adBox ins{display:block;width:300px;height:100px;margin-top:3px}
 #adLobby{position:absolute;right:24px;top:18px}#adEnd{margin:34px auto 0}
-@media(max-height:560px){#adLobby{display:none}}
+@media(max-height:560px){#adLobby,.touch .wShop{display:none}.touch #topRight{transform:scale(.6)!important}}
 @media(max-width:1500px){#lobby .topbar{gap:10px;padding:0 12px}#lobby nav button{padding-left:9px;padding-right:9px;font-size:13px;letter-spacing:.4px}.lvTxt{display:none}#acct button{white-space:nowrap}}
 @media(max-height:640px){#news{top:12px;width:320px}#news .banner{padding:10px 16px}#news .tag{margin-bottom:2px}#news .wPass{margin-top:10px}#news .widget{margin-bottom:9px;padding:8px 12px}#wShopArt{height:56px}}
 .adBox:has(ins[data-ad-status=unfilled]){visibility:hidden}
@@ -243,6 +252,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 #tStick{position:absolute;left:70px;bottom:92px;width:140px;height:140px;border-radius:50%;background:#0a102644;border:2px solid #ffffff44;pointer-events:none}
 #tStick i{position:absolute;left:42px;top:42px;width:52px;height:52px;border-radius:50%;background:#ffffff77}
 .touch #topRight{transform:scale(.74);transform-origin:top right}
+#turn{display:none;position:fixed;inset:0;z-index:99;background:#0b1030;flex-direction:column;align-items:center;justify-content:center;gap:3vw;text-align:center;font:400 7vw Bungee,Rubik,sans-serif}#turn small{font:600 4vw Rubik,sans-serif;color:var(--gold)}
+#turn i{width:17vw;height:30vw;border:1.4vw solid var(--gold);border-radius:3.5vw;margin-bottom:5vw;animation:turn 2.4s ease-in-out infinite}@keyframes turn{0%,25%{transform:none}65%,100%{transform:rotate(-90deg)}}@media(orientation:portrait){.touch #turn{display:flex}}
 .touch #bottomRight{right:auto;left:50%;transform:translateX(-50%);align-items:center;pointer-events:auto}
 .touch #ammoBox{position:absolute;left:100%;bottom:8px;margin-left:10px;white-space:nowrap}
 .touch #buildBar{bottom:142px;pointer-events:auto}.touch #bottomLeft{width:300px;bottom:16px}.touch #prompt{top:53%}
@@ -933,6 +944,7 @@ addEventListener('load',function(){
 <div id="maint" class="overlay hidden"><div class="ocard"><h2>We'll be back soon</h2><p id="mtMsg"></p><p class="hint">Skyfall Royale is being worked on. This page opens by itself when it's done.</p><button class="btn" id="mtLog">Staff log in</button></div></div>
 <div id="pcard" class="overlay hidden"><div class="ocard" id="pcBox"></div></div>
 <div id="repBox" class="overlay hidden"><div class="ocard"><h2 id="rbT"></h2><p>What is wrong? Staff will read it.</p><div id="rbWhy"><button class="btn" data-w="Cheating">Cheating</button><button class="btn" data-w="Mean messages">Mean messages</button><button class="btn" data-w="Bad name">Bad name</button><button class="btn" data-w="Something else">Something else</button></div><button class="btn" id="rbNo">Cancel</button></div></div>
+<div id="turn"><i></i>Turn your phone<br>sideways to play<small></small></div>
 <div id="testTag" class="hidden">TEST SERVER</div>
 
 <div id="auth" class="overlay hidden">
@@ -1076,11 +1088,16 @@ const gfx=()=>GFX[S.gfx in GFX?S.gfx:autoGfx()];
 const renderer=new THREE.WebGLRenderer({canvas,antialias:gfx().aa,alpha:true});   // smoothing can only be chosen here: changing it needs a refresh
 {const draw=renderer.render.bind(renderer);renderer.render=(s,c)=>{syncRigs(s);draw(s,c);};} // rigged outfits copy this frame's poses first
 renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr));
-renderer.setSize(innerWidth,innerHeight);
+renderer.setSize(innerWidth,innerHeight,false);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const camera=new THREE.PerspectiveCamera(S.fov,innerWidth/innerHeight,0.1,1600);
 camera.rotation.order='YXZ';
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();lobbyCam.aspect=innerWidth/innerHeight;lobbyCam.updateProjectionMatrix();});
+// the picture always has the shape of the canvas on the page. A phone that is turned settles on its new size a little late, so measure again
+let viewWH='';const fitView=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||viewWH===w+'x'+h)return;viewWH=w+'x'+h;renderer.setSize(w,h,false);for(const c of [camera,lobbyCam]){c.aspect=w/h;c.updateProjectionMatrix();}};
+for(const ev of ['resize','orientationchange'])addEventListener(ev,()=>{fitView();for(const t of [150,500,1200])setTimeout(fitView,t);});
+// an iPhone can also stay zoomed in or scrolled into a corner of the page after a turn: go back to the top left and have it fit the page again
+if(TOUCH)addEventListener('orientationchange',()=>{for(const t of [300,900])setTimeout(()=>{scrollTo(0,0);const v=window.visualViewport,m=document.querySelector('meta[name=viewport]');
+  if(v&&v.width<document.documentElement.clientWidth-4){const c=m.content;m.content='width=1281,user-scalable=no';setTimeout(()=>{m.content=c;},50);}},t);});
 
 /* ================= AUDIO ================= */
 let AC=null,master=null,noiseBuf=null;
@@ -4543,7 +4560,11 @@ function touchReset(){runLock=false;touches.clear();stick.x=stick.y=0;$('tStick'
 // a finger or a stick is less exact than a mouse, so looking slows down a little while an enemy is under the crosshair
 const overEnemy=()=>{if(!G||TC().assist===0)return false;const p=G.player,d=camForward(),o=camera.position;
   return G.fighters.some(f=>{if(f===p||!f.alive||f.team===p.team||!f.model.group.visible)return false;const x=f.pos.x-o.x,y=f.pos.y+1.1-0.75*(f.prK||0)-o.y,z=f.pos.z-o.z,t=x*d.x+y*d.y+z*d.z;return t>2&&t<120&&Math.hypot(x-d.x*t,y-d.y*t,z-d.z*t)<0.8+t*0.012;});};
-const grab=()=>{if(TOUCH||padOn)setLocked(true);else canvas.requestPointerLock();};
+// Android, in our own frame on another site: use the whole screen, sideways. On our own page full screen would undo the 1280 wide layout;
+// iPhones don't allow it, and on an iPad a swipe down would leave it again
+const canFull=TOUCH&&name==='sky'&&/Android/.test(navigator.userAgent);
+const goFull=()=>{if(!canFull)return;const d=parent.document,e=d.documentElement;if(!d.fullscreenElement&&e.requestFullscreen)e.requestFullscreen({navigationUI:'hide'}).then(()=>parent.screen.orientation.lock('landscape')).catch(()=>{});};
+const grab=()=>{goFull();if(TOUCH||padOn)setLocked(true);else canvas.requestPointerLock();};
 /* ---- controller: in a match it presses the same keys a keyboard would; in the menus the D-pad or left stick moves a highlight ---- */
 let padWas=[],padEl=null,padAt=null,padWait=0,padHeld=false;
 function setPad(on){if(padOn===on)return;padOn=on;hotbarSig='';document.body.classList.toggle('pad',on);if(!on){if(padEl)padEl.classList.remove('padSel');padEl=null;if(padHeld){stick.x=stick.y=0;padHeld=false;}}renderKeys();renderPad();if(G&&G.player.car)carButtons();}
@@ -4597,7 +4618,7 @@ function renderPad(){
 }
 $('sPad').oninput=e=>{S.padSens=+e.target.value;$('oPad').textContent=S.padSens.toFixed(2);persist();};
 if(TOUCH){
-  document.body.classList.add('touch');applyTouch();
+  document.body.classList.add('touch');applyTouch();$('turn').onclick=goFull;if(canFull)$('turn').lastChild.textContent='or tap here';
   let mv=null;$('touch').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!document.body.classList.contains('moveTouch')||!b)return;e.preventDefault();const q=b.getBoundingClientRect();mv={b,dx:q.left+q.width/2-e.clientX,dy:q.top+q.height/2-e.clientY};});
   addEventListener('pointermove',e=>{if(!mv)return;const c=TC();(c.pos=c.pos||{})[mv.b.dataset.t]=[clamp((e.clientX+mv.dx)/innerWidth,0.03,0.97),clamp((e.clientY+mv.dy)/innerHeight,0.05,0.95)].map(v=>+v.toFixed(4));applyTouch();});
   for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>{mv=null;});
@@ -4623,11 +4644,13 @@ if(TOUCH){
   });
   addEventListener('pointermove',e=>{
     const t=touches.get(e.pointerId);if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
+    if(t.a!=='stick'&&Math.hypot(dx,dy)>300){t.x=e.clientX;t.y=e.clientY;return;}   // not a swipe: turning the phone moved the finger's place on the screen
     if(t.a!=='stick'){const k=2*(TC().look||1)*(overEnemy()?0.55:1);lookBy(dx*k,dy*k);t.x=e.clientX;t.y=e.clientY;return;}
     const d=Math.hypot(dx,dy),k=Math.min(1,60/(d||1)),go=d>12;t.far=d>105;stick.x=go?dx/d:0;stick.y=go?-dy/d:0;
     $('tStick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;
   });
   addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  addEventListener('orientationchange',()=>{touchReset();mouseL=false;});   // turning the phone lets go of everything
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(locked)setLocked(false);if(AC)AC.suspend();}else if(AC)AC.resume();});
 }
 window.appBack=()=>{if(mode!=='game')return false;if(invOpen){openInv(false);return true;}if(locked)setLocked(false);return true;};   // Android's Back button pauses a match
