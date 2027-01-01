@@ -791,7 +791,7 @@ addEventListener('load',function(){
           <div class="setSec" id="touchSec"><h4>Phone controls</h4>
             <button class="btn y" id="tmOpen" style="margin:0">Move and resize buttons</button>
             <div class="set"><label>Swipe speed<output id="oTLook"></output></label><input type="range" id="sTLook" min="0.3" max="2.5" step="0.05"></div>
-            <div class="set"><label>Slow down over enemies</label><div class="seg" id="sTAssist"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+            <div class="set"><label>Aim help</label><div class="seg" id="sTAssist"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
             <div class="set"><label>Run without holding the stick</label><div class="seg" id="sTRun"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
             <p class="hint">With running on, push the stick far up and let go to keep going. Touch it again to stop.</p>
           </div>
@@ -4560,6 +4560,19 @@ function touchReset(){runLock=false;touches.clear();stick.x=stick.y=0;$('tStick'
 // a finger or a stick is less exact than a mouse, so looking slows down a little while an enemy is under the crosshair
 const overEnemy=()=>{if(!G||TC().assist===0)return false;const p=G.player,d=camForward(),o=camera.position;
   return G.fighters.some(f=>{if(f===p||!f.alive||f.team===p.team||!f.model.group.visible)return false;const x=f.pos.x-o.x,y=f.pos.y+1.1-0.75*(f.prK||0)-o.y,z=f.pos.z-o.z,t=x*d.x+y*d.y+z*d.z;return t>2&&t<120&&Math.hypot(x-d.x*t,y-d.y*t,z-d.z*t)<0.8+t*0.012;});};
+// Aim help for thumbs: while you aim or shoot, the view is drawn gently to an enemy you can see and who is already close to the crosshair.
+// It stops at the edge of the body, so hitting, and headshots, are still up to you
+function aimHelp(dt){
+  if(!TOUCH||padOn||TC().assist===0||mode!=='game'||!locked||!G||G.over||!(mouseL||mouseR))return;
+  const p=G.player,it=curItem(p);if(!it||it.kind!=='weapon'||!p.alive||p.down||p.buildMode||p.reload||p.state!=='ground'||p.car&&p.seat===0)return;
+  const o=camera.position,zoom=isADS()&&WEAPONS[it.id].scope||1,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));let b=null;
+  for(const f of G.fighters){if(f===p||!f.alive||f.down||f.team===p.team||!f.model.group.visible)continue;
+    const v=new V3(f.pos.x-o.x,f.pos.y+1.1-0.75*(f.prK||0)-o.y,f.pos.z-o.z),t=v.length();if(t<3||t>(zoom>1?250:110))continue;
+    const y=wrap(Math.atan2(-v.x,-v.z)-p.yaw),q=Math.asin(v.y/t)-p.pitch,e=Math.hypot(y,q),far=e-0.3/t;
+    if(far<0.075/zoom&&(!b||far<b.far))b={v,t,y,q,e,far};}
+  if(!b||b.far<=0||castRay(o.clone(),b.v.clone().divideScalar(b.t),b.t-0.8,p,G.camShotMin*0.8,true))return;
+  const k=Math.min(b.far*Math.min(1,dt*12),0.9*dt)/b.e;p.yaw+=b.y*k;p.pitch=clamp(p.pitch+b.q*k,-1.45,1.45);
+}
 // Android, in our own frame on another site: use the whole screen, sideways. On our own page full screen would undo the 1280 wide layout;
 // iPhones don't allow it, and on an iPad a swipe down would leave it again
 const canFull=TOUCH&&name==='sky'&&/Android/.test(navigator.userAgent);
@@ -4638,14 +4651,15 @@ if(TOUCH){
     if(a==='pause'){setLocked(false);light();return;}
     if(a==='aim'){mouseR=!mouseR;a='';}else if(a==='crouch'){press(a,!keys[KB(a)]);a='';}   // these two stay on until tapped again
     else if(a==='fire')mouseL=clickL=true;
-    else if(a)press(a,true);
+    else if(a){if(a==='sprint')mouseR=false;press(a,true);}   // you can't run while aiming, so SPRINT lets go of AIM
     else if(e.clientX<innerWidth*0.4&&![...touches.values()].some(t=>t.a==='stick')){a='stick';runLock=false;stick.x=stick.y=0;$('tStick').style.cssText=`left:${e.clientX-70}px;top:${e.clientY-70}px;bottom:auto`;}
-    touches.set(e.pointerId,{a,x:e.clientX,y:e.clientY});light();
+    touches.set(e.pointerId,{a,x:e.clientX,y:e.clientY,at:e.timeStamp});light();
   });
   addEventListener('pointermove',e=>{
     const t=touches.get(e.pointerId);if(!t)return;const dx=e.clientX-t.x,dy=e.clientY-t.y;
-    if(t.a!=='stick'&&Math.hypot(dx,dy)>300){t.x=e.clientX;t.y=e.clientY;return;}   // not a swipe: turning the phone moved the finger's place on the screen
-    if(t.a!=='stick'){const k=2*(TC().look||1)*(overEnemy()?0.55:1);lookBy(dx*k,dy*k);t.x=e.clientX;t.y=e.clientY;return;}
+    if(t.a!=='stick'&&Math.hypot(dx,dy)>300){t.x=e.clientX;t.y=e.clientY;t.at=e.timeStamp;return;}   // not a swipe: turning the phone moved the finger's place on the screen
+    if(t.a!=='stick'){// a slow finger turns finely, a quick swipe turns you around
+      const v=Math.hypot(dx,dy)/Math.max(4,e.timeStamp-t.at),k=2*(TC().look||1)*(0.3+0.7*Math.min(1,v/1.1))*(overEnemy()?0.55:1);lookBy(dx*k,dy*k);t.x=e.clientX;t.y=e.clientY;t.at=e.timeStamp;return;}
     const d=Math.hypot(dx,dy),k=Math.min(1,60/(d||1)),go=d>12;t.far=d>105;stick.x=go?dx/d:0;stick.y=go?-dy/d:0;
     $('tStick').firstChild.style.transform=`translate(${dx*k}px,${dy*k}px)`;
   });
@@ -8744,7 +8758,7 @@ function autoQuality(raw){
 }
 function loop(now){
   requestAnimationFrame(loop);
-  let dt=(now-last)/1000;last=now;autoQuality(dt);if(dt>0.05)dt=0.05;gamepadTick(dt);
+  let dt=(now-last)/1000;last=now;autoQuality(dt);if(dt>0.05)dt=0.05;gamepadTick(dt);aimHelp(dt);
   if(mode==='lobby'){updateLobby(dt);renderer.render(lobbyScene,lobbyCam);}
   else if(G&&scene){
     if(G.started&&!(G.replay&&G.replay.paused))for(let i=G.replay?G.replay.speed:1;i>0;i--)updateGame(dt);
