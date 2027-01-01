@@ -212,6 +212,28 @@
       ".write": "auth != null && root.child('admins/' + auth.uid).exists() && (!newData.exists() || (!data.exists() && root.child('event').exists()))",
       ".validate": "newData.val() === now"
     },
+    "voice": {
+      "$leader": {
+        ".write": "auth != null && auth.uid === $leader && !newData.exists()",
+        "on": {
+          ".read": "auth != null && root.child('parties/' + $leader + '/members/' + auth.uid).exists() && root.child('parties/' + $leader + '/priv').val() !== 'public'",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('parties/' + $leader + '/members/' + auth.uid).exists() && root.child('parties/' + $leader + '/priv').val() !== 'public' && !root.child('muted/' + auth.uid).exists()))",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "sig": {
+          "$to": {
+            ".read": "auth != null && auth.uid === $to",
+            ".write": "auth != null && auth.uid === $to && !newData.exists()",
+            "$id": {
+              ".write": "auth != null &&((auth.uid === $to && !newData.exists()) || ( !data.exists() && root.child('parties/' + $leader + '/members/' + auth.uid).exists() && root.child('parties/' + $leader + '/priv').val() !== 'public' && !root.child('muted/' + auth.uid).exists() && root.child('parties/' + $leader + '/members/' + $to).exists()))",
+              ".validate": "newData.child('u').val() === auth.uid && newData.child('d').isString() && newData.child('d').val().length <= 12000"
+            }
+          }
+        }
+      }
+    },
     "partyChat": {
       "$leader": {
         ".read": "auth != null && root.child('parties/' + $leader + '/members/' + auth.uid).exists() && root.child('parties/' + $leader + '/priv').val() !== 'public'",

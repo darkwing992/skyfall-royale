@@ -168,7 +168,7 @@
       listen(base.child('st'), 'child_changed', onSt);
       listen(base.child('ev'), 'child_added', c => {
         const v = c.val(); if (!v || !v.e || v.from === me || !match) return;
-        if (v.e.k === 'dead') { match.alive.delete(v.e.bot || v.from); }   // a bot's death is sent by the game running it
+        if (v.e.k === 'dead') { match.alive.delete(v.e.bot || v.from); } else if (v.e.k === 'back') match.alive.add(v.e.bot || v.from);   // a bot's death is sent by the game running it
         onNet({ t: 'ev', from: v.from, e: v.e });
       });
       // all bots' positions, shared by the player whose game runs them
@@ -361,7 +361,7 @@
       const me = user.uid, S = social = { offs: [], friends: {}, pres: {}, requests: {}, invites: {}, party: null, partyId: null, partyOff: null };
       const listen = (r, ev, fn) => { r.on(ev, fn); S.offs.push(() => r.off(ev, fn)); };
       db.ref('names/' + profile.name.toLowerCase()).set(me).catch(() => {});
-      quiet(db.ref('parties/' + me).remove()); quiet(db.ref('partyChat/' + me).remove()); quiet(db.ref('openParties/' + me).remove());   // a party left over from a closed tab
+      quiet(db.ref('parties/' + me).remove()); quiet(db.ref('partyChat/' + me).remove()); quiet(db.ref('voice/' + me).remove()); quiet(db.ref('openParties/' + me).remove());   // a party left over from a closed tab
       let wasOn = false, told = false;
       listen(db.ref('.info/connected'), 'value', s => {
         if (social !== S) return;
@@ -408,7 +408,7 @@
       leaveLounge();
       if (!social) return;
       const S = social; social = null;
-      S.offs.forEach(f => f()); for (const k in S.pres) S.pres[k].off(); if (S.partyOff) S.partyOff(); if (S.chatOff) S.chatOff();
+      S.offs.forEach(f => f()); for (const k in S.pres) S.pres[k].off(); if (S.partyOff) S.partyOff(); if (S.chatOff) S.chatOff(); if (S.vcOff) S.vcOff(); voiceLeave(S); onNet({ t: 'voice', leader: null, on: [] });
       if (user) { const r = db.ref('presence/' + user.uid); r.onDisconnect().cancel(); r.remove(); }
       onNet({ t: 'social', friends: [], requests: [], invites: [], party: null });
     }
@@ -448,7 +448,7 @@
     function watchParty(leader) {
       if (!social) return;
       if (social.partyOff) social.partyOff();
-      social.partyOff = null; social.party = null; social.partyId = leader; social.nudge = undefined; watchChat(null);
+      social.partyOff = null; social.party = null; social.partyId = leader; social.nudge = undefined; watchChat(null); watchVoice(null);
       if (!leader) { if (social.open) setPresence(); return emitSocial(); }
       const S = social, r = db.ref('parties/' + leader);
       let seenMatch = null;
@@ -461,7 +461,7 @@
           return;
         }
         S.party = p; emitSocial();
-        watchChat(p.priv === 'public' ? null : leader);
+        watchChat(p.priv === 'public' ? null : leader); watchVoice(p.priv === 'public' ? null : leader);
         if (S.nudge !== undefined && p.nudge && p.nudge !== S.nudge && leader !== user.uid && !p.members[user.uid].ready) onNet({ t: 'nudge', from: (p.members[leader] || {}).name });
         S.nudge = p.nudge || 0;
         if (leader === user.uid) syncOpen(p);
@@ -483,6 +483,24 @@
       if (list && S.listed !== n) { S.listed = n; r.onDisconnect().remove(); quiet(r.set({ name: profile.name, n, t: SV.TIMESTAMP })); }
       else if (!list && S.listed) { S.listed = 0; quiet(r.remove()); }
     }
+    /* voice chat: voice/<leader>/on/<uid> = true  who is talking together
+       voice/<leader>/sig/<to uid>/<id> = {u: from, d}  the notes two browsers need to find each other; the sound itself never touches the database */
+    function watchVoice(leader) {
+      const S = social; if (!S || S.vc === leader) return;
+      if (S.vcOff) { S.vcOff(); voiceLeave(S); } S.vcOff = null; S.vc = leader; onNet({ t: 'voice', leader, on: [] });
+      if (!leader) return;
+      const r = db.ref('voice/' + leader + '/on'), fn = s => { if (S.vc === leader) onNet({ t: 'voice', leader, on: Object.keys(s.val() || {}) }); };
+      r.on('value', fn, () => { if (S.vc === leader) S.vc = undefined; }); S.vcOff = () => r.off('value', fn);
+    }
+    async function voiceJoin() {
+      const S = social; if (!S || !S.vc || S.vcMe) return;
+      const leader = S.vc, sig = db.ref('voice/' + leader + '/sig/' + user.uid), me = db.ref('voice/' + leader + '/on/' + user.uid);
+      const fn = c => { const v = c.val(); quiet(c.ref.remove()); if (v && S.vcMe && S.vcMe.leader === leader) onNet({ t: 'sig', u: String(v.u), d: String(v.d) }); };
+      S.vcMe = { leader, me, off: () => sig.off('child_added', fn) };
+      try { await sig.remove(); if (!S.vcMe || S.vcMe.leader !== leader) return; sig.on('child_added', fn, () => {}); me.onDisconnect().remove(); await me.set(true); }
+      catch (e) { voiceLeave(S); onNet({ t: 'voiceNo' }); }
+    }
+    function voiceLeave(S) { const v = S && S.vcMe; if (!v) return; S.vcMe = null; v.off(); v.me.onDisconnect().cancel(); quiet(v.me.remove()); }
     function watchChat(leader) {
       const S = social; if (!S || S.chat === leader) return;
       if (S.chatOff) S.chatOff(); S.chatOff = null; S.chat = leader; onNet({ t: 'chatClear' });
@@ -506,7 +524,7 @@
         db.ref('parties/' + to + '/members/' + me + '/off').onDisconnect().set(true);
         if (old === me && S.listed) { S.listed = 0; quiet(db.ref('openParties/' + me).remove()); }
         watchParty(to); emitSocial(to === me ? 'You are the party leader now' : p.members[to].name + ' is the party leader now');
-        if (old === me) setTimeout(async () => { if ((await db.ref('parties/' + me + '/to').once('value')).val() === to) { await db.ref('parties/' + me).remove(); quiet(db.ref('partyChat/' + me).remove()); } }, 6000);   // give the others time to move
+        if (old === me) setTimeout(async () => { if ((await db.ref('parties/' + me + '/to').once('value')).val() === to) { await db.ref('parties/' + me).remove(); quiet(db.ref('partyChat/' + me).remove()); quiet(db.ref('voice/' + me).remove()); } }, 6000);   // give the others time to move
       } finally { S.moving = null; }
     }
     async function makeParty(size, colors) {
@@ -541,7 +559,7 @@
     async function leaveParty() {
       if (!social || !social.partyId) return;
       const leader = social.partyId, mine = leader === user.uid;
-      if (mine) { quiet(db.ref('partyChat/' + leader).remove()); if (social.listed) { social.listed = 0; quiet(db.ref('openParties/' + leader).remove()); } }
+      if (mine) { quiet(db.ref('partyChat/' + leader).remove()); quiet(db.ref('voice/' + leader).remove()); if (social.listed) { social.listed = 0; quiet(db.ref('openParties/' + leader).remove()); } }
       watchParty(null);
       const r = db.ref(mine ? 'parties/' + leader : 'parties/' + leader + '/members/' + user.uid);
       db.ref('parties/' + leader + '/members/' + user.uid + '/off').onDisconnect().cancel(); await r.remove();   // a leader leaving ends the party for everyone
@@ -585,6 +603,7 @@
           case 'ev':
             if (!match || !m.e) return;
             quiet(match.base.child('ev').push({ from: match.me, e: m.e }));
+            if (m.e.k === 'back') match.alive.add(m.e.bot || match.me);   // a teammate brought them back
             if (m.e.k === 'dead') {
               match.alive.delete(m.e.bot || match.me);
               if (!m.e.bot) quiet(match.base.child('st/' + match.me + '/out').set(true));   // still connected, but only watching (shown in the admin's match list)
@@ -606,6 +625,9 @@
             return await db.ref('parties/' + user.uid + '/priv').set(['public', 'friends'].includes(m.priv) ? m.priv : null);
           }
           case 'nudge': if (social && social.partyId === user.uid) await db.ref('parties/' + user.uid + '/nudge').set(SV.TIMESTAMP); return;
+          case 'voiceOn': return await voiceJoin();
+          case 'voiceOff': return voiceLeave(social);
+          case 'sig': if (social && social.vcMe) quiet(db.ref('voice/' + social.vcMe.leader + '/sig/' + m.to).push({ u: user.uid, d: String(m.d).slice(0, 12000) })); return;
           case 'chat': if (social && social.chat) try { await db.ref('partyChat/' + social.chat).push({ u: user.uid, m: String(m.m).slice(0, 120), t: SV.TIMESTAMP }); } catch (e) { emitSocial('That message was not sent. You may be muted.'); } return;
           case 'openList': { const v = (await db.ref('openParties').orderByChild('t').limitToLast(20).once('value')).val() || {}; return onNet({ t: 'openList', list: Object.keys(v).filter(k => k !== user.uid).map(k => ({ uid: k, name: String(v[k].name), n: v[k].n | 0 })) }); }
           case 'report': await db.ref('reports/' + m.uid + '/' + user.uid).set({ n: m.name, by: profile.name, why: m.why, m: String(m.m || '').slice(0, 120), t: SV.TIMESTAMP }); return emitSocial('Thanks. Staff will look at your report about ' + m.name + '.');

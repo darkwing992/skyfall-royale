@@ -12,7 +12,7 @@ if(TOUCH)document.querySelector('meta[name=viewport]').content='width=1280,user-
 if(TOUCH&&self!==top&&name!=='sky'){
   document.write('<plaintext style="display:none">');
   var sky=document.createElement('iframe'),fit=function(){var k=innerWidth/1280||1;sky.style.height=innerHeight/k+'px';sky.style.transform='scale('+k+')';};
-  sky.name='sky';sky.allow='fullscreen; autoplay; clipboard-write; gamepad';sky.src=location.pathname+(location.search?location.search+'&':'?')+'sky=1'+location.hash;
+  sky.name='sky';sky.allow='fullscreen; autoplay; clipboard-write; gamepad; microphone';sky.src=location.pathname+(location.search?location.search+'&':'?')+'sky=1'+location.hash;
   sky.style.cssText='position:fixed;left:0;top:0;width:1280px;border:0;transform-origin:0 0';document.body.style.cssText='margin:0;background:#0b1030';
   fit();addEventListener('resize',fit);document.body.appendChild(sky);
 }
@@ -463,6 +463,8 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 /* daily reward, ranks, places, profile */
 .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}.days div{background:#ffffff10;border:2px solid #ffffff14;border-radius:10px;padding:8px 2px;text-align:center;font-size:11px;color:#c8d0f5;font-weight:700}.days div b{display:block;color:#fff;font-size:15px;margin-top:5px}
 .days .got{opacity:.45}.days .now{border-color:var(--gold);background:#ffcf3f26;color:#ffe9a8}.days .big b{color:var(--gold)}
+#upBox{z-index:9}#upBox .ocard{max-width:min(860px,94vw);max-height:96vh;overflow:auto}#upCards{display:flex;gap:14px;justify-content:center}#upCards button{flex:1;max-width:240px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:20px 14px;border-radius:16px;border:2px solid var(--c);background:linear-gradient(#1b2458,#0c1236);color:#fff;cursor:pointer;transition:transform .15s,box-shadow .15s}#upCards button:hover:enabled,#upCards button:focus-visible{transform:translateY(-4px);box-shadow:0 0 26px var(--c)}#upCards button:disabled{opacity:.4}#upCards svg{width:58px;height:58px;fill:var(--c)}#upCards b{font-family:Bungee;font-size:18px;font-weight:400}#upCards span{font-size:14px;color:#d3d9f7;min-height:54px}#upCards i{font-style:normal;color:var(--c);letter-spacing:4px}#upNow{margin-top:14px;font-size:14px;color:#d3d9f7}@media(max-height:640px){#upBox .ocard{padding:12px 20px}#upBox h2{font-size:24px;margin:0 0 2px}#upSub{margin-bottom:8px}#upCards button{padding:10px;gap:4px}#upCards svg{width:38px;height:38px}#upCards span{min-height:0;flex:1}#upNow{margin-top:6px}}
+#vcBar{position:fixed;left:14px;top:42%;z-index:6;display:flex;flex-direction:column;gap:6px;align-items:flex-start}#vcBar.hidden{display:none}#vcBar button{width:42px;height:42px;border-radius:50%;border:2px solid #ffffff40;background:#0a1030c0;cursor:pointer;padding:8px}#vcBar svg{width:100%;height:100%;fill:#fff}#vcBar .off{border-color:#ff5a5a}#vcBar .off svg{fill:#ff8a8a}#vcBar .loud{border-color:#5be08a;box-shadow:0 0 12px #5be08a}#vcBar b{background:#0a1030c0;border-left:3px solid #5be08a;border-radius:6px;padding:3px 9px;font-size:13px}
 #daily .card{width:560px;text-align:center}#daily .card h3{font-family:Bungee;font-size:26px;margin:0 0 4px}#daily .days div{padding:14px 2px;font-size:12px}#daily .days div b{font-size:18px}
 .places{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.places span{background:#ffffff0d;border-radius:8px;padding:4px 9px;font-size:12px;color:#9aa5d6}.places .on{background:#5be37a2e;color:#c9ffd6;font-weight:700}
 .rk{vertical-align:middle;display:inline-flex;align-items:center;gap:6px;font-weight:800}.rk svg{width:1.6em;height:1.8em}#rankTag{margin-top:7px;font-size:13px;text-shadow:0 1px 3px #000}
@@ -948,6 +950,8 @@ addEventListener('load',function(){
 
 <div id="loading" class="hidden"><div id="ldArt"></div><img id="ldHero" alt=""><div id="ldTxt"><small id="ldMode"></small><b id="ldName"></b><p id="ldTip"></p><div class="ldBar"><i></i></div></div></div>
 <div id="daily" class="overlay hidden"><div class="card"><h3>Daily reward</h3><p class="sub">Come back each day. If you miss a day, you carry on where you were.</p><div id="dailyDays"></div><button class="btn y" id="dailyBtn">Collect</button><button class="btn" id="dailyLater">Later</button></div></div>
+<div id="upBox" class="overlay hidden"><div class="ocard"><h2>PICK A TEAM UPGRADE</h2><p id="upSub"></p><div id="upCards"></div><div id="upNow"></div></div></div>
+<div id="vcBar" class="hidden"></div>
 <div id="lobbyToast"></div>
 <div id="maint" class="overlay hidden"><div class="ocard"><h2>We'll be back soon</h2><p id="mtMsg"></p><p class="hint">Skyfall Royale is being worked on. This page opens by itself when it's done.</p><button class="btn" id="mtLog">Staff log in</button></div></div>
 <div id="pcard" class="overlay hidden"><div class="ocard" id="pcBox"></div></div>
@@ -1005,7 +1009,7 @@ addEventListener('load',function(){
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
-<script src="net-firebase.js?v=14"></script>
+<script src="net-firebase.js?v=15"></script>
 <script>
 (function(){
 'use strict';
@@ -1191,6 +1195,18 @@ const MATS={wood:{name:'Wood',c:'#c8894d',hp:150},stone:{name:'Stone',c:'#a7adb7
 const MATKEYS=['wood','stone','metal'];
 // bot skill is fixed (no difficulty setting): slow reactions, laggy tracking, wide misses
 const BOT={aimErr:0.1,react:0.85,buildCh:0.35,headCh:0.04,track:2.6,maxRange:0.75};
+/* ---- team upgrades: every win lets you pick one of three. It helps your whole team for as long as your win streak lasts.
+   ups: one letter per pick, e.g. 'ppa'. Saved with the streak (prog().run) and sent with your looks, so every game knows every team's ---- */
+const UP_MAX=3,UP_TEAM=4,UPS={
+  a:{n:'Armor',t:'Start every match with +15 shield',c:'#4fa8ff',i:'M20 4l13 5v10c0 9-6 14-13 17C13 33 7 28 7 19V9z'},
+  h:{n:'Medic',t:'Heal 1 health a second when nobody hits you for 5 seconds',c:'#5be08a',i:'M16 6h8v10h10v8H24v10h-8V24H6v-8h10z'},
+  p:{n:'Firepower',t:'+5% damage',c:'#ff6b4a',i:'M22 3L8 22h10l-3 15 17-21H21z'},
+  s:{n:'Fast feet',t:'Move 3% faster',c:'#ffd23f',i:'M6 8l12 12L6 32h9l12-12L15 8zm13 0l12 12-12 12h5l11-12L24 8z'},
+  r:{n:'Quick hands',t:'Reload 8% faster',c:'#c58bff',i:'M20 6a14 14 0 1 0 14 14h-5a9 9 0 1 1-9-9v6l10-8-10-8z'},
+  t:{n:'Tough',t:'Take 4% less damage from enemies',c:'#c9ced4',i:'M8 8h24v8H8zm0 10h11v7H8zm13 0h11v7H21zM8 27h24v7H8z'}};
+const upCount=(u,k)=>Math.min(UP_MAX,String(u||'').split(k).length-1),cleanUps=u=>typeof u==='string'&&u.length<=UP_MAX*6&&/^[ahpsrt]*$/.test(u)?u:'';
+const upText=u=>Object.keys(UPS).filter(k=>upCount(u,k)).map(k=>UPS[k].n+(upCount(u,k)>1?' '+upCount(u,k):'')).join(', ');
+const upOf=(f,k)=>G&&G.ups&&f&&G.ups[f.team]?G.ups[f.team][k]||0:0;   // how many of them this fighter's team has
 // BOT is how bots fight each other (it sets how long a match lasts). Players get BOT_MIN, and every win in a row moves it towards BOT_TOP, at 10 wins.
 // Extraction keeps BOT: its soldiers come in groups and were balanced for that
 const BOT_MIN={aimErr:0.058,react:0.5,buildCh:0.65,headCh:0.13,track:4.5,maxRange:0.9},BOT_TOP={aimErr:0.03,react:0.25,buildCh:0.9,headCh:0.26,track:7,maxRange:1};
@@ -1200,11 +1216,11 @@ const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
 // rebindable keys: [action, label, default]. Saved as S.keys = {action: KeyboardEvent.code}
 const KEY_ACTIONS=[['forward','Move forward','KeyW'],['back','Move back','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['jump','Jump / glider','Space'],
   ['interact','Open / pick up / revive','KeyE'],['reload','Reload','KeyR'],['wall','Build wall','KeyQ'],['floor','Build floor','KeyF'],['ramp','Build ramp','KeyC'],['build','Build mode on/off','KeyB'],
-  ['material','Swap material','KeyG'],['map','Map','KeyM'],['inv','Inventory','Tab'],['emote','Emote','KeyV'],['ping','Ping (hold for more)','KeyZ'],['edit','Edit a wall','KeyX'],['crouch','Crouch (hold)','ShiftLeft'],['sprint','Sprint (or tap forward twice)','KeyN'],['prone','Lie down','KeyH'],['view','First / third person','KeyT'],['clip','Save the last 15 seconds as a video','KeyK'],
+  ['material','Swap material','KeyG'],['map','Map','KeyM'],['inv','Inventory','Tab'],['emote','Emote','KeyV'],['ping','Ping (hold for more)','KeyZ'],['edit','Edit a wall','KeyX'],['crouch','Crouch (hold)','ShiftLeft'],['sprint','Sprint (or tap forward twice)','KeyN'],['prone','Lie down','KeyH'],['view','First / third person','KeyT'],['clip','Save the last 15 seconds as a video','KeyK'],['voice','Mute / unmute your microphone','KeyL'],
   ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6']];
 const KEY_DEF=Object.fromEntries(KEY_ACTIONS.map(a=>[a[0],a[2]]));
 // keys added later: if a player already uses that key for something else, take a free one
-if(S.keys)for(const a of ['ping','edit','sprint','prone'])if(!S.keys[a]&&Object.values(S.keys).includes(KEY_DEF[a]))S.keys[a]=['KeyJ','KeyY','KeyU','KeyK','KeyL'].find(k=>!Object.values(S.keys).includes(k));
+if(S.keys)for(const a of ['ping','edit','sprint','prone','voice'])if(!S.keys[a]&&Object.values(S.keys).includes(KEY_DEF[a]))S.keys[a]=['KeyJ','KeyY','KeyU','KeyK','KeyL'].find(k=>!Object.values(S.keys).includes(k));
 const KB=a=>(S.keys&&typeof S.keys[a]==='string'&&S.keys[a])||KEY_DEF[a];
 function keyName(c){
   const n={Space:'Space',ShiftLeft:'L-Shift',ShiftRight:'R-Shift',ControlLeft:'L-Ctrl',ControlRight:'R-Ctrl',AltLeft:'L-Alt',AltRight:'R-Alt',Tab:'Tab',CapsLock:'Caps',Backquote:'`',
@@ -3822,7 +3838,7 @@ function fireWeapon(f,o,dir,spread){
 function startReload(f){
   const it=curItem(f);if(!it||it.kind!=='weapon'||f.reload)return;const W=WEAPONS[it.id];
   if(it.ammoIn>=W.mag)return;if(f.isPlayer&&f.ammo[W.ammo]<=0){sfx('click');return;}
-  f.reload={t:0,total:W.reload*(1-0.05*it.rarity)};if(f.isPlayer)sfx('reload',0.6);
+  f.reload={t:0,total:W.reload*(1-0.05*it.rarity)*(1-0.08*upOf(f,'r'))};if(f.isPlayer)sfx('reload',0.6);
 }
 // fills up a gun that is at least a third empty, after four quiet seconds with nobody close by
 function smartReload(p){
@@ -3850,7 +3866,8 @@ function hurt(t,amt,by,o={}){
   if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fire
   if(t.boss&&by&&by.isBot)amt*=0.3;   // the bosses are for you, not for the bots
   if(G.raid&&by&&by.team===GUARDS&&t.isBot)amt*=0.35;   // so rival raiders live long enough to race you to the exits
-  amt=Math.max(1,Math.round(amt));
+  if(by&&by!==t){if(!by.isRemote)amt*=1+0.05*upOf(by,'p');if(!t.isRemote)amt*=1-0.04*upOf(t,'t');}   // each game adds only its own fighters' upgrades, so nothing counts twice
+  t.hitAt=G.time;amt=Math.max(1,Math.round(amt));
   if(t.isRemote){ // fighters run by another player's game own their own health: tell that game, show feedback locally
     if(by&&by.isPlayer){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':'#ffffff',o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);t.flinchT=0.2;}
     if(G.online&&sharesFor(by))netEv(evBy(by,{k:'hit',to:t.netId,d:amt,h:!!o.head,w:o.weapon||'Pickaxe'}));   // you, or a bot this game runs
@@ -3910,7 +3927,7 @@ function tickDowned(dt){
 }
 function eliminate(t,by,o){
   if(t.car)exitCar(t);
-  G.lastOut=t;t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
+  G.lastOut=t;if(backOn())t.lostKit=kitPack(t);t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
   if(G.raid){if(t.spoils&&purse(t)&&(!t.isPlayer||G.online))dropItem({kind:'spoil',id:'sack',v:purse(t)},t.pos,1,t);if(t.boss)bossDown(t,by);}
   if(!G.duel){for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
@@ -3919,7 +3936,7 @@ function eliminate(t,by,o){
   for(const k of MATKEYS)if(t.mats[k]>=10)dropItem({kind:'mats',type:k,count:Math.min(t.mats[k],t.isPlayer?999:100)},t.pos,1.4,t);}
   if(sharesFor(t))netEv(evBy(t,{k:'dead',by:by&&by!==t&&by.netId?by.netId:null,w:o.weapon||null,how:o.storm?'storm':o.fall?'fall':'',r:G.duel?G.duel.n:0}));
   let txt;
-  if(by&&by!==t){by.kills++;if(by.ai&&rng()<0.35)setTimeout(()=>{if(by.alive&&by.ai.mode!=='fight'&&by.onGround){by.emoteT=3;by.emoteId=EMOTES[rng()*EMOTES.length|0].id;}},900);txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(t.name)}</b> · ${o.weapon||'Pickaxe'}`;
+  if(by&&by!==t){by.kills++;killBack(by,t);if(by.ai&&rng()<0.35)setTimeout(()=>{if(by.alive&&by.ai.mode!=='fight'&&by.onGround){by.emoteT=3;by.emoteId=EMOTES[rng()*EMOTES.length|0].id;}},900);txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(t.name)}</b> · ${o.weapon||'Pickaxe'}`;
     if(by.isPlayer){showElim(t.name);sfx('elim',0.8);questEvent('kill');masteryKill(o.weapon);if(by.kills>1)questEvent('multi',by.kills===2?2:1);}}
   else if(o.storm)txt=`<b>${esc(t.name)}</b> was swallowed by the ${G.stormType.name}`;
   else if(o.fall)txt=`<b>${esc(t.name)}</b> took a hard landing`;
@@ -3939,10 +3956,33 @@ function checkTeamEnd(){
     G.lost=true;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);return;}
   const p=G.player,alive=G.fighters.filter(f=>f.alive),mine=alive.filter(f=>f.team===p.team);
   if(!mine.length){G.lost=true;G.placement=teamsAlive()+1;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);return;}
-  if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name);}
+  if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name+(backOn()?` · ${backNeed(p)>1?backNeed(p)+' team eliminations bring':'A team elimination brings'} you back`:''),5);}
   if(mine.length===alive.length){G.won=true;G.placement=1;const g=G,show=p.alive&&!p.down&&p.state==='ground';
     if(show)victoryShow(G.teamSize>1?'YOUR TEAM WINS':'LAST ONE STANDING');
     setTimeout(()=>{if(G===g)endMatch(true);},show?VIC_T*1000:1300);}
+}
+/* ---- teammates bring you back: when you're out, eliminations by your team return you from the sky next to whoever got them, with the guns you had.
+   The first time takes one elimination, the next time two, and so on, so a match still ends. Only for teams with a real player in them.
+   Everybody counts along, but only the game that owns a fighter brings them back and tells the others ---- */
+const backOn=()=>!!G&&G.teamSize>1&&!(G.raid||G.duel||G.training||G.ev||G.edit||G.lounge||G.replay||G.custom);
+const backNeed=f=>(f.backs||0)+1-(f.backN||0);
+function killBack(by,t){
+  if(!backOn()||!by.alive||by.team===t.team||!G.fighters.some(f=>!f.isBot&&f.team===by.team))return;
+  for(const f of G.fighters){if(f.alive||f.isRemote||f===t||f.team!==by.team||f.backAt)continue;
+    f.backN=(f.backN||0)+1;if(backNeed(f)<1){f.backAt=G.time+1.5;f.backBy=by;}else if(f.isPlayer)notify(`${by.name} got one! ${backNeed(f)} more to bring you back`,3);}
+}
+function backTick(){for(const f of G.fighters)if(f.backAt&&G.time>=f.backAt){const by=f.backBy;f.backAt=0;if(G.won||G.lost||G.over)continue;
+  const m=by.alive?by:G.fighters.find(x=>x.alive&&x.team===f.team);if(m)comeBack(f,m);}}
+function comeBack(f,by){   // by: who brought them back
+  Object.assign(f,{alive:true,down:false,state:'fall',hp:100,shield:f.isRemote?0:15*upOf(f,'a'),reload:null,using:null,reviving:null,buildMode:false,crouch:false,prone:false,sprint:false,deathT:0,emoteT:0,bloom:0,inStorm:false,fireCd:0,backN:0,backs:(f.backs||0)+1});
+  f.model.group.visible=true;if(!rayTargets.includes(f.hitbox))rayTargets.push(f.hitbox);
+  feed(`<b>${esc(by?by.name:'A teammate')}</b> brought <b>${esc(f.name)}</b> back`,f.team===G.player.team);
+  if(f.isRemote){f.gotState=false;return;}
+  const a=rng()*6.283;f.pos.set(by.pos.x+Math.cos(a)*5,by.pos.y+45,by.pos.z+Math.sin(a)*5);f.vel.set(0,-4,0);
+  kitGive(f,f.lostKit||'');f.sel=Math.max(0,f.slots.findIndex((x,i)=>i&&x&&x.kind==='weapon'));updateHeld(f);
+  if(f.ai){f.ai=makeBotAI();f.ai.lp.copy(f.pos);f.ai.land.set(by.pos.x+Math.cos(a)*5,0,by.pos.z+Math.sin(a)*5);}
+  if(f.isPlayer){G.spectate=null;notify(by.name+' brought you back!',3);sfx('revive',1);}
+  if(sharesFor(f))netEv(evBy(f,{k:'back',by:by.netId||null}));
 }
 function victoryShow(txt){const p=G.player;if(p.car)exitCar(p);G.vic=0;openInv(false);closeWheel();$('mapOverlay').classList.add('hidden');p.buildMode=false;p.reload=p.using=p.reviving=null;ghost.visible=false;updateHeld(p);$('hud').classList.add('vic');
   const q=G.vq={t:0,shot:0,out:G.raid||!G.lastOut||G.lastOut.team===p.team?null:G.lastOut.pos.clone(),fw:[],next:0};if(!q.out)q.t=VIC_HERO;   // nobody to show: start with the winner
@@ -3994,7 +4034,7 @@ function remoteEliminate(f,byId,weapon,how,left){
   const by=byId===G.me?G.player:(byId?(G.remote.get(byId)||G.botsById.get(byId)||null):null);
   let txt;
   if(left)txt=`<b>${esc(f.name)}</b> left the match`;
-  else if(by){by.kills++;txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(f.name)}</b> · ${esc(weapon||'Pickaxe')}`;if(by.isPlayer){showElim(f.name);sfx('elim',0.8);questEvent('kill');masteryKill(weapon);if(by.kills>1)questEvent('multi',by.kills===2?2:1);}}
+  else if(by){by.kills++;killBack(by,f);txt=`<b>${esc(by.name)}</b> eliminated <b>${esc(f.name)}</b> · ${esc(weapon||'Pickaxe')}`;if(by.isPlayer){showElim(f.name);sfx('elim',0.8);questEvent('kill');masteryKill(weapon);if(by.kills>1)questEvent('multi',by.kills===2?2:1);}}
   else if(how==='storm')txt=`<b>${esc(f.name)}</b> was swallowed by the ${G.stormType.name}`;
   else if(how==='fall')txt=`<b>${esc(f.name)}</b> took a hard landing`;
   else txt=`<b>${esc(f.name)}</b> was eliminated`;
@@ -4240,7 +4280,7 @@ function updateBot(b,dt){
   if(b.down||G.duel&&!duelLive()){b.vel.x=b.vel.z=0;b.vel.y-=22*dt;physics(b,dt);return;}
   tickReloadUse(b,dt);
   ai.think-=dt;if(ai.think<=0){ai.think=0.2+rng()*0.12;botThink(b);}
-  let wx=0,wz=0,speed=6.4,jump=false;if(b.using)speed=2.4;
+  let wx=0,wz=0,speed=6.4*(1+0.03*upOf(b,'s')),jump=false;if(b.using)speed=2.4;
   const fwd={x:-Math.sin(b.yaw),z:-Math.cos(b.yaw)},right={x:Math.cos(b.yaw),z:-Math.sin(b.yaw)};
   if(ai.mode==='fight'||(ai.revive&&(!ai.revive.alive||!ai.revive.down))){ai.revive=null;ai.revT=0;}
   else if(!ai.revive&&G.teamSize>1&&(ai.revScan=(ai.revScan||0)-dt)<=0){ai.revScan=0.5;ai.revive=G.fighters.find(f=>f!==b&&f.alive&&f.down&&f.team===b.team&&hdist(f.pos,b.pos)<80)||null;ai.revT=0;}
@@ -4512,7 +4552,7 @@ function startMatch(opts={}){
     G.bus={start,end,dir,len,t:0,speed:26,pos:start.clone()};
     // fighters
     const run=R||cm||opts.training||opts.event||opts.raid?null:takeRun(online?'o':'b');G.run=run;
-    const pl=makeFighter(myName(),true,run?Object.assign(lookColors(),{streak:run.n}):lookColors());if(isChamp(pl.name)&&NET.user)champCrown(pl.model);
+    const pl=makeFighter(myName(),true,run?Object.assign(lookColors(),{streak:run.n,ups:run.ups}):lookColors());if(isChamp(pl.name)&&NET.user)champCrown(pl.model);
     if(R){G.replay=R;pl.alive=false;pl.team=-1;pl.state='ground';pl.deathT=9;rayTargets=rayTargets.filter(m=>m!==pl.hitbox);}   // the viewer isn't in the match
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;if(!R)G.fighters.push(pl);
     notifyT=0;   // don't carry a message over from the last match
@@ -4563,7 +4603,7 @@ function startMatch(opts={}){
     if(opts.raid)withSeed(seed^0x20ae,raidStart);
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     let mi=0;for(const f of G.fighters)if(f!==pl&&f.team===pl.team){f.mc=MATE_COLS[mi++%4];f.model.group.add(teamTag(f.name,f.mc));}   // teammates get a name over their head
-    buildTeamPanel();
+    buildTeamPanel();if(run)upStart();
     for(const id in WEAPONS)for(let r=0;r<5;r++)gunPic(id,r);for(const t in AMMO)roundPic(t);outfitThumb(prog().outfit,'',true);for(const e of EMOTES)if(prog().eOwned[e.id])outfitThumb('default',e.id);   // drawn now, behind the loading screen, so picking up a gun never stutters
     $('loading').classList.add('hidden');document.body.classList.toggle('replaying',!!R);
     mode='game';renderNet();document.body.classList.remove('lobbyBg');
@@ -4609,7 +4649,7 @@ function endMatch(won){
   questEvent('play');if(G.placement<=10)questEvent('top10');if(won)questEvent('win');
   const rk=addRank(G.placement,total,p.kills,won);addHistory({m:G.map.id,p:G.placement,n:total,k:p.kills,d:Math.round(G.stats.dmg),w:won?1:0,s:G.teamSize,r:rk.d});
   if(won)prog().lastWin={k:p.kills,m:G.map.id,s:G.teamSize,nb:G.nb,t:Date.now()};
-  const run=G.run;let runTxt='';if(run&&won){const kit=kitPack(p);prog().run[run.k]={n:run.n+1,kit};runTxt=`Win streak: <b>${run.n+1}</b>${kit?` · You keep this loadout for your next ${run.k==='o'?'online match':'bot match'}`:''}<br>`;}else if(run&&run.n)runTxt=`Your win streak ended at <b>${run.n}</b><br>`;
+  const run=G.run;let runTxt='';if(run&&won){const kit=kitPack(p);prog().run[run.k]={n:run.n+1,kit,ups:run.ups,offer:upOffer(run)};runTxt=`Win streak: <b>${run.n+1}</b>${kit?` · You keep this loadout for your next ${run.k==='o'?'online match':'bot match'}`:''}<br>`;}else if(run&&run.n)runTxt=`Your win streak ended at <b>${run.n}</b><br>`;
   saveProg();
   $('endTitle').textContent='#'+G.placement;
   $('endSub').textContent=won?(G.teamSize>1?'YOUR TEAM WINS':'LAST ONE STANDING'):G.placement<=5?'SO CLOSE — TOP 5!':'ELIMINATED';
@@ -4617,7 +4657,7 @@ function endMatch(won){
   $('endStats').innerHTML=st.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
   const qd=G.questsDone||[];
   const rp=prog().season.rp;$('endQuests').innerHTML=runTxt+`${rankTag(rp)} ${rk.d>=0?'+':''}${rk.d} points${rk.c?` · New rank! <i class="coin"></i> +${rk.c}`:rp<1500?` · ${100-rp%100} to the next one`:''}<br>`+(lv1>lv0?`Level up! <b>${lv0} › ${lv1}</b><br>`:'')+(qd.length?qd.map(q=>`Quest complete: ${esc(q[0])} <span style="white-space:nowrap">· <i class="coin"></i> +${q[1]}</span>`).join('<br>'):'');
-  if(won||rk.c){sfx('win',0.8);confetti();}
+  if(won||rk.c){sfx('win',0.8);confetti();}if(run&&won)setTimeout(showUps,900);
   $('pause').classList.add('hidden');$('endScreen').classList.remove('hidden');showAd($('adEnd'),AD_SLOTS[1]);
   if(document.pointerLockElement)document.exitPointerLock();
   if(TOUCH)setLocked(false);
@@ -4949,7 +4989,7 @@ function updatePlayer(dt){
   if(pressed[KB('interact')]&&!rv&&!riding){const t=findInteract(p);if(t){if(t.type==='vault'){if(p.keys>0)openVault(t.vt,p);else{notify('Locked. Find a keycard in a crate or a supply drop',2.5);sfx('click');}}else if(t.type==='chest')openChest(t.c,p);else if(t.type==='car'){enterCar(p,t.v,freeSeat(t.v,p));return;}else pickupItem(p,t.it);}}
   tickReloadUse(p,dt);
   const ads=isADS();
-  const speed=7*(p.sprint&&mz>0.5?1.35:1)*(p.prone?0.28:1)*(p.using?0.45:1)*(ads?0.65:1)*(p.inWater?0.6:1)*(p.crouch?0.5:1)*(p.inStorm&&G.storm.type.slow?0.7:1);
+  const speed=7*(1+0.03*upOf(p,'s'))*(p.sprint&&mz>0.5?1.35:1)*(p.prone?0.28:1)*(p.using?0.45:1)*(ads?0.65:1)*(p.inWater?0.6:1)*(p.crouch?0.5:1)*(p.inStorm&&G.storm.type.slow?0.7:1);
   if(!riding){if(p.onGround){p.vel.x=wx*speed;p.vel.z=wz*speed;if(pressed[KB('jump')]){p.vel.y=8.4;sfx('jump',0.25);}}
   else{const k=Math.min(1,dt*4);p.vel.x=lerp(p.vel.x,wx*speed,k);p.vel.z=lerp(p.vel.z,wz*speed,k);}
   p.vel.y-=22*dt;const vy=p.vel.y;physics(p,dt);landDamage(p,vy);}
@@ -6781,7 +6821,7 @@ function updateGame(dt){
   if(G.duel)duelTick();
   if(G.replay)replayTick(dt);
   if(G.raid)raidTick(dt);updateStorm(dt);updateDrops(dt);vaultTick(dt);wxTick(dt);
-  updatePlayer(dt);bountyTick(dt);if(G.tut)tutTick(dt);
+  updatePlayer(dt);bountyTick(dt);if(G.ups)upTick(dt);backTick();if(G.tut)tutTick(dt);
   G.tick=(G.tick||0)+1;
   for(let i=0;i<G.fighters.length;i++){const f=G.fighters[i];if(!f.ai||!f.alive)continue;   // bots far away think and move every second frame, with double steps
     f.lagT=(f.lagT||0)+dt;if((G.tick+i)%2&&f.ai.mode!=='fight'&&f.pos.distanceToSquared(camera.position)>12000)continue;updateBot(f,f.lagT);f.lagT=0;}
@@ -6913,6 +6953,7 @@ function onNet(m){
       if(NET.authWait&&(!m.auto||m.ok)){const w=NET.authWait;NET.authWait=null;w(m);}
       if(mode==='lobby')refreshLobby();break;
     case 'social':onSocial(m);break;
+    case 'voice':onVoice(m);break;case 'sig':onSig(m).catch(e=>console.log('voice',e.message));break;case 'voiceNo':vcLeave();lobbyToast('You can\'t join voice right now. You may be muted.');break;
     case 'profile':onProfile(m);break;
     case 'role':ROLE=['mod','news','lead'].includes(m.r)?m.r:'';if(mode==='lobby')renderAdmin();checkMaint();break;
     case 'news':newsL=m.list.filter(n=>typeof n.m==='string'&&n.at&&n.end).sort((a,b)=>b.at-a.at);newsTick();break;
@@ -7016,7 +7057,7 @@ function takeOverBots(){
 const GUN_BY_NAME=Object.fromEntries(Object.values(WEAPONS).map(w=>[w.name,w]));
 function fairHit(f,e,to){
   if(!f||f.sus)return false;const W=GUN_BY_NAME[e.w],d=clamp(+e.d||0,0,300),dist=f.pos.distanceTo(to.pos),now=performance.now();
-  if(W?d>W.dmg*1.28*(e.h?W.head:1)+3||dist>W.range*1.15+20:dist>(e.w==='Pickaxe'?12:40)||e.w==='Pickaxe'&&d>30)return false;
+  if(W?d>W.dmg*1.28*(1+0.05*upOf(f,'p'))*(e.h?W.head:1)+3||dist>W.range*1.15+20:dist>(e.w==='Pickaxe'?12:40)||e.w==='Pickaxe'&&d>30)return false;
   f.dealt=Math.max(0,(f.dealt||0)-(now-(f.dealtT||now))*0.45)+d;f.dealtT=now;return f.dealt<=800;
 }
 function checkMove(f,x,z,st){
@@ -7072,6 +7113,7 @@ function onRemoteEvent(from,e){
     case 'esc':if(G.raid&&f&&f.alive)raidLeft(f,clamp(e.v|0,0,9999));break;
     case 'round':if(G.duel&&from===G.botHostId)duelResult(e);break;
     case 'dead':if(f&&!(G.duel&&e.r!==G.duel.n))remoteEliminate(f,e.by,e.w,e.how);break;
+    case 'back':if(f&&f.isRemote&&!f.alive&&!G.raid&&!G.duel)comeBack(f,e.by===G.me?G.player:G.remote.get(e.by)||G.botsById.get(e.by)||null);break;
     case 'down':if(f&&f.alive){f.down=true;f.downHp=100;feedDown(f,e.by===G.me?G.player:(e.by?(G.remote.get(e.by)||G.botsById.get(e.by)||null):null));}break;
     case 'revive':{const t=e.to===G.me?G.player:(amBotHost()?G.botsById.get(e.to):null);if(f&&t&&!t.isRemote)reviveFighter(t,f);break;}
   }
@@ -7802,7 +7844,7 @@ $('career').addEventListener('click',e=>{if(e.target.id==='pfBack')openProfile(n
 $('acctName').style.cursor='pointer';$('acctName').onclick=()=>openProfile(null);
 function renderPlayWidgets(){
   const p=prog(),lw=p.lastWin;let done=0;
-  const wr=myRun(runKind());$('lastWin').textContent=wr.n?`Win streak: ${wr.n}${wr.kit?' · Loadout kept for your next match':''} · Bots get tougher`:lw&&lw.t?`Last win: ${mapOf(lw.m).name} · ${lw.k|0} elim${lw.k===1?'':'s'}`:'';$('titleBtn').textContent=myTitle().name;
+  const wr=myRun(runKind());$('lastWin').textContent=wr.n?`Win streak: ${wr.n}${wr.kit?' · Loadout kept':''} · Bots get tougher${wr.ups?' · Team: '+upText(wr.ups):''}`:lw&&lw.t?`Last win: ${mapOf(lw.m).name} · ${lw.k|0} elim${lw.k===1?'':'s'}`:'';$('titleBtn').textContent=myTitle().name;
   $('wQuests').innerHTML=p.daily.list.map(q=>{const d=QUEST_POOL.find(x=>x.id===q.id);if(!d)return '';const goal=d.n[q.tier]||d.n[0];if(q.done)done++;
     return `<div class="wq${q.done?' done':''}"><div>${esc(d.text.replace('{n}',goal))}</div><span>${q.done?'✓':'<i class="coin"></i>'+(d.coins[q.tier]||d.coins[0])}</span><div class="qb"><i style="width:${Math.min(100,(q.prog||0)/goal*100)}%"></i></div></div>`;}).join('');
   $('wqDone').textContent=done+' / '+p.daily.list.length;
@@ -8124,7 +8166,7 @@ const styleOf=id=>cleanStyle(prog().style[id]);
    prog().run = {o, b}: online and bot lobbies count apart, so nobody farms bots for a loadout to take online. n: wins in a row, kit: the loadout as text.
    A match takes the streak out when it starts and only a win puts it back, so closing the tab can't save it ---- */
 const STREAK_COLS=[[10,'#ff9d2a','#fffbe0'],[5,'#a02bff','#ff9af5'],[3,'#2f6bff','#8ff4ff'],[1,'#ff5a1f','#ffd84a']],flameMats={},FLAME=new THREE.CylinderGeometry(0.72,0.52,1,24,1,true).translate(0,0.5,0),has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:''};}
+function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:'',ups:cleanUps(r&&r.ups),offer:r&&typeof r.offer==='string'&&/^[ahpsrt]{1,3}(,[ahpsrt]{1,3}){0,20}$/.test(r.offer)?r.offer:''};}
 const runKind=()=>S.mode==='online'||NET.social.party&&NET.social.party.members.length>1?'o':'b';
 const kitPack=p=>p.slots.some((s,i)=>i&&s)?JSON.stringify([p.slots.slice(1).map(s=>!s?0:s.kind==='weapon'?['w',s.id,s.rarity,s.ammoIn]:s.kind==='heal'?['h',s.id,s.count]:0),p.ammo]):'';
 function kitGive(p,kit){   // true when there was something to give. The text comes from the saved account, so every value is checked
@@ -8132,7 +8174,30 @@ function kitGive(p,kit){   // true when there was something to give. The text co
   d[0].slice(0,5).forEach((q,i)=>{if(!Array.isArray(q))return;const it=q[0]==='w'&&has(WEAPONS,q[1])?{kind:'weapon',id:q[1],rarity:num(q[2],0,4),ammoIn:num(q[3],0,WEAPONS[q[1]].mag)}:q[0]==='h'&&has(HEALS,q[1])?{kind:'heal',id:q[1],count:num(q[2],1,HEALS[q[1]].max)}:null;if(it){p.slots[i+1]=it;got=true;}});
   for(const t in p.ammo)p.ammo[t]=num(d[1]&&d[1][t],0,999);return got;
 }
-function takeRun(k){const r=myRun(k);prog().run[k]={n:0,kit:''};if(r.n||r.kit)saveProg();return {k,n:r.n,kit:r.kit};}
+function takeRun(k){const r=myRun(k);prog().run[k]={n:0,kit:''};if(r.n||r.kit)saveProg();return Object.assign({k},r);}
+function upOffer(run){   // three different ones you can still improve. An offer you haven't used yet waits in front
+  const q=mulberry(G.seed^0x0ffe2),L=Object.keys(UPS).filter(k=>upCount(run.ups,k)<UP_MAX).map(k=>[q(),k]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(a=>a[1]).join('');
+  return [run.offer,L].filter(Boolean).join(',');
+}
+function showUps(){   // after a win, and in the lobby when one is still waiting
+  const k=['o','b'].find(k=>myRun(k).offer),box=$('upBox');box.classList.toggle('hidden',!k);if(!k)return;
+  const run=myRun(k),L=run.offer.split(',')[0];
+  $('upCards').innerHTML=[...L].map(c=>{const u=UPS[c],n=upCount(run.ups,c);return `<button data-u="${c}" ${n>=UP_MAX?'disabled':''} style="--c:${u.c}"><svg viewBox="0 0 40 40"><path d="${u.i}"/></svg><b>${u.n}</b><span>${u.t}</span><i>${'●'.repeat(Math.min(UP_MAX,n+1))+'○'.repeat(Math.max(0,UP_MAX-n-1))}</i></button>`;}).join('');
+  $('upSub').textContent=`It helps your whole team in ${k==='o'?'online matches':'bot matches'} until you lose.`;$('upNow').textContent=run.ups?'You have: '+upText(run.ups):'';
+}
+function pickUp(c){
+  const k=['o','b'].find(k=>myRun(k).offer);if(!k)return;const run=myRun(k),L=run.offer.split(',');if(!L[0].includes(c)||upCount(run.ups,c)>=UP_MAX)return;
+  run.ups+=c;run.offer=L.slice(1).filter(x=>[...x].some(y=>upCount(run.ups,y)<UP_MAX)).join(',');saveProg();sfx('open',0.6);showUps();if(mode==='lobby')refreshLobby();
+}
+$('upCards').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)pickUp(b.dataset.u);});
+function upStart(){   // adds up every real player's picks, team by team
+  G.ups={};for(const f of G.fighters){if(f.isBot)continue;const u=cleanUps(f.looks&&f.looks.ups);if(!u)continue;const t=G.ups[f.team]=G.ups[f.team]||{};for(const k in UPS)t[k]=Math.min(UP_TEAM,(t[k]||0)+upCount(u,k));}
+  for(const f of G.fighters)if(!f.isRemote&&upOf(f,'a'))f.shield=Math.max(f.shield,15*upOf(f,'a'));
+  const t=G.ups[G.player.team];if(t)feed('<b>Team upgrades:</b> '+Object.keys(t).filter(k=>t[k]).map(k=>UPS[k].n+(t[k]>1?' '+t[k]:'')).join(', '),true);
+}
+function upTick(dt){   // Medic
+  for(const f of G.fighters){const n=upOf(f,'h');if(n&&f.alive&&!f.down&&!f.isRemote&&f.hp<100&&G.time-(f.hitAt||-9)>5)f.hp=Math.min(100,f.hp+n*dt);}
+}
 function streakFlame(model,n){   // one ring of flames and a soft glow; more wins: taller, brighter and another colour
   n=clamp(Math.floor(Number(n)||0),0,10);if(!n)return;
   const c=STREAK_COLS.find(q=>n>=q[0]),m=flameMats[n]||(flameMats[n]=[new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:{value:0},a:{value:new THREE.Color(c[1])},b:{value:new THREE.Color(c[2])},o:{value:0.6+n*0.03}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -8142,7 +8207,7 @@ void main(){float k=s(vec2(u.x*11.,u.y*2.-t*1.5),11.)*.65+s(vec2(u.x*23.,u.y*4.-
     new THREE.SpriteMaterial({map:glowTex,color:c[1],transparent:true,opacity:0.16+n*0.03,depthWrite:false,blending:THREE.AdditiveBlending})]);
   const g=new THREE.Group(),f=new THREE.Mesh(FLAME,m[0]),q=new THREE.Sprite(m[1]);f.scale.set(1,1.1+n*0.24,1);f.onBeforeRender=()=>{m[0].uniforms.t.value=performance.now()/1000%600;};q.position.y=1;q.scale.setScalar(2.6+n*0.12);g.add(f,q);model.group.add(g);model.flame=g;
 }
-const lookColors=()=>({streak:myRun('o').n,hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip,pet:prog().petEquip,wrap:prog().wEquip,title:myTitle().id,style:styleOf(prog().outfit),banner:cleanBanner(prog().banner)});
+const lookColors=()=>({streak:myRun('o').n,ups:myRun('o').ups,hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip,pet:prog().petEquip,wrap:prog().wEquip,title:myTitle().id,style:styleOf(prog().outfit),banner:cleanBanner(prog().banner)});
 /* ---- invite a friend: ?i=<username> in the link. Both players get the Twin Comet skin after an online match together (the database rules check it) ---- */
 {const q=new URLSearchParams(location.search),by=q.get('i');if(by!==null){if(/^[A-Za-z0-9_]{3,16}$/.test(by)){S.ref=by;persist();}q.delete('i');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}}}
 $('invC').onclick=()=>{const i=$('invL');i.select();const ok=()=>lobbyToast('Link copied. Send it to a friend!');if(navigator.clipboard)navigator.clipboard.writeText(i.value).then(ok,()=>{document.execCommand('copy');ok();});else{document.execCommand('copy');ok();}};
@@ -8185,6 +8250,65 @@ function sendChat(){
   if(chatAt.length>=5)return lobbyToast('Slow down a little');chatAt.push(n);$('chatIn').value='';netSend({t:'chat',m:t});
 }
 $('chatGo').onclick=sendChat;$('chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+/* ---- voice chat for your party. The sound goes straight from browser to browser (WebRTC); net-firebase.js only passes the notes that connect them.
+   Nothing starts until you press Join voice. ids: who is in the voice chat, peers: uid -> {pc, el (plays them), an (how loud)}
+   shortcut: no relay server, so on some school or work networks two players can't connect; a paid TURN server would fix that ---- */
+const VC={on:false,mute:false,L:null,ids:[],peers:new Map(),hush:new Set(),loud:new Set(),mic:null,an:null,tries:{}};
+const vcCan=()=>!!(window.RTCPeerConnection&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)&&!(document.featurePolicy&&document.featurePolicy.allowsFeature&&!document.featurePolicy.allowsFeature('microphone'));
+const vcMe=()=>NET.social.party?NET.social.party.me:'',vcName=u=>{const P=NET.social.party,x=P&&P.members.find(x=>x.uid===u);return x?x.name:'';};
+function vcRow(P){
+  if(!VC.L||S.chat===0||!vcCan())return '';const b=(a,u,t,y)=>`<button class="btn inv${y?' y':''}" data-a="${a}" data-u="${esc(u)}">${t}</button>`,o=VC.ids.filter(u=>u!==P.me&&vcName(u));
+  return `<div style="margin-top:6px">${VC.on?b('vcm','',VC.mute?'Unmute':'Mute')+b('vc','','Leave voice'):b('vc','','Join voice',1)}${o.map(u=>VC.on?b('vcp',u,(VC.hush.has(u)?'✕ ':VC.loud.has(u)?'● ':'')+esc(vcName(u))):`<small>${esc(vcName(u))} </small>`).join('')}${o.length&&!VC.on?'<small>in voice</small>':''}</div>`;
+}
+function vcShow(){
+  const on=VC.on&&mode==='game',me=vcMe();$('vcBar').classList.toggle('hidden',!on);
+  if(on){const h=`<button id="vcMic" class="${VC.mute?'off':VC.loud.has(me)?'loud':''}" aria-label="${VC.mute?'Unmute':'Mute'}"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3zM6 11H4a8 8 0 0 0 7 7.9V22h2v-3.1A8 8 0 0 0 20 11h-2a6 6 0 0 1-12 0z"/>${VC.mute?'<path d="M3 2l19 19-1.5 1.5L1.5 3.5z"/>':''}</svg></button>`+[...VC.loud].filter(u=>u!==me&&!VC.hush.has(u)).map(u=>`<b>${esc(vcName(u))}</b>`).join('');if($('vcBar').innerHTML!==h&&VC.h!==h){VC.h=h;$('vcBar').innerHTML=h;}}
+  else if(mode==='lobby')refreshSocial();
+}
+$('vcBar').addEventListener('click',e=>{if(e.target.closest('#vcMic'))vcMute();});
+document.addEventListener('keydown',e=>{if(VC.on&&!e.repeat&&e.code===KB('voice')&&mode==='game'&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName||''))vcMute();});
+function vcMute(){if(!VC.on)return;VC.mute=!VC.mute;for(const t of VC.mic.getTracks())t.enabled=!VC.mute;if(mode==='game')notify(VC.mute?'Microphone off':'Microphone on',1.5);vcShow();}
+function vcMeter(stream){try{initAudio();const a=AC.createAnalyser();a.fftSize=512;const s=AC.createMediaStreamSource(stream);s.connect(a);a.src=s;return a;}catch(e){return null;}}
+async function vcJoin(){
+  if(VC.on||VC.wait||!VC.L)return;VC.wait=true;
+  try{VC.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});}
+  catch(e){VC.wait=false;return lobbyToast(e.name==='NotFoundError'?'No microphone found':'Allow the microphone for this page to use voice chat');}
+  VC.wait=false;if(!VC.L){for(const t of VC.mic.getTracks())t.stop();return;}
+  VC.on=true;VC.mute=false;VC.tries={};VC.an=vcMeter(VC.mic);VC.t=setInterval(vcTick,150);netSend({t:'voiceOn'});vcShow();
+}
+function vcDrop(u){const q=VC.peers.get(u);if(!q)return;VC.peers.delete(u);q.pc.onconnectionstatechange=q.pc.ontrack=null;q.pc.close();q.el.srcObject=null;if(q.an)q.an.src.disconnect();VC.loud.delete(u);}
+function vcLeave(){
+  if(!VC.on)return;VC.on=false;clearInterval(VC.t);for(const u of [...VC.peers.keys()])vcDrop(u);for(const t of VC.mic.getTracks())t.stop();if(VC.an)VC.an.src.disconnect();VC.mic=VC.an=null;VC.loud.clear();netSend({t:'voiceOff'});vcShow();
+}
+function onVoice(m){   // who is in it, or another party (or none)
+  if(m.leader!==VC.L){for(const u of [...VC.peers.keys()])vcDrop(u);VC.L=m.leader;clearTimeout(VC.gone);if(VC.on){if(m.leader)netSend({t:'voiceOn'});else VC.gone=setTimeout(vcLeave,4000);}}   // a new leader means a new party: join that one
+  VC.ids=m.on;const me=vcMe();
+  for(const u of [...VC.peers.keys()])if(!m.on.includes(u))vcDrop(u);
+  if(VC.on&&m.on.includes(me))for(const u of m.on)if(me<u&&vcName(u)&&!VC.peers.has(u))vcCall(u);   // the smaller id calls, so they never call each other at once
+  vcShow();
+}
+function vcPeer(u){
+  vcDrop(u);const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]}),el=new Audio(),q={pc,el,an:null};el.autoplay=true;el.muted=VC.hush.has(u);VC.peers.set(u,q);
+  for(const t of VC.mic.getTracks())pc.addTrack(t,VC.mic);
+  pc.ontrack=e=>{el.srcObject=e.streams[0]||new MediaStream([e.track]);el.play().catch(()=>{});q.an=vcMeter(el.srcObject);};
+  pc.onconnectionstatechange=()=>{if(pc.connectionState!=='failed')return;vcDrop(u);if(!VC.on||!VC.ids.includes(u))return;
+    if((VC.tries[u]=(VC.tries[u]||0)+1)>2){const t='Voice could not connect to '+vcName(u);mode==='game'?notify(t,4):lobbyToast(t);}else if(vcMe()<u)setTimeout(()=>{if(VC.on&&VC.ids.includes(u)&&!VC.peers.has(u))vcCall(u);},2000);};
+  return q;
+}
+// one note with everything in it: wait until the browser knows its own addresses
+async function vcSend(u,q){await new Promise(r=>{if(q.pc.iceGatheringState==='complete')return r();q.pc.addEventListener('icegatheringstatechange',()=>{if(q.pc.iceGatheringState==='complete')r();});setTimeout(r,2500);});if(VC.peers.get(u)===q)netSend({t:'sig',to:u,d:JSON.stringify(q.pc.localDescription)});}
+async function vcCall(u){const q=vcPeer(u);try{await q.pc.setLocalDescription(await q.pc.createOffer());await vcSend(u,q);}catch(e){if(VC.peers.get(u)===q)vcDrop(u);}}
+async function onSig(m){
+  if(!VC.on||!vcName(m.u))return;let d;try{d=JSON.parse(m.d);}catch(e){return;}if(!d||typeof d.sdp!=='string')return;
+  if(d.type==='offer'&&m.u<vcMe()){const q=vcPeer(m.u);await q.pc.setRemoteDescription(d);await q.pc.setLocalDescription(await q.pc.createAnswer());await vcSend(m.u,q);}
+  else if(d.type==='answer'){const q=VC.peers.get(m.u);if(q&&q.pc.signalingState==='have-local-offer')await q.pc.setRemoteDescription(d);}
+}
+function vcTick(){   // who is talking
+  if(S.chat===0)return vcLeave();const b=new Uint8Array(256),me=vcMe();let ch=mode!==VC.m;VC.m=mode;
+  for(const [u,a] of [[me,VC.mute?null:VC.an],...[...VC.peers].map(([u,q])=>[u,q.an])]){let s=0;if(a){a.getByteTimeDomainData(b);for(const x of b)s=Math.max(s,Math.abs(x-128));}
+    const was=VC.loud.has(u),q=VC['q'+u]=s>7?4:Math.max(0,(VC['q'+u]||0)-1);if(was!==q>0){q>0?VC.loud.add(u):VC.loud.delete(u);ch=true;}}
+  if(ch)vcShow();
+}
 /* ---- status: what your friends see next to your name ---- */
 const STS={lobby:'Online',lfg:'Looking for a party',busy:'Busy',away:'Away',bots:'In a bot match',event:'At the live event',lounge:'In the lounge',match:'In a match'};let seenT=Date.now();
 for(const ev of ['pointerdown','pointermove','keydown'])addEventListener(ev,()=>{seenT=Date.now();},{passive:true});
@@ -8223,7 +8347,7 @@ function refreshSocial(){
   // friends who are online now, one click away from your party; and invites pop up whatever page you're on
   const free=leader&&!(P&&P.members.length>3)?fr.filter(f=>f.on&&f.st!=='match'&&f.st!=='busy'&&!inP(f.uid)).slice(0,3):[];
   $('partyBar').classList.toggle('hidden',!team&&!free.length);
-  $('partyBar').innerHTML=(team?'<div><b>Party:</b> '+P.members.map(x=>esc(x.name)+(x.off?' (reconnecting)':x.uid===P.leader?' ★':x.ready?' ✓':'')).join(' · ')+'</div>':'')+(free.length?`<div${team?' style="margin-top:6px"':''}>${free.map(f=>`<button class="btn inv" data-a="invite" data-u="${esc(f.uid)}"${invSent(f.uid)?' disabled':''}>${invSent(f.uid)?'✓ ':'+ '}${esc(f.name)}</button>`).join('')}</div>`:'');
+  $('partyBar').innerHTML=(team?'<div><b>Party:</b> '+P.members.map(x=>esc(x.name)+(x.off?' (reconnecting)':x.uid===P.leader?' ★':x.ready?' ✓':'')).join(' · ')+'</div>':'')+(team?vcRow(P):'')+(free.length?`<div${team?' style="margin-top:6px"':''}>${free.map(f=>`<button class="btn inv" data-a="invite" data-u="${esc(f.uid)}"${invSent(f.uid)?' disabled':''}>${invSent(f.uid)?'✓ ':'+ '}${esc(f.name)}</button>`).join('')}</div>`:'');
   $('askBox').innerHTML=[...m.invites.map(i=>[i,'wants you in their party','join','Join','nojoin']),...m.requests.map(i=>[i,'wants to be friends','accept','Accept','decline'])].slice(0,2).map(([i,t,y,l,n])=>`<div class="ask"><b>${esc(i.name)}</b>${t}<br>${b(y,i.uid,l,1)}${b(n,i.uid,'No')}</div>`).join('');
   syncMates();
 }
@@ -8236,6 +8360,9 @@ function socialClick(e){
   else if(a==='invite'&&!invSent(uid)){sentAt[uid]=Date.now();netSend({t:'invite',uid,size:Math.max(2,teamSize()),colors:lookColors()});refreshSocial();}
   else if(a==='nojoin')netSend({t:'inviteDecline',uid});
   else if(a==='join')netSend({t:'joinParty',uid,colors:lookColors()});
+  else if(a==='vc')VC.on?vcLeave():vcJoin();
+  else if(a==='vcm')vcMute();
+  else if(a==='vcp'){VC.hush.has(uid)?VC.hush.delete(uid):VC.hush.add(uid);const q=VC.peers.get(uid);if(q)q.el.muted=VC.hush.has(uid);vcShow();}
   else if(a==='leave')netSend({t:'leaveParty'});
   else if(a==='lead'){const x=NET.social.party.members.find(x=>x.uid===uid);if(x&&confirm('Make '+x.name+' the party leader?'))netSend({t:'partyLead',uid});}
   else if(a==='kick'){const x=NET.social.party.members.find(x=>x.uid===uid);if(x&&confirm('Remove '+x.name+' from the party?'))netSend({t:'partyKick',uid});}
@@ -8676,7 +8803,7 @@ function refreshLobby(){
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
   $('nameTag').querySelector('div').textContent=NET.user?'SIGNED IN · DRAG TO SPIN':'GUEST · DRAG TO SPIN';
   $('acctName').textContent=NET.user?NET.user.name:'Guest';$('acctBtn').textContent=NET.user?'Log out':'Log in';
-  renderShop();renderQuests();renderLocker();renderPlayWidgets();renderPass();showLobbyAd();
+  renderShop();renderQuests();renderLocker();renderPlayWidgets();renderPass();showLobbyAd();showUps();
   const online=S.mode==='online',train=S.mode==='train',duel=S.mode==='duel',raid=S.mode==='extract';renderCreate();$('teamModes').classList.toggle('hidden',duel||raid);$('nbModes').classList.toggle('hidden',raid);
   document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train||duel||raid?S.mode:'bots')));
   const P=NET.social.party,party=!!P&&P.members.length>1,ts=P&&P.leader!==P.me?P.size:teamSize();
