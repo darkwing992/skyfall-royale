@@ -3962,10 +3962,10 @@ function checkTeamEnd(){
     setTimeout(()=>{if(G===g)endMatch(true);},show?VIC_T*1000:1300);}
 }
 /* ---- teammates bring you back: when you're out, eliminations by your team return you from the sky next to whoever got them, with the guns you had.
-   The first time takes one elimination, the next time two, and so on, so a match still ends. Only for teams with a real player in them.
+   It takes BACK_KILLS eliminations every time. Only for teams with a real player in them.
    Everybody counts along, but only the game that owns a fighter brings them back and tells the others ---- */
 const backOn=()=>!!G&&G.teamSize>1&&!(G.raid||G.duel||G.training||G.ev||G.edit||G.lounge||G.replay||G.custom);
-const backNeed=f=>(f.backs||0)+1-(f.backN||0);
+const BACK_KILLS=5,backNeed=f=>BACK_KILLS-(f.backN||0);   // the same every time you are out
 function killBack(by,t){
   if(!backOn()||!by.alive||by.team===t.team||!G.fighters.some(f=>!f.isBot&&f.team===by.team))return;
   for(const f of G.fighters){if(f.alive||f.isRemote||f===t||f.team!==by.team||f.backAt)continue;
@@ -3974,7 +3974,7 @@ function killBack(by,t){
 function backTick(){for(const f of G.fighters)if(f.backAt&&G.time>=f.backAt){const by=f.backBy;f.backAt=0;if(G.won||G.lost||G.over)continue;
   const m=by.alive?by:G.fighters.find(x=>x.alive&&x.team===f.team);if(m)comeBack(f,m);}}
 function comeBack(f,by){   // by: who brought them back
-  Object.assign(f,{alive:true,down:false,state:'fall',hp:100,shield:f.isRemote?0:15*upOf(f,'a'),reload:null,using:null,reviving:null,buildMode:false,crouch:false,prone:false,sprint:false,deathT:0,emoteT:0,bloom:0,inStorm:false,fireCd:0,backN:0,backs:(f.backs||0)+1});
+  Object.assign(f,{alive:true,down:false,state:'fall',hp:100,shield:f.isRemote?0:15*upOf(f,'a'),reload:null,using:null,reviving:null,buildMode:false,crouch:false,prone:false,sprint:false,deathT:0,emoteT:0,bloom:0,inStorm:false,fireCd:0,backN:0});
   f.model.group.visible=true;if(!rayTargets.includes(f.hitbox))rayTargets.push(f.hitbox);
   feed(`<b>${esc(by?by.name:'A teammate')}</b> brought <b>${esc(f.name)}</b> back`,f.team===G.player.team);
   if(f.isRemote){f.gotState=false;return;}
