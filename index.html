@@ -3614,7 +3614,7 @@ function makeFighter(name,isPlayer,colors){
   const ex=OUTFITS.find(o=>o.id===(colors&&colors.outfit));
   if(ex&&!canWear(ex,name))colors=Object.assign({},colors,{outfit:'default'}); // someone else's exclusive: show the basic outfit
   const gx=GLIDERS.find(g=>g.id===(colors&&colors.gliderType));if(gx&&!canWear(gx,name))colors=Object.assign({},colors,{gliderType:'default'});
-  const looks=colors,model=makeCharacter(colors);model.wrap=colors&&colors.wrap;const pet=PETS.find(x=>x.id===(colors&&colors.pet)&&x.id!=='default');
+  const looks=colors,model=makeCharacter(colors);model.wrap=colors&&colors.wrap;streakFlame(model,colors&&colors.streak);const pet=PETS.find(x=>x.id===(colors&&colors.pet)&&x.id!=='default');
   const f={isFighter:true,name,isPlayer,looks,model,pos:new V3(),vel:new V3(),yaw:0,pitch:0,hp:100,shield:0,alive:true,state:'bus',onGround:false,groundSolid:null,inWater:false,
     slots:[{kind:'pickaxe'},null,null,null,null,null],sel:0,ammo:{light:0,medium:0,shells:0,heavy:0},mats:{wood:0,stone:0,metal:0},matSel:'wood',
     kills:0,fireCd:0,reload:null,using:null,bloom:0,swingT:0,deathT:0,buildMode:false,piece:'wall',buildCd:0,walkPhase:rng()*6,ai:null};
@@ -4366,10 +4366,12 @@ function startMatch(opts={}){
     busMesh=busModel();scene.add(busMesh);busMesh.rotation.y=Math.atan2(-dir.x,-dir.z);
     G.bus={start,end,dir,len,t:0,speed:26,pos:start.clone()};
     // fighters
-    const pl=makeFighter(myName(),true,lookColors());if(isChamp(pl.name)&&NET.user)champCrown(pl.model);
+    const run=R||cm||opts.training||opts.event||opts.raid?null:takeRun(online?'o':'b');G.run=run;
+    const pl=makeFighter(myName(),true,run?Object.assign(lookColors(),{streak:run.n}):lookColors());if(isChamp(pl.name)&&NET.user)champCrown(pl.model);
     if(R){G.replay=R;pl.alive=false;pl.team=-1;pl.state='ground';pl.deathT=9;rayTargets=rayTargets.filter(m=>m!==pl.hitbox);}   // the viewer isn't in the match
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;if(!R)G.fighters.push(pl);
     notifyT=0;   // don't carry a message over from the last match
+    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''}`,6);}
     G.teamSize=cm||opts.raid?1:online||R?(opts.size||1):teamSize();
     if(!R)pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
@@ -4462,13 +4464,14 @@ function endMatch(won){
   questEvent('play');if(G.placement<=10)questEvent('top10');if(won)questEvent('win');
   const rk=addRank(G.placement,total,p.kills,won);addHistory({m:G.map.id,p:G.placement,n:total,k:p.kills,d:Math.round(G.stats.dmg),w:won?1:0,s:G.teamSize,r:rk.d});
   if(won)prog().lastWin={k:p.kills,m:G.map.id,s:G.teamSize,nb:G.nb,t:Date.now()};
+  const run=G.run;let runTxt='';if(run&&won){const kit=kitPack(p);prog().run[run.k]={n:run.n+1,kit};runTxt=`Win streak: <b>${run.n+1}</b>${kit?` · You keep this loadout for your next ${run.k==='o'?'online match':'bot match'}`:''}<br>`;}else if(run&&run.n)runTxt=`Your win streak ended at <b>${run.n}</b><br>`;
   saveProg();
   $('endTitle').textContent='#'+G.placement;
   $('endSub').textContent=won?(G.teamSize>1?'YOUR TEAM WINS':'LAST ONE STANDING'):G.placement<=5?'SO CLOSE — TOP 5!':'ELIMINATED';
   const st=[['Eliminations',p.kills],['Damage dealt',Math.round(G.stats.dmg)],['Time survived',fmtT(surv)],['Placement','#'+G.placement+' / '+total],['Coins earned','+'+G.coinsEarned],['XP earned','+'+xp]];if(G.online&&NET.user&&cupOn())st.push(['Weekend Cup points','+'+cupPts(p.kills,G.placement)]);
   $('endStats').innerHTML=st.map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
   const qd=G.questsDone||[];
-  const rp=prog().season.rp;$('endQuests').innerHTML=`${rankTag(rp)} ${rk.d>=0?'+':''}${rk.d} points${rk.c?` · New rank! <i class="coin"></i> +${rk.c}`:rp<1500?` · ${100-rp%100} to the next one`:''}<br>`+(lv1>lv0?`Level up! <b>${lv0} › ${lv1}</b><br>`:'')+(qd.length?qd.map(q=>`Quest complete: ${esc(q[0])} <span style="white-space:nowrap">· <i class="coin"></i> +${q[1]}</span>`).join('<br>'):'');
+  const rp=prog().season.rp;$('endQuests').innerHTML=runTxt+`${rankTag(rp)} ${rk.d>=0?'+':''}${rk.d} points${rk.c?` · New rank! <i class="coin"></i> +${rk.c}`:rp<1500?` · ${100-rp%100} to the next one`:''}<br>`+(lv1>lv0?`Level up! <b>${lv0} › ${lv1}</b><br>`:'')+(qd.length?qd.map(q=>`Quest complete: ${esc(q[0])} <span style="white-space:nowrap">· <i class="coin"></i> +${q[1]}</span>`).join('<br>'):'');
   if(won||rk.c){sfx('win',0.8);confetti();}
   $('pause').classList.add('hidden');$('endScreen').classList.remove('hidden');showAd($('adEnd'),AD_SLOTS[1]);
   if(document.pointerLockElement)document.exitPointerLock();
@@ -5098,6 +5101,7 @@ function animateFighter(f,dt){
   }else if(f.ring)f.ring.visible=false;
   if(m.head.userData.halo)m.head.userData.halo.rotation.z+=dt*1.5;
   for(const key of ['recoilT','buildAnimT','flinchT','landT','swingT'])if(f[key]>0)f[key]-=dt;
+  if(m.flame)m.flame.visible=f.alive;
   // death: crumple backwards, arms flop out
   if(!f.alive){f.deathT+=dt;if(f.deathT>3.2){g.visible=false;return;}g.visible=true;const k=Math.min(1,dt*6);
     B.rotation.x=lerp(B.rotation.x,1.45,k);B.rotation.z=lerp(B.rotation.z,0.2,k);B.position.y=lerp(B.position.y,0.28,k);
@@ -7585,7 +7589,7 @@ $('career').addEventListener('click',e=>{if(e.target.id==='pfBack')openProfile(n
 $('acctName').style.cursor='pointer';$('acctName').onclick=()=>openProfile(null);
 function renderPlayWidgets(){
   const p=prog(),lw=p.lastWin;let done=0;
-  $('lastWin').textContent=lw&&lw.t?`Last win: ${mapOf(lw.m).name} · ${lw.k|0} elim${lw.k===1?'':'s'}`:'';$('titleBtn').textContent=myTitle().name;
+  const wr=myRun(runKind());$('lastWin').textContent=wr.n?`Win streak: ${wr.n}${wr.kit?' · Loadout kept for your next match':''}`:lw&&lw.t?`Last win: ${mapOf(lw.m).name} · ${lw.k|0} elim${lw.k===1?'':'s'}`:'';$('titleBtn').textContent=myTitle().name;
   $('wQuests').innerHTML=p.daily.list.map(q=>{const d=QUEST_POOL.find(x=>x.id===q.id);if(!d)return '';const goal=d.n[q.tier]||d.n[0];if(q.done)done++;
     return `<div class="wq${q.done?' done':''}"><div>${esc(d.text.replace('{n}',goal))}</div><span>${q.done?'✓':'<i class="coin"></i>'+(d.coins[q.tier]||d.coins[0])}</span><div class="qb"><i style="width:${Math.min(100,(q.prog||0)/goal*100)}%"></i></div></div>`;}).join('');
   $('wqDone').textContent=done+' / '+p.daily.list.length;
@@ -7801,7 +7805,7 @@ function crownModel(){const g=new THREE.Group(),m=itemMesh3('hat_crown',{col:['#
 const MATE_AT=[[-1.2,-0.7],[1.25,-0.7],[-0.62,-2.1]];
 function syncMates(){
   const P=NET.social.party,list=P&&P.members.length>1?P.members.filter(x=>x.uid!==P.me).slice(0,3):[],sig=JSON.stringify([list,P&&P.leader]);if(sig===matesSig)return;matesSig=sig;
-  for(const m of mates)lobbyScene.remove(m.root);mates=list.map((x,i)=>{const c=checkLook(x.name,x.colors),ch=makeCharacter(c),root=new THREE.Group();ch.glider.visible=false;const pk=pickaxeMesh(c.accent||S.accent,c.pickaxe);pk.rotation.x=-Math.PI/2;ch.hold.add(pk);root.add(ch.group);
+  for(const m of mates)lobbyScene.remove(m.root);mates=list.map((x,i)=>{const c=checkLook(x.name,x.colors),ch=makeCharacter(c),root=new THREE.Group();streakFlame(ch,c.streak);ch.glider.visible=false;const pk=pickaxeMesh(c.accent||S.accent,c.pickaxe);pk.rotation.x=-Math.PI/2;ch.hold.add(pk);root.add(ch.group);
     const tag=teamTag(x.name+(x.uid===P.leader?'':x.ready?' ✓':' …'));tag.position.y=2.2;tag.scale.set(1.5,0.28,1);root.add(tag);if(x.uid===P.leader){const k=crownModel();k.position.y=1.9;root.add(k);}
     root.position.set(MATE_AT[i][0],0,MATE_AT[i][1]);ch.group.rotation.y=Math.PI-MATE_AT[i][0]*0.25;lobbyScene.add(root);return {root,ch,ph:22.5-(performance.now()/1000)%26+i*0.4};});
   if(crown)lobbyScene.remove(crown);crown=null;if(list.length&&P.leader===P.me){crown=crownModel();lobbyScene.add(crown);}
@@ -7846,7 +7850,7 @@ let musT=0,musI=0;
 function updateMusic(dt){const T=TRACKS[S.music];if(!T||!AC||AC.state!=='running'||document.hidden)return;musT-=dt*1000;if(musT>0)return;musT=Math.max(musT+T.ms,0);const i=musI++,b=T.bass[i%T.bass.length],l=T.lead[i%T.lead.length];
   if(b)tone(N(b),N(b),0.32,'triangle',0.09);if(l&&Math.floor(i/64)%3!==2)tone(N(l),N(l),0.26,T.t,T.t==='square'?0.014:0.035);if(i%2)noise(0.03,7000,0.02,0,'highpass');if(i%4===0)tone(110,42,0.14,'sine',0.1);}
 addEventListener('pointerdown',()=>initAudio(),{once:true});
-function buildLobbyChar(){if(lobbyChar){lobbyScene.remove(lobbyChar.group);freeBones(lobbyChar.group);}const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,hair:S.hair,hairCol:S.hairCol,outfit:prevOf('outfit')||prog().outfit,style:styleOf(prevOf('outfit')||prog().outfit),gliderType:prevOf('glider')||prog().gEquip});const pk=pickaxeMesh(S.accent,prevOf('pickaxe')||prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();if(lobbyChar.ride)lobbyChar.glider.position.set(0,0.35,0.6);else lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);if(NET.user&&isChamp(myName()))champCrown(lobbyChar);lobbyScene.add(lobbyChar.group);setLobbyPet();syncMates();}
+function buildLobbyChar(){if(lobbyChar){lobbyScene.remove(lobbyChar.group);freeBones(lobbyChar.group);}const draft=lobbyTab==='admin'&&isAdmin()?skDraft():null;lobbyChar=makeCharacter({outfitDef:draft&&draft.kind==='outfit'?draft:null,gliderDef:draft&&draft.kind==='glider'?draft:null,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,hair:S.hair,hairCol:S.hairCol,outfit:prevOf('outfit')||prog().outfit,style:styleOf(prevOf('outfit')||prog().outfit),gliderType:prevOf('glider')||prog().gEquip});const pk=pickaxeMesh(S.accent,prevOf('pickaxe')||prog().pEquip,draft&&draft.kind==='pickaxe'?draft:null);pk.rotation.x=-Math.PI/2;lobbyChar.hold.add(pk);lobbyChar.glider.visible=gliderShown();if(lobbyChar.ride)lobbyChar.glider.position.set(0,0.35,0.6);else lobbyChar.glider.position.set(0,2.75,0.6);lobbyChar.glider.scale.setScalar(0.7);if(NET.user&&isChamp(myName()))champCrown(lobbyChar);streakFlame(lobbyChar,myRun(runKind()).n);lobbyScene.add(lobbyChar.group);setLobbyPet();syncMates();}
 let lobbyTab='play';
 // clicking the Battle Pass hologram in the hangar opens the Pass
 const holoRay=new THREE.Raycaster(),overHolo=e=>{if(mode!=='lobby'||lobbyTab==='pass'||e.target!==canvas)return false;holoRay.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},lobbyCam);return holoRay.intersectObject(lobbyScene.getObjectByName('passHolo'),true).length>0;};
@@ -7903,7 +7907,29 @@ function updateLobby(dt){if(!lobbyChar)return;
   if(lobbyPet){const g=lobbyPet.g;g.visible=!gun&&!gl;g.position.set(0.85,0.06,0.4);lobbyPet.o.rotation.y=Math.PI+0.4+Math.sin(t*0.6)*0.35;petPose(lobbyPet.o,lobbyPet.id,t,0,petFlies(lobbyPet.id)?-1.1:0);}
   updateRareFx(t);updateLobbyFx(dt,t);updateMusic(dt);}
 const styleOf=id=>cleanStyle(prog().style[id]);
-const lookColors=()=>({hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip,pet:prog().petEquip,wrap:prog().wEquip,title:myTitle().id,style:styleOf(prog().outfit),banner:cleanBanner(prog().banner)});
+/* ---- win streaks: every win in a row makes you glow more, and your next match starts with the loadout you won with.
+   prog().run = {o, b}: online and bot lobbies count apart, so nobody farms bots for a loadout to take online. n: wins in a row, kit: the loadout as text.
+   A match takes the streak out when it starts and only a win puts it back, so closing the tab can't save it ---- */
+const STREAK_COLS=[[10,'#ff9d2a','#fffbe0'],[5,'#a02bff','#ff9af5'],[3,'#2f6bff','#8ff4ff'],[1,'#ff5a1f','#ffd84a']],flameMats={},FLAME=new THREE.CylinderGeometry(0.72,0.52,1,24,1,true).translate(0,0.5,0),has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:''};}
+const runKind=()=>S.mode==='online'||NET.social.party&&NET.social.party.members.length>1?'o':'b';
+const kitPack=p=>p.slots.some((s,i)=>i&&s)?JSON.stringify([p.slots.slice(1).map(s=>!s?0:s.kind==='weapon'?['w',s.id,s.rarity,s.ammoIn]:s.kind==='heal'?['h',s.id,s.count]:0),p.ammo]):'';
+function kitGive(p,kit){   // true when there was something to give. The text comes from the saved account, so every value is checked
+  let d;try{d=JSON.parse(kit);}catch(e){return false;}if(!Array.isArray(d)||!Array.isArray(d[0]))return false;let got=false;const num=(v,a,b)=>clamp(Math.floor(Number(v)||0),a,b);
+  d[0].slice(0,5).forEach((q,i)=>{if(!Array.isArray(q))return;const it=q[0]==='w'&&has(WEAPONS,q[1])?{kind:'weapon',id:q[1],rarity:num(q[2],0,4),ammoIn:num(q[3],0,WEAPONS[q[1]].mag)}:q[0]==='h'&&has(HEALS,q[1])?{kind:'heal',id:q[1],count:num(q[2],1,HEALS[q[1]].max)}:null;if(it){p.slots[i+1]=it;got=true;}});
+  for(const t in p.ammo)p.ammo[t]=num(d[1]&&d[1][t],0,999);return got;
+}
+function takeRun(k){const r=myRun(k);prog().run[k]={n:0,kit:''};if(r.n||r.kit)saveProg();return {k,n:r.n,kit:r.kit};}
+function streakFlame(model,n){   // one ring of flames and a soft glow; more wins: taller, brighter and another colour
+  n=clamp(Math.floor(Number(n)||0),0,10);if(!n)return;
+  const c=STREAK_COLS.find(q=>n>=q[0]),m=flameMats[n]||(flameMats[n]=[new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{t:{value:0},a:{value:new THREE.Color(c[1])},b:{value:new THREE.Color(c[2])},o:{value:0.6+n*0.03}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 u;uniform float t,o;uniform vec3 a,b;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+float s(vec2 p,float w){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);float x=mod(i.x,w),y=mod(i.x+1.,w);return mix(mix(h(vec2(x,i.y)),h(vec2(y,i.y)),f.x),mix(h(vec2(x,i.y+1.)),h(vec2(y,i.y+1.)),f.x),f.y);}
+void main(){float k=s(vec2(u.x*11.,u.y*2.-t*1.5),11.)*.65+s(vec2(u.x*23.,u.y*4.-t*2.6),23.)*.35,f=smoothstep(u.y*.75+.12,u.y*.75+.34,k)*smoothstep(0.,.1,u.y)*(1.-u.y);gl_FragColor=vec4(mix(b,a,clamp(u.y*2.2,0.,1.)),f*o*1.5);}`}),
+    new THREE.SpriteMaterial({map:glowTex,color:c[1],transparent:true,opacity:0.16+n*0.03,depthWrite:false,blending:THREE.AdditiveBlending})]);
+  const g=new THREE.Group(),f=new THREE.Mesh(FLAME,m[0]),q=new THREE.Sprite(m[1]);f.scale.set(1,1.1+n*0.24,1);f.onBeforeRender=()=>{m[0].uniforms.t.value=performance.now()/1000%600;};q.position.y=1;q.scale.setScalar(2.6+n*0.12);g.add(f,q);model.group.add(g);model.flame=g;
+}
+const lookColors=()=>({streak:myRun('o').n,hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:prog().outfit,gliderType:prog().gEquip,pickaxe:prog().pEquip,pet:prog().petEquip,wrap:prog().wEquip,title:myTitle().id,style:styleOf(prog().outfit),banner:cleanBanner(prog().banner)});
 /* ---- invite a friend: ?i=<username> in the link. Both players get the Twin Comet skin after an online match together (the database rules check it) ---- */
 {const q=new URLSearchParams(location.search),by=q.get('i');if(by!==null){if(/^[A-Za-z0-9_]{3,16}$/.test(by)){S.ref=by;persist();}q.delete('i');try{history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);}catch(e){}}}
 $('invC').onclick=()=>{const i=$('invL');i.select();const ok=()=>lobbyToast('Link copied. Send it to a friend!');if(navigator.clipboard)navigator.clipboard.writeText(i.value).then(ok,()=>{document.execCommand('copy');ok();});else{document.execCommand('copy');ok();}};
