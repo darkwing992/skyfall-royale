@@ -997,7 +997,7 @@ addEventListener('load',function(){
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
 <!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
-<script src="net-firebase.js?v=13"></script>
+<script src="net-firebase.js?v=14"></script>
 <script>
 (function(){
 'use strict';
@@ -1172,6 +1172,9 @@ const MATS={wood:{name:'Wood',c:'#c8894d',hp:150},stone:{name:'Stone',c:'#a7adb7
 const MATKEYS=['wood','stone','metal'];
 // bot skill is fixed (no difficulty setting): slow reactions, laggy tracking, wide misses
 const BOT={aimErr:0.1,react:0.85,buildCh:0.35,headCh:0.04,track:2.6,maxRange:0.75};
+// bots fight somebody on a win streak harder, step by step up to 10 wins. Only that player: everyone else in the match, and bots against bots, get the normal ones
+const BOT_TOP={aimErr:0.045,react:0.4,buildCh:0.8,headCh:0.18,track:5.5,maxRange:0.95};
+const botFor=(k,t)=>BOT[k]+(BOT_TOP[k]-BOT[k])*(G.run&&t&&!t.isBot?clamp(+(t.looks&&t.looks.streak)||0,0,10)/10:0);
 const MAX_FIGHTERS=100; // every match has 100 fighters: real players, with bots filling the rest
 const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
 // rebindable keys: [action, label, default]. Saved as S.keys = {action: KeyboardEvent.code}
@@ -3823,8 +3826,8 @@ function hurt(t,amt,by,o={}){
   if(G.duel&&!duelLive()||G.edit||G.ev||G.lounge)return;   // between rounds, and in the map editor, nobody gets hurt
   if(t.isPlayer&&G.vic!==undefined)return;   // nothing can spoil the victory dance
   if(!t.alive||(by&&by!==t&&by.team===t.team))return;   // no friendly fire
-  if(t.boss&&by&&!by.isPlayer)amt*=0.3;   // the bosses are for you, not for the bots
-  if(G.raid&&by&&by.team===GUARDS&&!t.isPlayer)amt*=0.35;   // so rival raiders live long enough to race you to the exits
+  if(t.boss&&by&&by.isBot)amt*=0.3;   // the bosses are for you, not for the bots
+  if(G.raid&&by&&by.team===GUARDS&&t.isBot)amt*=0.35;   // so rival raiders live long enough to race you to the exits
   amt=Math.max(1,Math.round(amt));
   if(t.isRemote){ // fighters run by another player's game own their own health: tell that game, show feedback locally
     if(by&&by.isPlayer){G.stats.dmg+=amt;questEvent('dmg',amt);dmgNumber(o.point||t.pos.clone().add(new V3(0,1.9,0)),amt,o.head?'#ffd23f':'#ffffff',o.head);hitmark(o.head);sfx(o.head?'head':'hit',0.6);t.flinchT=0.2;}
@@ -3846,7 +3849,7 @@ function hurt(t,amt,by,o={}){
   if(t.ai&&by&&by!==t&&t.state==='ground'){
     const ai=t.ai;
     if(ai.mode!=='fight'||!ai.canSee){ai.mode='fight';ai.enemy=by;ai.seenT=G.time;ai.lastSeen.copy(by.pos);ai.react=Math.max(ai.react,0.6);ai.track.set(by.pos.x+rand(-3,3),by.pos.y+rand(0,2),by.pos.z+rand(-3,3));ai.breakTarget=null;}
-    if(ai.buildCd<=0&&t.mats.wood>=10&&rng()<BOT.buildCh&&hdist(t.pos,by.pos)>5){botBuildCover(t,by);ai.buildCd=rand(2.5,5);}
+    if(ai.buildCd<=0&&t.mats.wood>=10&&rng()<botFor('buildCh',by)&&hdist(t.pos,by.pos)>5){botBuildCover(t,by);ai.buildCd=rand(2.5,5);}
   }
   if(t.hp<=0){if(canKnock(t))knock(t,by);else eliminate(t,by,o);}
 }
@@ -3855,7 +3858,7 @@ function hurt(t,amt,by,o={}){
    (enemy hits speed that up). A teammate holds E next to them for 4s to bring them back with 30 health.
    If nobody on the team is left standing, everyone downed is eliminated. The game that owns a fighter decides. */
 const REVIVE_T=4,BLEED_T=40;
-const canKnock=t=>G.teamSize>1&&G.fighters.some(f=>f!==t&&f.alive&&!f.down&&f.team===t.team);
+const canKnock=t=>G.teamSize>1&&t.team!==GUARDS&&G.fighters.some(f=>f!==t&&f.alive&&!f.down&&f.team===t.team);
 function knock(t,by){
   by=by&&by!==t?by:null;if(t.car)exitCar(t);
   t.down=true;t.hp=1;t.shield=0;t.downHp=100;t.downBy=by;t.reload=null;t.using=null;t.buildMode=false;t.emoteT=0;t.reviving=null;
@@ -3887,7 +3890,7 @@ function eliminate(t,by,o){
   if(t.car)exitCar(t);
   t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
-  if(G.raid){if(t.spoils&&purse(t)&&!t.isPlayer)dropItem({kind:'spoil',id:'sack',v:purse(t)},t.pos,1);if(t.boss)bossDown(t,by);}
+  if(G.raid){if(t.spoils&&purse(t)&&(!t.isPlayer||G.online))dropItem({kind:'spoil',id:'sack',v:purse(t)},t.pos,1,t);if(t.boss)bossDown(t,by);}
   if(!G.duel){for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
   for(;t.keys>0;t.keys--)dropItem({kind:'key'},t.pos,1.4,t);
   if(t.isPlayer)for(const k in t.ammo)if(t.ammo[k]>0)dropItem({kind:'ammo',type:k,count:t.ammo[k]},t.pos,1.4,t);
@@ -3909,7 +3912,9 @@ const teamsAlive=()=>new Set(G.fighters.filter(f=>f.alive).map(f=>f.team)).size;
 // after every death: your whole team is out -> you lose; only your team is left -> you all win
 function checkTeamEnd(){
   if(!G||G.over||G.won||G.lost||G.duel||G.edit||G.replay||G.ev||G.lounge)return;
-  if(G.raid){if(!G.player.alive){G.lost=true;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);}return;}   // nobody wins by being the last one
+  if(G.raid){if(G.player.alive)return;const m=G.fighters.find(f=>f.alive&&f.team===G.player.team);   // nobody wins by being the last one
+    if(m){if(G.spectate!==m){G.spectate=m;notify('Your treasure is in a sack where you fell. '+m.name+' can still save it!',5);}return;}
+    G.lost=true;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);return;}
   const p=G.player,alive=G.fighters.filter(f=>f.alive),mine=alive.filter(f=>f.team===p.team);
   if(!mine.length){G.lost=true;G.placement=teamsAlive()+1;const g=G;setTimeout(()=>{if(G===g)endMatch(false);},2400);return;}
   if(!p.alive&&!(G.spectate&&G.spectate.alive&&G.spectate.team===p.team)){G.spectate=mine[0];notify('Spectating '+mine[0].name);}
@@ -3939,7 +3944,7 @@ function remoteEliminate(f,byId,weapon,how,left){
   else if(how==='storm')txt=`<b>${esc(f.name)}</b> was swallowed by the ${G.stormType.name}`;
   else if(how==='fall')txt=`<b>${esc(f.name)}</b> took a hard landing`;
   else txt=`<b>${esc(f.name)}</b> was eliminated`;
-  bountyDown(f,by);
+  bountyDown(f,by);if(f.boss&&!left)bossDown(f,by);
   feed(txt,by&&by.isPlayer);
   checkTeamEnd();
 }
@@ -4124,7 +4129,7 @@ function botThink(b){
   ai.canSee=false;ai.blocker=null;
   if(best){
     const v=los(b,best);
-    if(v.see){if(ai.enemy!==best||ai.mode!=='fight'){ai.react=BOT.react*rand(0.7,1.4);ai.track.set(best.pos.x+rand(-2.5,2.5),best.pos.y+rand(0,2),best.pos.z+rand(-2.5,2.5));}ai.enemy=best;ai.mode='fight';ai.canSee=true;ai.lastSeen.copy(best.pos);ai.seenT=now;ai.breakTarget=null;}
+    if(v.see){if(ai.enemy!==best||ai.mode!=='fight'){ai.react=botFor('react',best)*rand(0.7,1.4);ai.track.set(best.pos.x+rand(-2.5,2.5),best.pos.y+rand(0,2),best.pos.z+rand(-2.5,2.5));}ai.enemy=best;ai.mode='fight';ai.canSee=true;ai.lastSeen.copy(best.pos);ai.seenT=now;ai.breakTarget=null;}
     else if(ai.mode==='fight'&&ai.enemy===best&&now-ai.seenT<3){if(v.blocker&&v.blocker.kind==='build')ai.blocker=v.blocker;}
   }
   if(ai.mode==='fight'&&(!ai.enemy||!ai.enemy.alive||now-ai.seenT>3.2)){ai.mode='move';ai.enemy=null;}
@@ -4161,12 +4166,12 @@ function botShoot(b,target,aimPos){
   if(ai.burst<=0){ai.burst=W.auto?randi(3,8):W.burst||1;}
   const o=new V3(b.pos.x,b.pos.y+1.5,b.pos.z);
   // aim at a lagging "tracked" point, not the target's exact position
-  const tp=target?new V3(ai.track.x,ai.track.y+(rng()<BOT.headCh?1.62:rand(0.5,1.35))*(1-0.7*(target.prK||0)),ai.track.z):aimPos.clone().add(new V3(0,1.2,0));
+  const tp=target?new V3(ai.track.x,ai.track.y+(rng()<botFor('headCh',target)?1.62:rand(0.5,1.35))*(1-0.7*(target.prK||0)),ai.track.z):aimPos.clone().add(new V3(0,1.2,0));
   const dir=tp.sub(o);const dist=dir.length();dir.divideScalar(dist);
-  if(target&&dist>W.range*BOT.maxRange){ai.burst=0;return;}
+  if(target&&dist>W.range*botFor('maxRange',target)){ai.burst=0;return;}
   const mv=target?Math.hypot(target.vel.x,target.vel.z):0;
   const selfMv=Math.hypot(b.vel.x,b.vel.z);
-  jitter(dir,BOT.aimErr*(1+dist/50)*(mv>3?1.5:1)*(selfMv>2?1.3:1)*(target&&!target.onGround?1.5:1));
+  jitter(dir,botFor('aimErr',target)*(1+dist/50)*(mv>3?1.5:1)*(selfMv>2?1.3:1)*(target&&!target.onGround?1.5:1));
   fireWeapon(b,o,dir,W.ads*0.6+W.spread*0.25);
   ai.burst--;if(ai.burst<=0)b.fireCd+=W.auto||W.burst?rand(0.5,1.1):rand(0.3,0.8);
 }
@@ -4200,7 +4205,7 @@ function updateBot(b,dt){
     const e=ai.enemy,ap=ai.canSee?e.pos:ai.lastSeen;
     const dx=ap.x-b.pos.x,dz=ap.z-b.pos.z,dh=Math.hypot(dx,dz),dy=(ap.y+1.2)-(b.pos.y+1.5);
     const want=Math.atan2(-dx,-dz);b.yaw+=angDiff(b.yaw,want)*Math.min(1,dt*6);b.pitch=Math.atan2(dy,dh);
-    ai.track.lerp(ap,1-Math.exp(-dt*BOT.track));
+    ai.track.lerp(ap,1-Math.exp(-dt*botFor('track',e)));
     const W=curWeapon(b),pref=W?W.pref:8;
     let fc=0;if(dh>pref*1.3)fc=1;else if(dh<pref*0.55)fc=-0.6;if(!ai.canSee&&!ai.blocker)fc=1;
     ai.strafeT-=dt;if(ai.strafeT<=0){ai.strafeT=rand(0.45,1.4);ai.strafe=pick([-1,1,0.6,-0.6,0]);if(rng()<0.22)jump=true;}
@@ -4232,7 +4237,8 @@ function updateBot(b,dt){
 
 /* ================= EXTRACTION: SPOILS OF ROME =================
    Drop on the Rome map, pick up treasure, and leave through an exit. Treasure turns into coins only if you get out alive.
-   It runs on your own computer against bots; there is no closing storm, but the city falls after RAID_T seconds. */
+   Alone it runs on your own computer. A party of two goes in as one team: an online match where the first player's game runs the bots and Rome's soldiers.
+   There is no closing storm, but the city falls after RAID_T seconds. */
 const RAID_T=600,EXIT_OPEN=120,EXIT_CLOSE=[300,450,RAID_T],EXIT_R=5,EXIT_HOLD=8,RAIDERS=24,GUARDS=950;   // GUARDS: the team number of all of Rome's soldiers
 const SPOILS={coins:{n:'Silver coins',v:3,c:'#dfe6f2'},ring:{n:'Senator\'s ring',v:6,c:'#ffd23f'},goblet:{n:'Golden goblet',v:10,c:'#ffb52e'},idol:{n:'Marble idol',v:16,c:'#b98aff'},sack:{n:'Raider\'s sack',v:0,c:'#ff8a4a'},trophy:{n:'Trophy',v:50,c:'#ff5a7a'}};
 const BOSSES=[
@@ -4265,20 +4271,30 @@ function raidStart(){
     for(const s of [-1,1])rows('standard',[[q.x+s*(EXIT_R+0.6),q.z,getH(q.x+s*(EXIT_R+0.6),q.z),1.3]],0);
     R.exits.push({x:q.x,z:q.z,y,mat,ring,close:EXIT_CLOSE[i],name:dirs[Math.round(((q.a%6.283+6.283)%6.283)/0.7854)%8]+' exit',state:0});}
   const spot=(x,z,r0,r1)=>{for(let k=0;k<60;k++){const a=rand(0,6.28),r=rand(r0,r1),X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(getH(X,Z)>1&&!queryColliders(X,Z,0.7,[]).some(s=>s.aabb.maxY>getH(X,Z)+0.7))return [X,Z];}return [x,z];};
-  const soldier=(name,c,x,z,gun,rar,post)=>{const f=makeFighter(name,false,c);f.isBot=true;f.team=GUARDS;f.netId='r'+G.fighters.length;f.state='ground';f.pos.set(x,getH(x,z)+0.8,z);f.yaw=rand(0,6.28);f.model.group.visible=true;f.ai=makeBotAI();f.ai.post=post;f.ai.lp.copy(f.pos);f.slots[1]={kind:'weapon',id:gun,rarity:rar,ammoIn:WEAPONS[gun].mag};selectSlot(f,1);G.fighters.push(f);return f;};
-  R.guard=(x,z,post)=>{const s=spot(x,z,3,post.r);return soldier('Legionary',{outfitDef:LEGION,skin:pick(SKINS),hair:'bald',suit:LEGION.suit,accent:LEGION.accent},s[0],s[1],pick(['smg','ar','shotgun','pistol']),1,post);};
+  const soldier=(name,c,x,z,gun,rar,post,id)=>{const f=makeFighter(name,false,c);f.isBot=true;f.team=GUARDS;f.netId=id||'r'+G.fighters.length;f.state='ground';f.pos.set(x,getH(x,z)+0.8,z);f.yaw=rand(0,6.28);f.model.group.visible=true;f.ai=makeBotAI();f.ai.post=f.post=post;f.ai.lp.copy(f.pos);f.slots[1]={kind:'weapon',id:gun,rarity:rar,ammoIn:WEAPONS[gun].mag};selectSlot(f,1);G.fighters.push(f);G.botsById.set(f.netId,f);
+    if(G.online&&!amBotHost()){f.isRemote=true;f.ai=null;f.netPos=f.pos.clone();}return f;};   // your friend's game runs them
+  R.guard=(x,z,post,id)=>{const s=spot(x,z,3,post.r);return soldier('Legionary',{outfitDef:LEGION,skin:pick(SKINS),hair:'bald',suit:LEGION.suit,accent:LEGION.accent},s[0],s[1],pick(['smg','ar','shotgun','pistol']),1,post,id);};
   for(const p of POIS){if(!ROMAN[p.type])continue;const m=p.mid||[p.x,p.z],D=BOSSES.find(b=>b.at===p.type),post={x:m[0],z:m[1],r:D?11:15};
     if(D){const s=spot(m[0],m[1],0,5),b=soldier(D.name,Object.assign({outfitDef:Object.assign({id:D.id},D.fit),suit:D.fit.suit,accent:D.fit.accent},D.c),s[0],s[1],D.gun,4,post);b.boss=D;b.big=1.3;b.model.group.scale.setScalar(b.big);b.hp=b.maxHp=D.hp;b.shield=100;b.skillT=4;R.bosses.push(b);}
     for(let i=0;i<(D?3:2);i++)R.guard(m[0],m[1],post);}
 }
 // a circle on the ground: it shows for wait seconds, then hurts everyone in it who isn't a soldier, once or every half second for life seconds
 function raidZone(by,x,z,r,wait,life,dmg,color,what){
+  if(G.online&&sharesFor(by))netEv(evBy(by,{k:'zone',z:[x,z,r,wait,life,dmg],c:color,w:what}));
   const m=new THREE.Mesh(new THREE.CircleGeometry(1,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.15,depthWrite:false,side:THREE.DoubleSide,fog:false}));disposables.push(m.geometry);m.rotation.x=-Math.PI/2;m.scale.setScalar(r);m.position.set(x,Math.max(getH(x,z),by.pos.y-0.5)+0.25,z);m.renderOrder=3;scene.add(m);
   G.raid.zones.push({by,x,z,y:m.position.y,r,wait,w0:wait,life,dmg,color,what,m,tick:0});
 }
+function legion(b,ids){   // Caesar's three extra soldiers, the same ones in both players' games
+  b.called=true;notify('Caesar calls his legion!',2.5);sfx('storm',0.6);if(G.online&&sharesFor(b))netEv(evBy(b,{k:'legion',ids}));
+  for(const id of ids)puff(G.raid.guard(b.pos.x,b.pos.z,b.post,id).pos,'#ffd23f');
+}
+function raidLeft(f,v){   // somebody else got out
+  if(f.car)exitCar(f);f.alive=f.down=false;f.deathT=99;f.escaped=true;f.model.group.visible=false;rayTargets=rayTargets.filter(m=>m!==f.hitbox);
+  if(G.online&&sharesFor(f))netEv(evBy(f,{k:'esc',v}));feed(`<b>${esc(f.name)}</b> escaped with ${v} coins of loot`,f.team===G.player.team);checkTeamEnd();
+}
 function bossSkill(b,dt){
   const id=b.boss.id,e=b.ai.enemy;
-  if(id==='caesar'&&!b.called&&b.hp<b.maxHp/2){b.called=true;notify('Caesar calls his legion!',2.5);sfx('storm',0.6);const g=[0,1,2].map(()=>G.raid.guard(b.pos.x,b.pos.z,b.ai.post));for(const f of g)puff(f.pos,'#ffd23f');}
+  if(id==='caesar'&&!b.called&&b.hp<b.maxHp/2){legion(b,[0,1,2].map(()=>'c'+(G.rtSeq++)));}
   if(b.leap&&b.onGround&&b.vel.y<=0){b.leap=false;raidZone(b,b.pos.x,b.pos.z,5,0,0,28,'#ffcf6a','Stomp');}
   if((b.skillT-=dt)>0||b.ai.mode!=='fight'||!e||!e.alive||!b.ai.canSee)return;const d=hdist(b.pos,e.pos);b.skillT=rand(6,8.5);
   if(id==='nero'&&d<45)raidZone(b,e.pos.x,e.pos.z,3.6,1.1,4.5,7,'#ff6a1f','Fire');
@@ -4298,28 +4314,29 @@ function raidTick(dt){
     if(t>x.close-40&&t<x.close&&!x.warn){x.warn=true;notify(x.name+' closes in 40 seconds',3);}
     if(s!==x.state){x.state=s;x.mat.color.set(s===1?'#4dffa8':'#8a93a5');x.mat.opacity=s===1?0.34:0.05;if(s===2&&x.close<RAID_T)notify(x.name+' has closed',3);}
     if(s===1)x.ring.scale.setScalar(EXIT_R/1.25*(1+Math.sin(t*3)*0.04));}
-  const inExit=f=>f.alive&&f.state==='ground'&&R.exits.find(x=>exitOpen(x)&&Math.hypot(f.pos.x-x.x,f.pos.z-x.z)<EXIT_R&&Math.abs(f.pos.y-x.y)<6);
+  const inExit=f=>f.alive&&!f.down&&f.state==='ground'&&R.exits.find(x=>exitOpen(x)&&Math.hypot(f.pos.x-x.x,f.pos.z-x.z)<EXIT_R&&Math.abs(f.pos.y-x.y)<6);
   const x=G.won?null:inExit(p);
   if(x){if(p.car)exitCar(p);R.hold+=dt;R.at=x;if((R.beep=(R.beep||0)-dt)<=0){R.beep=1;sfx('click',0.8,0.8+R.hold*0.08);}if(R.hold>=EXIT_HOLD)return raidEscape();}else R.hold=Math.max(0,R.hold-dt*3);
   for(const f of G.fighters){if(!f.alive||f.isPlayer)continue;
-    if(f.boss){bossSkill(f,dt);if(!f.met&&p.alive&&p.state==='ground'&&f.pos.distanceTo(p.pos)<42){f.met=true;notify(f.name.toUpperCase()+' — “'+f.boss.say+'”',3.6);sfx('storm',0.6);}continue;}
-    if(f.team===GUARDS)continue;
-    if(inExit(f)&&f.ai.mode!=='fight'){f.exitT=(f.exitT||0)+dt;if(f.exitT>EXIT_HOLD){f.alive=false;f.deathT=99;f.escaped=true;f.model.group.visible=false;rayTargets=rayTargets.filter(m=>m!==f.hitbox);feed(`<b>${esc(f.name)}</b> escaped with ${purse(f)} coins of loot`,false);}}}
+    if(f.boss){if(!f.isRemote)bossSkill(f,dt);if(!f.met&&p.alive&&p.state==='ground'&&f.pos.distanceTo(p.pos)<42){f.met=true;notify(f.name.toUpperCase()+' — “'+f.boss.say+'”',3.6);sfx('storm',0.6);}continue;}
+    if(!f.ai||f.team===GUARDS)continue;
+    if(inExit(f)&&f.ai.mode!=='fight'){f.exitT=(f.exitT||0)+dt;if(f.exitT>EXIT_HOLD)raidLeft(f,purse(f));}}
   for(let i=R.zones.length-1;i>=0;i--){const z=R.zones[i];
     if(z.wait>0){z.wait-=dt;z.m.material.opacity=0.15+0.3*(1-z.wait/z.w0);if(z.wait>0)continue;sfx(z.life?'storm':'boom',0.5/(1+Math.hypot(z.x-p.pos.x,z.z-p.pos.z)/20));if(!z.life)burst(new V3(z.x,z.y+0.4,z.z),z.color,14);}
-    if((z.tick-=dt)<=0){z.tick=0.5;for(const f of G.fighters)if(f.alive&&f.team!==GUARDS&&f.state==='ground'&&Math.hypot(f.pos.x-z.x,f.pos.z-z.z)<z.r&&Math.abs(f.pos.y-z.y)<3){hurt(f,z.dmg,z.by,{weapon:z.what});if(!z.life&&f.alive){f.vel.y=6;f.onGround=false;}}}
+    if((z.tick-=dt)<=0){z.tick=0.5;for(const f of G.fighters)if(f.alive&&!f.isRemote&&f.team!==GUARDS&&f.state==='ground'&&Math.hypot(f.pos.x-z.x,f.pos.z-z.z)<z.r&&Math.abs(f.pos.y-z.y)<3){hurt(f,z.dmg,z.by,{weapon:z.what});if(!z.life&&f.alive){f.vel.y=6;f.onGround=false;}}}
     if(z.life&&rng()<dt*14){const a=rand(0,6.28),d=Math.sqrt(rng())*z.r;puff(new V3(z.x+Math.cos(a)*d,z.y+0.3,z.z+Math.sin(a)*d),z.color);}
     z.m.material.opacity=0.4;if((z.life-=dt)<=0){scene.remove(z.m);R.zones.splice(i,1);}}
 }
 function bossDown(b,by){
-  const R=G.raid;R.down+=by&&by.isPlayer?1:0;dropItem({kind:'spoil',id:'trophy',v:SPOILS.trophy.v,n:b.boss.trophy},b.pos,1);for(let i=0;i<3;i++)dropItem(rollSpoil(),b.pos,2.4);
-  notify(by&&by.isPlayer?b.name+' has fallen! Take the trophy':b.name+' was beaten by '+(by&&by!==b?by.name:'the city'),3.5);sfx('win',0.6);burst(b.pos.clone().add(new V3(0,1.5,0)),'#ffd23f',24);
+  const R=G.raid,us=!!by&&by.team===G.player.team;if(us)R.down++;if(!b.isRemote){dropItem({kind:'spoil',id:'trophy',v:SPOILS.trophy.v,n:b.boss.trophy},b.pos,1,b);for(let i=0;i<3;i++)dropItem(rollSpoil(),b.pos,2.4,b);}
+  notify(us?b.name+' has fallen! Take the trophy':b.name+' was beaten by '+(by&&by!==b?by.name:'the city'),3.5);sfx('win',0.6);burst(b.pos.clone().add(new V3(0,1.5,0)),'#ffd23f',24);
 }
-function raidEscape(){G.won=true;const g=G;victoryShow('YOU ESCAPED');setTimeout(()=>{if(G===g)endMatch(true);},4500);}
+function raidEscape(){G.won=true;if(G.online)netEv({k:'esc',v:purse(G.player)});const g=G;victoryShow('YOU ESCAPED');setTimeout(()=>{if(G===g)endMatch(true);},4500);}
 function raidEnd(won){
   const p=G.player,R=G.raid,loot=purse(p),xp=p.kills*40+R.down*150+(won?200+loot:0),get=won?loot:0;
   if(NET.user)netSend({t:'result',kills:p.kills,dmg:G.stats.dmg,placement:50,won:false,xp});else{S.matches++;S.kills+=p.kills;S.xp+=xp;S.dmg+=G.stats.dmg;S.bestKills=Math.max(S.bestKills,p.kills);persist();}
   prog().coins+=get;G.coinsEarned=(G.coinsEarned||0)+get;questEvent('play');saveProg();
+  if(G.online)netSend({t:'leave'});   // a friend who is still in there runs the city from now on
   $('endTitle').textContent=won?'ESCAPED':'LOST';$('endSub').textContent=won?'YOU GOT OUT OF ROME WITH YOUR TREASURE':'YOUR TREASURE STAYS IN ROME';
   $('endStats').innerHTML=[[won?'Treasure sold for':'Treasure lost',loot],['Bosses beaten',R.down+' / '+R.bosses.length],['Eliminations',p.kills],['Time in Rome',fmtT(G.time)],['Coins earned','+'+G.coinsEarned],['XP earned','+'+xp]].map(s=>`<div class="stat"><b>${s[1]}</b><span>${s[0]}</span></div>`).join('');
   const n={};for(const s of p.spoils||[])n[spoilName(s)]=(n[spoilName(s)]||0)+1;$('endQuests').innerHTML=Object.entries(n).map(([k,c])=>(c>1?c+'× ':'')+esc(k)).join(' · ');
@@ -4445,8 +4462,8 @@ function startMatch(opts={}){
     if(R){G.replay=R;pl.alive=false;pl.team=-1;pl.state='ground';pl.deathT=9;rayTargets=rayTargets.filter(m=>m!==pl.hitbox);}   // the viewer isn't in the match
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;if(!R)G.fighters.push(pl);
     notifyT=0;   // don't carry a message over from the last match
-    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''}`,6);}
-    G.teamSize=cm||opts.raid?1:online||R?(opts.size||1):teamSize();
+    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
+    G.teamSize=cm||opts.raid&&!online?1:online||R?(opts.size||1):teamSize();
     if(!R)pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
     if(online){
@@ -6837,7 +6854,7 @@ function onNet(m){
     case 'lobby':updateMM(m);break;
     case 'evSolo':clearTimeout(evWait);if(mode==='lobby'&&EV_LIVE&&!evOver())startMatch({event:EV_LIVE});else $('loading').classList.add('hidden');break;   // the party match didn't work out: watch it anyway
     case 'start':clearTimeout(evWait);if(G&&(G.edit||G.training||G.replay||G.lounge||m.ev)&&!G.online)toLobby();   // your party's match begins while you're building or training
-      if(mode!=='lobby')netSend({t:'leave'});else{if(!m.ev)addRecent(m.players,m.you);startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,custom:m.custom,event:m.ev?EV_LIVE:0});}break;
+      if(mode!=='lobby')netSend({t:'leave'});else{if(!m.ev)addRecent(m.players,m.you);startMatch({online:true,seed:m.seed,you:m.you,players:m.players,size:m.size,map:m.map,nb:m.nb,raid:!!m.raid,custom:m.custom,event:m.ev?EV_LIVE:0});}break;
     case 'cmaps':onMapList(m);break;
     case 'mapMsg':lobbyToast(m.msg);break;
     case 'st':if(G&&G.online)onRemoteState(m);break;
@@ -6889,7 +6906,7 @@ function updateBotHost(){
 }
 function takeOverBots(){
   for(const b of G.botsById.values()){if(!b.alive||!b.isRemote)continue;
-    b.isRemote=false;b.ai=makeBotAI();b.ai.lp.copy(b.pos);b.mats.wood=Math.max(b.mats.wood,100);
+    b.isRemote=false;b.ai=makeBotAI();if(b.post)b.ai.post=b.post;b.ai.lp.copy(b.pos);b.mats.wood=Math.max(b.mats.wood,100);
     const it=b.slots[1];if(it&&it.kind==='weapon'){it.ammoIn=WEAPONS[it.id].mag;b.sel=1;}else b.sel=0;
     updateHeld(b);
     if(b.state==='bus')planBotDrop(b);
@@ -6928,7 +6945,8 @@ function applyNetState(f,m){
 }
 function validItem(it){if(!it||typeof it!=='object')return false;
   if(it.kind==='weapon')return !!WEAPONS[it.id]&&it.rarity>=0&&it.rarity<=4;if(it.kind==='heal')return !!HEALS[it.id]&&it.count>0;
-  if(it.kind==='ammo')return !!AMMO[it.type]&&it.count>0;if(it.kind==='mats')return !!MATS[it.type]&&it.count>0;return it.kind==='key';}
+  if(it.kind==='ammo')return !!AMMO[it.type]&&it.count>0;if(it.kind==='mats')return !!MATS[it.type]&&it.count>0;
+  if(it.kind==='spoil')return !!G.raid&&!!SPOILS[it.id]&&(it.id==='sack'?it.v>0&&it.v<=3000:it.v===SPOILS[it.id].v)&&(it.n===undefined||BOSSES.some(b=>b.trophy===it.n));return it.kind==='key';}
 const v3a=a=>Array.isArray(a)?new V3(+a[0]||0,+a[1]||0,+a[2]||0):new V3();
 function onRemoteEvent(from,e){
   if(!e)return;
@@ -6951,6 +6969,9 @@ function onRemoteEvent(from,e){
     case 'spawn':if(validItem(e.item)&&!G.itemById.has(e.id))spawnItem(e.item,+e.x,+e.z,+e.y,String(e.id));break;
     case 'pick':{const it=G.itemById.get(e.id);if(it&&!it.dead)removeItem(it);break;}
     case 'icount':{const it=G.itemById.get(e.id);if(it&&!it.dead)it.item.count=+e.c||1;break;}
+    case 'zone':{const z=(Array.isArray(e.z)?e.z:[]).map(Number);if(G.raid&&f&&f.boss&&f.isRemote&&z.length===6&&z.every(isFinite)&&G.raid.zones.length<20)raidZone(f,z[0],z[1],clamp(z[2],1,12),clamp(z[3],0,3),clamp(z[4],0,8),clamp(z[5],0,40),/^#[0-9a-f]{6}$/.test(e.c)?e.c:'#ff6a1f',['Stomp','Fire','Poison'].includes(e.w)?e.w:'Stomp');break;}
+    case 'legion':if(G.raid&&f&&f.boss&&f.isRemote&&!f.called&&Array.isArray(e.ids))legion(f,e.ids.slice(0,3).map(String));break;
+    case 'esc':if(G.raid&&f&&f.alive)raidLeft(f,clamp(e.v|0,0,9999));break;
     case 'round':if(G.duel&&from===G.botHostId)duelResult(e);break;
     case 'dead':if(f&&!(G.duel&&e.r!==G.duel.n))remoteEliminate(f,e.by,e.w,e.how);break;
     case 'down':if(f&&f.alive){f.down=true;f.downHp=100;feedDown(f,e.by===G.me?G.player:(e.by?(G.remote.get(e.by)||G.botsById.get(e.by)||null):null));}break;
@@ -7367,7 +7388,7 @@ let heroSig='';
 function showLoading(o){
   const L=myLoad(),out=prog().outfit;if($('ldArt').dataset.l!==L.id+VIEW){$('ldArt').dataset.l=L.id+VIEW;$('ldArt').innerHTML=loadArt(L);}
   const sig=out+JSON.stringify(styleOf(out))+S.skin+S.hair+S.hairCol+S.suit+S.accent;if(heroSig!==sig){heroSig=sig;$('ldHero').src=outfitThumb(out,'',true,2.5);}
-  $('ldMode').textContent=o.edit?'CREATOR ISLAND':o.lounge?'HANG OUT':o.custom?'FIRST TO '+DUEL_WINS+' ROUNDS':o.event?'LIVE EVENT':o.training?'NO PRESSURE':(o.online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[o.size||teamSize()].toUpperCase()+(o.nb?' · ZERO BUILD':'');
+  $('ldMode').textContent=o.edit?'CREATOR ISLAND':o.lounge?'HANG OUT':o.custom?'FIRST TO '+DUEL_WINS+' ROUNDS':o.event?'LIVE EVENT':o.training?'NO PRESSURE':o.raid?'EXTRACTION · '+(o.online?'DUO':'SOLO'):(o.online?'ONLINE':'BOT LOBBY')+' · '+TEAM_NAMES[o.size||teamSize()].toUpperCase()+(o.nb?' · ZERO BUILD':'');
   $('ldName').textContent=o.custom?o.custom.n:o.event?'The sky is breaking':o.tut?'Tutorial':o.training?'Training':mapOf(o.map).name;$('ldTip').textContent='Tip: '+pick(TIPS);$('loading').classList.remove('hidden');
 }
 
@@ -7683,7 +7704,7 @@ $('career').addEventListener('click',e=>{if(e.target.id==='pfBack')openProfile(n
 $('acctName').style.cursor='pointer';$('acctName').onclick=()=>openProfile(null);
 function renderPlayWidgets(){
   const p=prog(),lw=p.lastWin;let done=0;
-  const wr=myRun(runKind());$('lastWin').textContent=wr.n?`Win streak: ${wr.n}${wr.kit?' · Loadout kept for your next match':''}`:lw&&lw.t?`Last win: ${mapOf(lw.m).name} · ${lw.k|0} elim${lw.k===1?'':'s'}`:'';$('titleBtn').textContent=myTitle().name;
+  const wr=myRun(runKind());$('lastWin').textContent=wr.n?`Win streak: ${wr.n}${wr.kit?' · Loadout kept for your next match':''} · Bots get tougher`:lw&&lw.t?`Last win: ${mapOf(lw.m).name} · ${lw.k|0} elim${lw.k===1?'':'s'}`:'';$('titleBtn').textContent=myTitle().name;
   $('wQuests').innerHTML=p.daily.list.map(q=>{const d=QUEST_POOL.find(x=>x.id===q.id);if(!d)return '';const goal=d.n[q.tier]||d.n[0];if(q.done)done++;
     return `<div class="wq${q.done?' done':''}"><div>${esc(d.text.replace('{n}',goal))}</div><span>${q.done?'✓':'<i class="coin"></i>'+(d.coins[q.tier]||d.coins[0])}</span><div class="qb"><i style="width:${Math.min(100,(q.prog||0)/goal*100)}%"></i></div></div>`;}).join('');
   $('wqDone').textContent=done+' / '+p.daily.list.length;
@@ -8568,7 +8589,7 @@ function refreshLobby(){
   $('playBtn').innerHTML=mem?(me&&me.ready?'READY ✓<small>Waiting for your leader</small>':'READY UP'):'PLAY'+(party?`<small>${left?left+' not ready yet':'Everyone is ready'}</small>`:'');$('playBtn').classList.toggle('rdy',!!(mem&&me&&me.ready));
   $('modeSub').textContent=party?(P.leader===P.me?'You start the match for your party':'Waiting for your party leader to start'):online?(!NET.be?'Not available here yet':NET.user?(ts>1?'Real players · bots fill empty team spots':'Real players · bots fill empty spots'):'Log in to play online'):(ts>1?'You + bot teammates vs bot teams':'You vs '+(MAX_FIGHTERS-1)+' bots · works offline');
   if(train){$('playBtn').textContent='PLAY';$('playBtn').classList.remove('rdy');$('modeTitle').textContent='TRAINING';$('modeSub').textContent='Target dummies · unlimited ammo and mats · no storm';}
-  if(raid){$('playBtn').textContent='PLAY';$('playBtn').classList.remove('rdy');$('modeTitle').textContent='EXTRACTION · ANCIENT ROME';$('modeSub').textContent='Beat the bosses, take the treasure, get out alive · solo';}
+  if(raid&&!mem){$('modeTitle').textContent='EXTRACTION · ANCIENT ROME';$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · one team against Rome':'Beat the bosses, take the treasure, get out alive · solo, or invite a friend to play as 2';}
   if(duel&&!mem){$('modeTitle').textContent='1V1 ARENA'+(S.nobuild?' · ZERO BUILD':'');$('modeSub').textContent=party?'You and '+P.members.filter(x=>x.uid!==P.me).map(x=>x.name).join(', ')+' · first to '+DUEL_WINS+' rounds':'You vs a bot · to duel a friend, invite them in Friends';}
   refreshSocial();renderAdmin();showBanner();checkMaint();renderComm();
   const lvl=1+Math.floor(totalXp()/XP_LEVEL);$('lvlN').textContent=lvl;$('xpFill').style.width=(ST.xp%XP_LEVEL)/XP_LEVEL*100+'%';
@@ -8648,7 +8669,7 @@ $('playBtn').onclick=async()=>{
   const P=NET.social.party;
   if(needTut()&&!(P&&P.members.length>1))return voteFor('First time here?','Learn to move, shoot and build before your first match.',tutCard()+`<button data-m="skip"><i style="background:linear-gradient(135deg,#ffb21e,#ff6b4a)"></i><span><b>Skip it</b>I know how to play</span></button>`);
   if(S.mode==='duel'&&!(P&&P.leader!==P.me))return voteFor('Pick an arena',P&&P.members.length>1?'You against your friend. First to '+DUEL_WINS+' rounds wins.':'You against a bot. Invite a friend in Friends to duel them instead.',ARENAS.map(a=>`<button data-m="${a.id}"><i style="background:${mapOf(a.m.t).bg}"></i><span><b>${a.m.n}</b>${a.sub}</span></button>`).join(''));
-  if(S.mode==='extract')return startMatch({raid:true,map:'rome',nb:true});
+  if(S.mode==='extract'&&!(P&&P.members.length>1))return startMatch({raid:true,map:'rome',nb:true});
   if(S.mode==='train')return voteFor('Pick a map to train on','Only you are in there. Leave any time from the pause menu.',tutCard()+mapCards(null,S.map));
   if(S.mode!=='online'&&!(P&&P.members.length>1)){voteFor('Vote for the map','You\'re the only real player in a bot lobby, so your vote wins.',mapCards(null,S.map));return;}   // a party always plays online
   if(!NET.be)return alert(NET.why);
@@ -8656,6 +8677,7 @@ $('playBtn').onclick=async()=>{
   if(P&&P.leader!==P.me){const me=P.members.find(x=>x.uid===P.me);netSend({t:'partyColors',colors:lookColors()});return netSend({t:'ready',on:!(me&&me.ready)});}
   const wait=P?P.members.filter(x=>x.uid!==P.me&&!x.ready):[];
   if(wait.length&&performance.now()>startAnyway){startAnyway=performance.now()+6000;netSend({t:'nudge'});return lobbyToast(wait.map(x=>x.name).join(', ')+(wait.length>1?' are':' is')+' not ready. Press PLAY again to start anyway.');}
+  if(S.mode==='extract'){if(P.members.length>2)return lobbyToast('Extraction is for two players. Your party has '+P.members.length+'.');lobbyToast('Off to Rome…');return netSend({t:'raid'});}
   NET.vote=null;
   netSend({t:'queue',colors:lookColors(),size:teamSize(),nb:!!S.nobuild,maps:mapsOf(SEASON).map(m=>m.id)});
   updateMM({players:P?P.members.map(x=>x.name):[myName()],host:myName(),countdown:null,size:teamSize(),nb:!!S.nobuild});

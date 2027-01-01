@@ -155,12 +155,12 @@
       const base = db.ref('matches/' + id);
       // bots fill every empty spot up to MAX_PLAYERS (ids b1, b2, ...); they count as fighters for the win
       const botIds = Array.from({ length: m.custom || m.ev ? 0 : Math.max(0, MAX_PLAYERS - ids.length) }, (_, i) => 'b' + (i + 1));
-      match = { id, me, base, who: ids.map(k => m.players[k].uid), alive: new Set([...ids, ...botIds]), offs: [] };
+      match = { id, me, base, raid: !!m.raid, who: ids.map(k => m.players[k].uid), alive: new Set([...ids, ...botIds]), offs: [] };
       setPresence('match');
       if (social && social.partyId && social.partyId !== user.uid) db.ref('parties/' + social.partyId + '/members/' + user.uid + '/ready').set(false);   // ready up again for the next one
       base.child('left/' + me).onDisconnect().set('lost');
       base.child('st/' + me).onDisconnect().remove();
-      onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, ev: !!m.ev, custom: m.custom || null, players: ids.map((k, i) => ({ id: k, uid: m.players[k].uid, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
+      onNet({ t: 'start', seed: m.seed, you: me, size: m.size || 1, map: m.map || 'isle', nb: !!m.nb, ev: !!m.ev, raid: !!m.raid, custom: m.custom || null, players: ids.map((k, i) => ({ id: k, uid: m.players[k].uid, name: m.players[k].name, colors: m.players[k].colors || {}, team: m.players[k].team != null ? m.players[k].team : i })) });
       const listen = (r, ev, fn) => { r.on(ev, fn); match.offs.push(() => r.off(ev, fn)); };
       const seen = new Set(), mine = match;
       const onSt = c => { seen.add(c.key); if (c.key === me) return; const v = c.val(); if (v) { v.t = 'st'; v.id = c.key; onNet(v); } };
@@ -186,15 +186,15 @@
       });
       setTimeout(() => { if (match === mine && !down) for (const k of ids) if (k !== me && !seen.has(k)) gone(k); }, 75000);   // never showed up
     }
-    // a match on a small map (1v1 arena or a creator map), only for the leader's own party
-    async function startDuel(map, nb) {
+    // a match on a small map (1v1 arena or a creator map), or Extraction for two (raid), only for the leader's own party
+    async function startDuel(map, nb, raid) {
       const p = social && social.party, mem = p && social.partyId === user.uid ? Object.keys(p.members || {}).filter(k => !p.members[k].off) : [];
-      if (match || q || starting || mem.length < 2 || mem.length > 4 || !map) return;
+      if (match || q || starting || mem.length < 2 || mem.length > (raid ? 2 : 4) || !map && !raid) return;
       starting = true;
       try {
         const ref = db.ref('matches').push(), players = {};
-        mem.sort((a, b) => (b === user.uid) - (a === user.uid)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: i }; });
-        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d }, players, uids: uidList(players) });
+        mem.sort((a, b) => (b === user.uid) - (a === user.uid)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: raid ? 0 : i }; });
+        await ref.set(Object.assign({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, players, uids: uidList(players) }, raid ? { size: 2, map: 'rome', nb: true, raid: true } : { size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d } }));
         await db.ref('parties/' + user.uid + '/match').set({ id: ref.key, t: SV.TIMESTAMP });
         await enterMatch(ref.key);
       } finally { starting = false; }
@@ -279,10 +279,10 @@
       });
       if (profile && res && res.snapshot) { profile.stats = res.snapshot.val(); onNet({ t: 'stats', stats: profile.stats }); }
       // the most eliminations in one online match in the last 24 hours; the rules turn down anything lower
-      if (M) await cupAdd(M.id, k, pl).catch(e => console.warn('Cup points not saved', e));
+      if (M && !M.raid) await cupAdd(M.id, k, pl).catch(e => console.warn('Cup points not saved', e));
       const by = M && social && social.by;
       if (by && M.who.includes(by)) await db.ref('pals/' + by + '/' + user.uid).set(M.id).then(() => onNet({ t: 'pal' })).catch(e => console.warn('Invite not saved', e));
-      if (k > 0 && M) await db.ref('feat').transaction(v => v && v.k >= k && now() - v.t < 864e5 ? undefined : { uid: user.uid, n: profile.name, k, t: SV.TIMESTAMP }).catch(() => {});
+      if (k > 0 && M && !M.raid) await db.ref('feat').transaction(v => v && v.k >= k && now() - v.t < 864e5 ? undefined : { uid: user.uid, n: profile.name, k, t: SV.TIMESTAMP }).catch(() => {});
     }
 
     /* ---------------- Weekend Cup and invites ----------------
@@ -642,6 +642,7 @@
             } catch (e) { return onNet({ t: 'admin', toast: true, msg: 'That did not work: ' + errText(e) }); }
           case 'leave': return leaveMatch();
           case 'partyEvent': return await partyEvent();
+          case 'raid': return await startDuel(null, true, true);
           case 'duel': return await startDuel(m.map, m.nb);
           case 'endDuel': if (match) { const base = match.base; setTimeout(() => quiet(base.remove()), 20000); } return;
           case 'mapSave': if (user && /^m[0-4]$/.test(m.id)) await db.ref('users/' + user.uid + '/maps/' + m.id).set(m.map || null); return;
