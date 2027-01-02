@@ -264,6 +264,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 .mat i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .mat.on{border-color:#fff}
 #hotbar{display:flex;gap:6px}
+#hotbar.many{gap:4px}#hotbar.many .slot{width:50px;height:58px}#hotbar.many .slot img{width:46px}#hotbar.many .slot svg{width:36px;height:36px}
 .slot{width:66px;height:66px;border-radius:10px;background:var(--panel);border:2px solid #ffffff2a;position:relative;display:flex;align-items:center;justify-content:center;color:#fff}
 .slot svg{width:44px;height:44px}.slot img{width:60px;height:43px;object-fit:contain;margin-top:8px;filter:drop-shadow(0 2px 2px #0008)}
 .slot.sel{border-color:#fff;transform:translateY(-6px);box-shadow:0 6px 14px #0008}
@@ -1259,8 +1260,9 @@ const UP_MAX=3,UP_TEAM=4,UPS={
   p:{n:'Firepower',t:'+5% damage',c:'#ff6b4a',i:'M22 3L8 22h10l-3 15 17-21H21z'},
   s:{n:'Fast feet',t:'Move 3% faster',c:'#ffd23f',i:'M6 8l12 12L6 32h9l12-12L15 8zm13 0l12 12-12 12h5l11-12L24 8z'},
   r:{n:'Quick hands',t:'Reload 8% faster',c:'#c58bff',i:'M20 6a14 14 0 1 0 14 14h-5a9 9 0 1 1-9-9v6l10-8-10-8z'},
-  t:{n:'Tough',t:'Take 4% less damage from enemies',c:'#c9ced4',i:'M8 8h24v8H8zm0 10h11v7H8zm13 0h11v7H21zM8 27h24v7H8z'}};
-const upCount=(u,k)=>Math.min(UP_MAX,String(u||'').split(k).length-1),cleanUps=u=>typeof u==='string'&&u.length<=UP_MAX*6&&/^[ahpsrt]*$/.test(u)?u:'';
+  t:{n:'Tough',t:'Take 4% less damage from enemies',c:'#c9ced4',i:'M8 8h24v8H8zm0 10h11v7H8zm13 0h11v7H21zM8 27h24v7H8z'},
+  b:{n:'Bigger backpack',t:'Carry 1 more item',c:'#ff9a3d',i:'M14 9a6 6 0 0 1 12 0c5 1 7 5 7 9v14a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V18c0-4 2-8 7-9zm3 0h6a3 3 0 0 0-6 0zm-5 12v9h16v-9h-6v4h-4v-4z'}};
+const upCount=(u,k)=>Math.min(UP_MAX,String(u||'').split(k).length-1),cleanUps=u=>typeof u==='string'&&u.length<=UP_MAX*7&&/^[ahpsrtb]*$/.test(u)?u:'';
 const upText=u=>Object.keys(UPS).filter(k=>upCount(u,k)).map(k=>UPS[k].n+(upCount(u,k)>1?' '+upCount(u,k):'')).join(', ');
 const upOf=(f,k)=>G&&G.ups&&f&&G.ups[f.team]?G.ups[f.team][k]||0:0;   // how many of them this fighter's team has
 // BOT is how bots fight each other (it sets how long a match lasts). Players get BOT_MIN, and every win in a row moves it towards BOT_TOP, at 10 wins.
@@ -1273,17 +1275,17 @@ const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
 const KEY_ACTIONS=[['forward','Move forward','KeyW'],['back','Move back','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['jump','Jump / glider','Space'],
   ['interact','Open / pick up / revive','KeyE'],['reload','Reload','KeyR'],['wall','Build wall','KeyQ'],['floor','Build floor','KeyF'],['ramp','Build ramp','KeyC'],['build','Build mode on/off','KeyB'],
   ['material','Swap material','KeyG'],['map','Map','KeyM'],['inv','Inventory','Tab'],['emote','Emote','KeyV'],['ping','Ping (hold for more)','KeyZ'],['edit','Edit a wall','KeyX'],['crouch','Crouch (hold)','ShiftLeft'],['sprint','Sprint (or tap forward twice)','KeyN'],['prone','Lie down','KeyH'],['view','First / third person','KeyT'],['clip','Save the last 15 seconds as a video','KeyK'],['voice','Mute / unmute your microphone','KeyL'],
-  ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6']];
+  ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6'],['s7','Slot 7 (upgrade)','Digit7'],['s8','Slot 8 (upgrade)','Digit8'],['s9','Slot 9 (upgrade)','Digit9']];
 const KEY_DEF=Object.fromEntries(KEY_ACTIONS.map(a=>[a[0],a[2]]));
 // keys added later: if a player already uses that key for something else, take a free one
-if(S.keys)for(const a of ['ping','edit','sprint','prone','voice'])if(!S.keys[a]&&Object.values(S.keys).includes(KEY_DEF[a]))S.keys[a]=['KeyJ','KeyY','KeyU','KeyK','KeyL'].find(k=>!Object.values(S.keys).includes(k));
+if(S.keys)for(const a of ['ping','edit','sprint','prone','voice','s7','s8','s9'])if(!S.keys[a]&&Object.values(S.keys).includes(KEY_DEF[a]))S.keys[a]=['KeyJ','KeyY','KeyU','KeyK','KeyL','KeyI','KeyO','KeyP'].find(k=>!Object.values(S.keys).includes(k));
 const KB=a=>(S.keys&&typeof S.keys[a]==='string'&&S.keys[a])||KEY_DEF[a];
 function keyName(c){
   const n={Space:'Space',ShiftLeft:'L-Shift',ShiftRight:'R-Shift',ControlLeft:'L-Ctrl',ControlRight:'R-Ctrl',AltLeft:'L-Alt',AltRight:'R-Alt',Tab:'Tab',CapsLock:'Caps',Backquote:'`',
     ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Enter',Backspace:'Bksp',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\'}[c];
   return n||c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');
 }
-let padOn=false;const PAD_NAMES={jump:'A',crouch:'B',prone:'Hold B',sprint:'L3',interact:'X',reload:'X',build:'Y',map:'View',view:'D-pad ↑',emote:'D-pad ↓',ping:'L3',edit:'R3',inv:'D-pad ←',material:'D-pad →',s1:'1',s2:'2',s3:'3',s4:'4',s5:'5',s6:'6',wall:'RB',floor:'RB',ramp:'RB',forward:'Left stick',back:'',left:'',right:''};
+let padOn=false;const PAD_NAMES={jump:'A',crouch:'B',prone:'Hold B',sprint:'L3',interact:'X',reload:'X',build:'Y',map:'View',view:'D-pad ↑',emote:'D-pad ↓',ping:'L3',edit:'R3',inv:'D-pad ←',material:'D-pad →',s1:'1',s2:'2',s3:'3',s4:'4',s5:'5',s6:'6',s7:'7',s8:'8',s9:'9',wall:'RB',floor:'RB',ramp:'RB',forward:'Left stick',back:'',left:'',right:''};
 const KN=a=>padOn?(a==='reload'&&G&&G.player.car?'R3':PAD_NAMES[a]):TOUCH?({interact:'Use'}[a]||a[0].toUpperCase()+a.slice(1)):keyName(KB(a));
 const teamSize=()=>[1,2,3,4].includes(S.team)?S.team:1;
 // which team each bot joins: first the open spots on players' teams, then new teams of `size`
@@ -3120,10 +3122,10 @@ const pickaxeIcon=d=>`<img src="${sidePic('pick|'+JSON.stringify(d)+(d.id==='def
 /* ---- character model: the right half comes from models/people.js (map-lab/body3.py) and is mirrored. It is skinned to a small skeleton so joints bend smoothly ---- */
 const HUMAN=(()=>{
   const piv={head:[0,1.55,0],armL:[-0.17,1.38,0],armR:[0.17,1.38,0],legL:[-0.09,0.88,0],legR:[0.09,0.88,0]},made={};
-  const weigh=(k,x,y)=>{   // which bones move this point: [bones, how much]. Bones: 0 torso(root) 1 head 2 armL-pivot 3 armL 4 armR-pivot 5 armR 6 legL 7 legR
-      const ax=Math.abs(x),w=[0,0,0,0,0,0,0,0];
-      if(k==='armL'||k==='armR'||(k==='torso'&&y>1.2&&ax>0.12)){const aw=smooth(0.13,0.3,ax);w[x<0?3:5]=aw;w[0]+=1-aw;}
-      else if(k==='legL'||k==='legR'||(k==='torso'&&y<0.95)){const lw=1-smooth(0.76,0.93,y);const s=smooth(-0.035,0.035,x);w[6]=lw*(1-s);w[7]=lw*s;w[0]+=1-lw;}
+  const weigh=(k,x,y)=>{   // which bones move this point: [bones, how much]. Bones: 0 torso(root) 1 head 2 armL-pivot 3 armL 4 armR-pivot 5 armR 6 legL 7 legR 8 9 elbows 10 11 knees 12 13 ankles
+      const ax=Math.abs(x),w=[0,0,0,0,0,0,0,0,0,0,0,0,0,0];
+      if(k==='armL'||k==='armR'||(k==='torso'&&y>1.2&&ax>0.12)){const aw=smooth(0.13,0.3,ax);const e=smooth(0.425,0.525,ax),i=x<0?0:1;w[3+i*2]=aw*(1-e);w[8+i]=aw*e;w[0]+=1-aw;}
+      else if(k==='legL'||k==='legR'||(k==='torso'&&y<0.95)){const lw=1-smooth(0.76,0.93,y);const s=smooth(-0.035,0.035,x);const kn=1-smooth(0.42,0.56,y),an=1-smooth(0.07,0.14,y);for(const [i,v] of [[0,lw*(1-s)],[1,lw*s]]){w[6+i]=v*(1-kn);w[10+i]=v*(kn-an);w[12+i]=v*an;}w[0]+=1-lw;}
       else if(k==='head'||(k==='torso'&&y>1.45)){const hw=smooth(1.47,1.6,y);w[1]=hw;w[0]+=1-hw;}
       else w[0]=1;
       const top=w.map((v,j)=>[v,j]).sort((p,q)=>q[0]-p[0]).slice(0,4);const sum=top.reduce((s,p)=>s+p[0],0)||1;
@@ -3180,6 +3182,7 @@ const OUTFITS=[
   {id:'pumpkin',name:'Pumpkin Knight',price:650,rar:4,suit:'#2a2030',accent:'#ff7a1a',pattern:'flames',acc:'pumpkin',accCol:'#ff7a1a',glow:'#ff8a2a',desc:'A carved pumpkin head with a glowing grin'},
   // a full 3D model rigged on Mixamo (models/cloud.js, A-pose, feet at y=-0.217); piv = where its joints are, so the game's pose bones line up
   {id:'gravehorn',name:'Gravehorn',price:900,rar:4,suit:'#23262b',accent:'#14161a',acc:'gravehorn',accCol:'#2c2b33',glow:'#3dffb0',dark:true,skin:'#24262b',desc:'Nobody has seen the soldier behind the stone demon mask. The light in its eyes never blinks'},
+  {id:'voidwarden',name:'Void Warden',price:900,rar:4,suit:'#2a2f3d',accent:'#232734',armour:'#56617a',glow:'#ffb03a',dark:true,skin:'#1a1d27',desc:'Armor you build yourself. Press Edit to pick the visor, helmet, plates, padding and paint'},
   {id:'cloud',name:'Cloud Idol',price:700,rar:4,suit:'#b8cce4',accent:'#ffffff',model:'cloud',
     rig:{cx:-0.008,cz:-0.722,feet:-0.217,piv:{head:[0,1.47,0],armL:[-0.15,1.36,0],armR:[0.15,1.36,0],legL:[-0.08,0.93,0],legR:[0.08,0.93,0]},armRot:0.92,armLen:0.5,
       skip:['m19mat'],dye:{s:['m13mat'],a:['m11mat','m12mat']}},   // dye: which parts take the main and the second colour
@@ -3228,7 +3231,7 @@ function cleanItem(id,v){
 }
 /* ---- styles: every outfit can be changed in the Locker (Edit): colours, patterns, hat, back item, finish. Saved per outfit in prog().style.
    It travels with your look, so what other players send is checked by cleanStyle.
-   s main, a second, t trim and gear, g glow, q hat, b back colour, n skin (outfits with their own skin), e cover colour · m cover for face and hands, p pattern, l leg pattern, h hat, r sleeves, f finish, k back item, d gear ---- */
+   s main, a second, t trim and gear, g glow, q hat, b back colour, n skin (outfits with their own skin), e cover colour · m cover for face and hands, p pattern, l leg pattern, h hat, r sleeves, f finish, k back item, d gear. v1-v9, u1-u4, c1-c3: armour (see ARMOUR) ---- */
 const BACKS={
   cape(T){T.cape([[1.46,0.15,0.13],[1.36,0.2,0.2],[1.0,0.23,0.24],[0.6,0.27,0.29],[0.24,0.31,0.36]],'b','b*1.4',{trim:1,lining:'b*0.6'});},
   pack(T,W){W.pack(T,'b','b*0.6');},
@@ -3237,11 +3240,18 @@ const BACKS={
   blades(T,W){W.strap(T,'b*0.5',1);T.fix(0,'backblade',{col:'b*0.7',dk:'b*0.45',glow:'!y',grip:'b*0.5'},true);},
   jets(T,W){for(const k of [-1,1])W.strap(T,'b*0.6',k);T.fix(0,'jet',{col:'b',hi:'b*1.4',dk:'b*0.7',glow:'!y'},true);},
 };
+// the Void Warden's armour: every piece has its own choices. [title, what you get when nothing is picked, the other choices]
+const ARMOUR={v1:['Visor shape','Slash',{eyes:'Six eyes',lens:'One big eye',grill:'Three bars',half:'Half face',dome:'Full glass'}],v2:['Helmet top','Ridge',{smooth:'Smooth',fins:'Side fins',spikes:'Spikes',crown:'Crystal crown',plume:'Plume'}],
+  v3:['Helmet sides','Plain',{pods:'Ear pods',cheeks:'Cheek plates',hoses:'Air hoses'}],v4:['Chest armor','Shard',{ribs:'Ribs',core:'Glowing core',heavy:'Heavy',light:'Light',bare:'None'}],
+  v5:['Shoulder pads','Round',{layers:'Layered',spikes:'Spiked',crystal:'Crystal',bare:'None'}],v6:['Shoulder sides','Both',{left:'Left only',right:'Right only'}],v7:['Forearm armor','Bracer',{blade:'Blade',screen:'Wrist screen',bare:'None'}],
+  v8:['Leg armor','Greaves',{thigh:'Thigh plates',full:'Full plates',holster:'Holster',bare:'None'}],v9:['Knee pads','Cap',{spike:'Spike',bare:'None'}],
+  u1:['Padding style','Ribbed',{quilt:'Quilted',scales:'Scales',straps:'Straps',smooth:'Smooth'}],u2:['Belt','Pouches',{slim:'Slim',heavy:'Heavy',sash:'Sash'}],
+  u3:['Markings','None',{stripe:'Center stripe',slash:'Slashes',split:'Half and half',rings:'Rings',claws:'Claw marks'}],u4:['Wear','Clean',{worn:'Scratched',battle:'Battle worn'}]},ARMOUR_COLS=['c1','c2','c3'];
 const FINISH={satin:{roughness:0.3,metalness:0.12},metal:{roughness:0.27,metalness:0.55}};
-const STYLE_OPTS={p:['none',...PATS],l:['none',...PATS],h:['none','cap','beanie','headphones',...ACC_TYPES.filter(x=>!['cap','beanie','headphones','rocker','alien','gravehorn'].includes(x))],r:['long','bare'],f:Object.keys(FINISH),k:Object.keys(BACKS),d:['clean'],m:['shadow','visor','mask']},FREE_HATS=['none','cap','beanie','headphones'];
+const STYLE_OPTS={p:['none',...PATS],l:['none',...PATS],h:['none','cap','beanie','headphones',...ACC_TYPES.filter(x=>!['cap','beanie','headphones','rocker','alien','gravehorn'].includes(x))],r:['long','bare'],f:Object.keys(FINISH),k:Object.keys(BACKS),d:['clean'],m:['shadow','visor','mask'],...Object.fromEntries(Object.entries(ARMOUR).map(([k,v])=>[k,Object.keys(v[2])]))},FREE_HATS=['none','cap','beanie','headphones'];
 function cleanStyle(v){
   const r={};if(!v||typeof v!=='object')return r;
-  for(const k of ['s','a','t','g','q','b','n','e'])if(typeof v[k]==='string'&&HEX.test(v[k]))r[k]=v[k].toLowerCase();
+  for(const k of ['s','a','t','g','q','b','n','e',...ARMOUR_COLS])if(typeof v[k]==='string'&&HEX.test(v[k]))r[k]=v[k].toLowerCase();
   for(const k in STYLE_OPTS)if(STYLE_OPTS[k].includes(v[k]))r[k]=v[k];
   return r;
 }
@@ -3263,8 +3273,8 @@ function styledOutfit(o,st,c){
 }
 // the clothing pieces for an outfit with a style: a swapped hat takes the old hat's details off, "clean" leaves only boots
 function gearFor(id,st,only){
-  return [(only?'':id)+(st.h?'~h':'')+(st.d?'~d':'')+(st.k?'~'+st.k:'')+(st.m?'~'+st.m:''),T=>{const head=T.head;if(st.h||st.m&&['frog','alien','shredder'].includes(id))T.head=()=>T;else if(st.m)T.head=(...a)=>['@mous','@goatee','@beard','@gasmask','@eyepatch'].includes(a[0])||a[3]<0.165&&a[4]<-0.03?T:head(...a);   // covered: no beards, eye patches or cheeks
-    if(!only){if(st.d)wear.boots(T,'a*0.8',{lace:0});else GEAR[id](T,wear);}T.head=head;if(st.m&&!only)coverFace(T,st.m);if(st.k)BACKS[st.k](T,wear);}];
+  return [(only?'':id)+(st.h?'~h':'')+(st.d?'~d':'')+(st.k?'~'+st.k:'')+(st.m?'~'+st.m:'')+(id==='voidwarden'?'~'+Object.keys(ARMOUR).map(k=>st[k]||'').join():''),T=>{const head=T.head;if(st.h||st.m&&['frog','alien','shredder'].includes(id))T.head=()=>T;else if(st.m)T.head=(...a)=>['@mous','@goatee','@beard','@gasmask','@eyepatch'].includes(a[0])||a[3]<0.165&&a[4]<-0.03?T:head(...a);   // covered: no beards, eye patches or cheeks
+    if(!only){if(st.d)wear.boots(T,'a*0.8',{lace:0});else GEAR[id](T,wear,st);}T.head=head;if(st.m&&!only)coverFace(T,st.m);if(st.k)BACKS[st.k](T,wear);}];
 }
 let shopItems=null;
 function applyShop(items){shopItems=items||null;
@@ -3276,7 +3286,7 @@ function applyShop(items){shopItems=items||null;
   if(mode==='lobby')refreshLobby();
 }
 // full-model outfits: a Mixamo-rigged FBX. The game still animates its own small pose skeleton (walk, run, jump, glide, dance, aim);
-// just before each draw, the model's real bones copy those poses (syncRigs), and knees bend on their own. Until it loads, the outfit shows the normal body.
+// just before each draw, the model's real bones copy those poses (syncRigs). Until it loads, the outfit shows the normal body.
 const MODELS={},RIGS=new Set();
 function prepModel(root,r){
   root.traverse(m=>{
@@ -3289,7 +3299,7 @@ function prepModel(root,r){
   return {root,piv:r.piv,armRot:r.armRot,armLen:r.armLen,rig:r};
 }
 // game pose bone -> Mixamo bone it drives
-const RIG_MAP=[['head','Head'],['armLi','LeftArm'],['armRi','RightArm'],['legL','LeftUpLeg'],['legR','RightUpLeg']];
+const RIG_MAP=[['head','Head'],['armLi','LeftArm'],['armRi','RightArm'],['legL','LeftUpLeg'],['legR','RightUpLeg'],['elbL','LeftForeArm'],['elbR','RightForeArm'],['kneL','LeftLeg'],['kneR','RightLeg'],['footL','LeftFoot'],['footR','RightFoot']];
 function recoloured(m,col){
   const all=m.userData.dyed||(m.userData.dyed={});if(all[col])return all[col];const n=all[col]=m.clone();n.userData={};
   n.onBeforeCompile=sh=>{sh.uniforms.uDye={value:new THREE.Color(col)};sh.fragmentShader='uniform vec3 uDye;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb=uDye*(0.3+0.95*dot(diffuseColor.rgb,vec3(0.3,0.59,0.11)));');};
@@ -3304,15 +3314,12 @@ function attachRig(mdl,body,bones,st){
   const links=RIG_MAP.map(([d,t])=>{const tb=model.getObjectByName('mixamorig'+t);
     const dq=bq.clone().multiply(bones[d].getWorldQuaternion(q)).invert(),tq=bq.clone().multiply(tb.getWorldQuaternion(new THREE.Quaternion()));
     return {d:bones[d],t:tb,off:dq.multiply(tq)};});
-  const knees=[['LeftLeg','legL'],['RightLeg','legR']].map(([t,d])=>{const b=model.getObjectByName('mixamorig'+t);return {b,d:bones[d],rest:b.quaternion.clone()};});
-  const kx=new THREE.Quaternion(),X=new THREE.Vector3(1,0,0),pq=new THREE.Quaternion(),wq=new THREE.Quaternion();
+  const pq=new THREE.Quaternion(),wq=new THREE.Quaternion();
   const rig={group:null,sync(){
     for(const l of links){
       wq.copy(l.d.getWorldQuaternion(wq)).multiply(l.off);       // target world rotation = driver world * rest offset
       l.t.parent.getWorldQuaternion(pq);l.t.quaternion.copy(pq.invert().multiply(wq));l.t.updateMatrixWorld(true);
     }
-    // knees: bend more when the leg is behind the body (stride push-off, jump tuck), a little always
-    for(const k of knees)k.b.quaternion.copy(k.rest).multiply(kx.setFromAxisAngle(X,-(0.12+Math.max(0,-k.d.rotation.x)*0.75)));
   }};
   RIGS.add(rig);return rig;
 }
@@ -3334,7 +3341,7 @@ if(gfx()!==GFX.low)for(const o of OUTFITS)if(o.model)loadModel(o);
 /* ---- skins sculpted in Blender (skin-lab/): models/<outfit id>.js holds a close-up mesh, a far-away mesh and three textures.
    The file loads the first time someone wears the skin; until then the outfit shows the normal body. rim = the light along its edges ---- */
 const SCULPT={riftwalker:{rim:'#8fd0ff',rimI:0.95,neb:['#5a1fd0','#d43fb0','#2f7dff']}};
-const SK3={},skTime={value:0},SKB=[[0,1,0],[0,1.5,0],[-0.182,1.39,0],[0.182,1.39,0],[-0.09,0.88,0],[0.09,0.88,0],[-0.094,0.5,0],[0.094,0.5,0],[0,1.44,0.12],[0,1,0]];   // joints: body, head, arms, legs, knees, cape, things that circle
+const SK3={},skTime={value:0},SKB=[[0,1,0],[0,1.5,0],[-0.182,1.39,0],[0.182,1.39,0],[-0.09,0.88,0],[0.09,0.88,0],[-0.094,0.5,0],[0.094,0.5,0],[0,1.44,0.12],[0,1,0],[-0.398,1.174,0],[0.398,1.174,0],[-0.094,0.1,0],[0.094,0.1,0]];   // joints: body, head, arms, legs, knees, cape, things that circle, elbows, ankles
 function sculptMat(id,d){
   const def=SCULPT[id],low=gfx()===GFX.low,tex=(k,done)=>{const t=new THREE.Texture(),im=new Image();t.anisotropy=low?1:4;im.onload=()=>{const n=low?512:im.width;if(im.width>n){const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(im,0,0,n,n);t.image=c;}else t.image=im;t.needsUpdate=true;done();};im.onerror=done;im.src=d[k];return t;};
   let left=3,res;const ready=new Promise(r=>res=r),done=()=>{if(!--left)res();};
@@ -3365,6 +3372,10 @@ function sculptGeo(q){
   const b=Uint8Array.from(atob(q.d),c=>c.charCodeAt(0)).buffer,n=q.v,g=new THREE.BufferGeometry(),P=new Int16Array(b,0,n*4),p=new Float32Array(n*3);for(let i=0;i<n;i++)for(let j=0;j<3;j++)p[i*3+j]=P[i*4+j]*1.2/32767;
   g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(new Int8Array(b,n*8,n*4),4),3,0,true));
   g.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(b,n*12,n*2),2,true));g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(b,n*16,n*4),4));g.setAttribute('skinWeight',new THREE.BufferAttribute(new Uint8Array(b,n*20,n*4),4,true));
+  {const I=g.attributes.skinIndex.array,W=g.attributes.skinWeight.array;   // the files have no elbows or ankles: hand the lower arm and the foot over to the new joints
+    for(let i=0;i<n;i++)for(let j=0;j<4;j++){const v=i*4+j,o=I[v],w=W[v];if(!w||o<2||o>7||o===4||o===5)continue;
+      const e=o<4?smooth(0.255,0.355,(Math.abs(p[i*3])-0.182+0.39-p[i*3+1])*Math.SQRT1_2):1-smooth(-0.93,-0.86,p[i*3+1]),x=Math.round(w*e);if(!x)continue;
+      const to=o<4?o+8:o+6;if(x===w){I[v]=to;continue;}let f=j?0:1;for(let q=0;q<4;q++)if(q!==j&&W[i*4+q]<W[i*4+f])f=q;if(W[i*4+f]){if(e>0.5)I[v]=to;continue;}W[v]=w-x;I[i*4+f]=to;W[i*4+f]=x;if(f>j)j=f;}}
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(b,n*24,q.i),1));return g;
 }
 function loadSculpt(id){
@@ -3376,11 +3387,11 @@ function wearSculpt(ch,k,b,st){
   const skinM=k.look(st);
   const bones=SKB.map(()=>new THREE.Bone()),put=(i,par,p,rz=0)=>{par.add(bones[i]);bones[i].position.set(...p);bones[i].rotation.z=rz;},A=-Math.PI/4;   // the arms are sculpted 45 degrees down, the game's arm bones rest straight out
   put(0,b.root,[0,0,0]);put(1,b.head,[0,-0.05,0]);put(2,b.armL,[0,0,0],A);put(3,b.armR,[0,0,0],-A);put(4,b.legL,[0,0,0]);put(5,b.legR,[0,0,0]);
-  put(6,bones[4],[-0.004,-0.38,0]);put(7,bones[5],[0.004,-0.38,0]);put(8,bones[0],[0,0.44,0.12]);put(9,bones[0],[0,0,0]);
+  put(6,b.kneL,[-0.004,0.01,0]);put(7,b.kneR,[0.004,0.01,0]);put(10,b.elbL,[0,0,0],A);put(11,b.elbR,[0,0,0],-A);put(12,b.footL,[-0.004,0,0]);put(13,b.footR,[0.004,0,0]);put(8,bones[0],[0,0.44,0.12]);put(9,bones[0],[0,0,0]);
   const sk=new THREE.Skeleton(bones,SKB.map(p=>new THREE.Matrix4().makeTranslation(-p[0],1-p[1],-p[2]))),mk=g=>{const m=new THREE.SkinnedMesh(g,skinM);m.frustumCulled=false;m.castShadow=true;ch.body.add(m);m.bind(sk,new THREE.Matrix4());return m;};
   const near=mk(k.near),far=mk(k.far);far.visible=false;let on=true;
   ch.gear={get visible(){return on;},set visible(v){on=v;near.visible=v;far.visible=!v;}};ch.skin=null;   // the game hides clothes far away: here it swaps to the light mesh
-  let sway=0;const pose=()=>{const L=b.legL.rotation.x,R=b.legR.rotation.x,t=skTime.value;for(const [i,x] of [[6,L],[7,R]])bones[i].rotation.x=-(0.06+Math.max(0,-x)*0.95+Math.max(0,x)*0.25);
+  let sway=0;const pose=()=>{const L=b.legL.rotation.x,R=b.legR.rotation.x,t=skTime.value;
     sway+=(Math.min(0.7,(Math.abs(L)+Math.abs(R))*0.55)-sway)*0.12;bones[8].rotation.set(-sway-0.02-Math.sin(t*1.7)*0.025,0,Math.sin(t*1.1)*0.02);bones[9].rotation.y=t*0.7;bones[9].position.y=Math.sin(t*1.3)*0.05;};
   pose();RIGS.add({group:ch.group,sync:pose});
 }
@@ -3631,7 +3642,113 @@ const GEAR={
   alien(T,W){W.boots(T,'#8a93a5',{h:0.24,lace:0,cuff:'#c9ced8',sole:'#7dff5a'});T.band('torso',1.12,1.42,0.012,'#c9ced8',{a:-60,b:60,rows:3});T.band('torso',1.12,1.42,0.012,'#c9ced8',{a:112,b:248,rows:3});T.band('torso',1.11,1.13,0.02,'#7dff5a',{g:1});W.belt(T,'#5c6475','#7dff5a',{pouch:[-72,72],pc:'#8a93a5',loops:[]});T.on('torso',1.3,0,gCyl(),'#5c6475',[0.05,0.016,0.05],{out:0.016,rx:1.57});T.on('torso',1.3,0,gBall(),'#b6ff4a',[0.034,0.034,0.016],{out:0.022,g:1});W.pads(T,'#c9ced8',{two:0,rim:'#7dff5a',g:1});W.collar(T,'#c9ced8',{h:1.55,f:0.07,a:20});for(const [y,d,r] of [[1.02,60,0.018],[0.98,-40,0.014],[1.04,-70,0.02],[1.0,150,0.022],[1.03,210,0.016]])T.on('torso',y,d,gBall(),'#2f8a2c',[r,r,0.006]);T.both((s,L,A)=>{for(const [h,d,r] of [[0.4,100,0.018],[0.47,60,0.014],[0.55,120,0.016]])T.on(A,h,d,gBall(),'#2f8a2c',[r,r*1.3,0.006]);T.band(A,0.59,0.65,0.012,'#8a93a5',{f:0.016});T.on(A,0.62,90,gBox(),'#7dff5a',[0.034,0.03,0.008],{out:0.018,g:1});T.band(L,0.44,0.53,0.01,'#8a93a5');for(const [h,d] of [[0.62,70],[0.7,-60],[0.36,80]])T.on(L,h,s*d,gBall(),'#2f8a2c',[0.018,0.022,0.006]);});},
 };
 // store items made with the skin maker: a plain set in their own colours, so their added parts still show
+/* ---- the Void Warden. The helmet is its own surface: rings of [height, half width, front, back] with a sharp keel down the front. Everything on it (visor, paint, fins) is a piece of that surface ---- */
+const HELM=[[-0.05,0.084,0.1,0.072],[-0.015,0.108,0.14,0.105],[0.04,0.13,0.158,0.135],[0.1,0.14,0.158,0.15],[0.16,0.139,0.15,0.153],[0.21,0.126,0.13,0.14],[0.25,0.1,0.1,0.113],[0.276,0.066,0.066,0.076],[0.288,0.036,0.036,0.042],[0.292,0.003,0.003,0.003]];
+function helmAt(y,deg,off=0){   // a point on the helmet: height above the neck, degrees from the front
+  let i=0;while(i<HELM.length-2&&y>HELM[i+1][0])i++;const t=clamp((y-HELM[i][0])/(HELM[i+1][0]-HELM[i][0]),0,1),u=t*t*(3-2*t)*0.4+t*0.6,q=[1,2,3].map(k=>lerp(HELM[i][k],HELM[i+1][k],u)),a=deg*Math.PI/180,c=Math.cos(a),sn=Math.sin(a);
+  return [sn*(q[0]+off),y,-c*((c>0?q[1]:q[2])+off)-Math.pow(Math.max(0,c),14)*0.02];
+}
+// a piece of helmet: corners given as functions of 0..1 across and up. Comes with edges, so it looks like a plate
+function helmPiece(d0,d1,y0,y1,off,n=8,m=3,under=0){
+  const f=v=>typeof v==='function'?v:()=>v,A=f(d0),B=f(d1),C=f(y0),D=f(y1),P=(i,j,o)=>{const u=i/n,v=j/m,d=lerp(A(v),B(v),u);return helmAt(lerp(C(u),D(u),v),d,o);},pos=[],q=(a,b,c,d)=>pos.push(...a,...b,...c,...a,...c,...d);
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)q(P(i+1,j,off),P(i,j,off),P(i,j+1,off),P(i+1,j+1,off));
+  if(off>0)for(let i=0;i<n;i++){q(P(i,0,off),P(i+1,0,off),P(i+1,0,under),P(i,0,under));q(P(i+1,m,off),P(i,m,off),P(i,m,under),P(i+1,m,under));}
+  if(off>0)for(let j=0;j<m;j++){q(P(0,j+1,off),P(0,j,off),P(0,j,under),P(0,j+1,under));q(P(n,j,off),P(n,j+1,off),P(n,j+1,under),P(n,j,under));}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();
+  const N=g.attributes.normal,a=new V3(),b=new V3();let k=0;   // round shading on the outside, sharp edges
+  const at=(i,j)=>{const u=i/n,v=Math.min(0.97,j/m),d=lerp(A(v),B(v),u),y=lerp(C(u),D(u),v),p=helmAt(y,d-4),q=helmAt(y,d+4),r=helmAt(y-0.006,d),t=helmAt(y+0.006,d);a.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]);b.set(t[0]-r[0],t[1]-r[1],t[2]-r[2]);b.cross(a).normalize();N.setXYZ(k++,b.x,b.y,b.z);};
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(const [x,y] of [[1,0],[0,0],[0,1],[1,0],[0,1],[1,1]])at(i+x,j+y);
+  return g;
+}
+GEAR.voidwarden=(T,W,st={})=>{
+  const o=k=>st[k]||'',low=gfx()===GFX.low,mark=o('u3'),H=(geo,c,g)=>{T.head(geo,c,0,0,0,1,1,1,0,0,0,g);geo.dispose();},bit=(geo,c,x,y,z,...r)=>{for(const s of [-1,1])T.head(geo,c,s*x,y,z,r[0],r[1],r[2],r[3]||0,s*(r[4]||0),s*(r[5]||0),r[6]);};
+  const half=s=>mark==='split'&&s>0?'m':'p';
+  // padding under the plates
+  const pad=o('u1');T.both((s,L,A)=>{
+    if(pad===''||pad==='straps'){const n=pad?3:low?5:9;for(let i=0;i<n;i++){const u=i/n;T.band(A,lerp(0.24,0.46,u),lerp(0.24,0.46,u)+(pad?0.02:0.013),0.008,pad?'d':'s*1.35',{n:10,rows:1});T.band(L,lerp(0.56,0.8,u),lerp(0.56,0.8,u)+(pad?0.022:0.014),0.008,pad?'d':'a*1.35',{n:10,rows:1});}}
+    else if(pad!=='smooth')for(let r=0;r<(low?3:5);r++)for(let i=0;i<(low?6:9);i++){const d=(i+(r%2)*0.5)*360/(low?6:9),z=pad==='quilt'?[0.034,0.034,0.014]:[0.03,0.04,0.01],g=pad==='quilt'?gBox():gBall();T.on(A,0.25+r*0.05,d,g,'s*1.35',z.map((v,k)=>k<2&&pad==='scales'?v*0.7:v));T.on(L,0.57+r*0.055,d,g,'a*1.35',z.map((v,k)=>k<2?v*(pad==='scales'?0.9:1.25):v));}});
+  T.fix(0,'collarclosed','s*1.2');W.gloves(T,'k*1.3',{cuff:'d'});
+  W.boots(T,'d',{h:0.36,lace:0,cuff:'p',strap:'p*0.7',toe:'p',sole:'#0c0e14'});
+  // helmet: shell, neck ring, chin
+  const big=low?16:36;H(helmPiece(-180,0,-0.05,0.29,0,big/2,low?8:16),'p');H(helmPiece(0,180,-0.05,0.29,0,big/2,low?8:16),half(1));
+  H(helmPiece(-180,180,-0.052,-0.022,0.008,low?14:28,1),'d');H(helmPiece(-34,34,u=>-0.02+Math.abs(u-0.5)*0.03,u=>0.022+Math.abs(u-0.5)*0.05,0.008,8,1),'d');
+  for(const k of [-1,1])for(let i=0;i<2;i++)H(helmPiece(k<0?-26:12,k<0?-12:26,0+i*0.016,0.007+i*0.016,0.011,3,1),'#0a0c12');
+  // visor: dark frame first, then the light
+  const v=o('v1'),lit=(a,b,c,d,n=8,m=2,f=0.007)=>{H(helmPiece(a,b,c,d,f,n,m),'y',1);},frame=(a,b,c,d,n=8)=>H(helmPiece(a,b,c,d,0.0045,n,2),'#0a0c12');
+  if(v===''){for(const k of [-1,1]){const lo=u=>{const e=k<0?1-u:u;return 0.088+e*0.05;},hi=u=>{const e=k<0?1-u:u;return 0.118+e*0.046;};frame(k<0?-82:2,k<0?-2:82,u=>lo(u)-0.012,u=>hi(u)+0.012);lit(k<0?-78:5,k<0?-5:78,lo,hi);}}
+  else if(v==='eyes'){frame(-70,70,0.07,0.18,14);for(const k of [-1,1])for(let i=0;i<3;i++){const d=k*(18+i*17),y=0.108+i*0.016;lit(d-6,d+6,y-0.011+(i?0.003:0),y+0.013-(i?0.003:0),3,2);}}
+  else if(v==='lens'){frame(-64,64,0.085,0.165,12);const p=helmAt(0.125,0,0.004);for(const [r,z,c,g] of [[0.05,0.02,'d'],[0.038,0.027,'#0a0c12'],[0.029,0.031,'y',1]])T.head(GEO.cyl,c,p[0],p[1],p[2]+0.012,r,z,r,Math.PI/2,0,0,g);}
+  else if(v==='grill'){frame(-60,60,0.06,0.175,12);for(let i=0;i<3;i++)lit(-52+i*5,52-i*5,0.15-i*0.034,0.163-i*0.034,12,1);}
+  else if(v==='half'){frame(-8,88,0.05,0.19,10);lit(-3,82,u=>0.065+u*0.025,u=>0.178-u*0.01,10,4);frame(-52,-20,0.118,0.142,4);lit(-46,-25,0.125,0.135,4,1);}
+  else{frame(-86,86,u=>0.03+Math.abs(u-0.5)*0.08,0.215,16);lit(-80,80,u=>0.045+Math.abs(u-0.5)*0.08,0.203,low?10:18,5,0.013);}
+  // helmet top
+  const top=o('v2');
+  if(top==='')for(const [a,b,w] of [[0.19,0.29,5]])for(const d of [0,180])H(helmPiece(y=>d-w-y*14,y=>d+w+y*14,a,b-0.008,0.016,2,6),'d');
+  else if(top==='fins')bit(GEO.box,'d',0.142,0.2,0.03,0.012,0.13,0.1,-0.5,0,-0.25);
+  else if(top==='spikes')for(let i=0;i<5;i++){const a=(i-1.2)*0.5;T.head(gCone(),i%2?'d*1.4':'d',0,0.12+Math.cos(a)*0.16,Math.sin(a)*0.145,0.016,0.075-i*0.006,0.016,a,0,0);}
+  else if(top==='crown')for(let i=0;i<7;i++){const a=(i/6-0.5)*3.4;T.head(GEO.ico,'y',Math.sin(a)*0.135,0.262-Math.abs(i-3)*0.006,-Math.cos(a)*0.11+0.02,0.014,0.052-Math.abs(i-3)*0.008,0.014,Math.cos(a)*0.25,0,-Math.sin(a)*0.35,1);}
+  else if(top==='plume')for(let i=0;i<(low?6:11);i++){const a=-0.5+i*(low?0.44:0.24);T.head(gBox(),i%2?'m':'m*0.75',0,0.115+Math.cos(a)*0.2,Math.sin(a)*0.19,0.022,0.085,low?0.07:0.045,a,0,0);}
+  // helmet sides
+  const side=o('v3');
+  if(side==='pods'){bit(GEO.cyl,'d',0.142,0.09,0.02,0.045,0.03,0.045,0,0,Math.PI/2);bit(GEO.cyl,'y',0.158,0.09,0.02,0.02,0.006,0.02,0,0,Math.PI/2,1);}
+  else if(side==='cheeks')for(const k of [-1,1])H(helmPiece(k<0?-96:34,k<0?-34:96,u=>-0.02+(k<0?1-u:u)*0.02,u=>0.06+(k<0?1-u:u)*0.03,0.016,6,2),'d');
+  else if(side==='hoses')for(const k of [-1,1])for(let i=0;i<(low?6:10);i++){const u=i/(low?5:9),q=helmAt(0.005-Math.sin(u*Math.PI)*0.02,k*(28+u*120),0.02);T.head(gBall(),i%2?'d':'d*1.5',q[0],q[1],q[2],0.019,0.019,0.019);}
+  // chest and back
+  const ch=o('v4'),plate=(h0,h1,a,b,c,off=0.022,part='torso')=>T.band(part,h0,h1,off,c,{a,b,f:off,n:Math.max(2,Math.round((b-a)/(low?14:8))),rows:Math.max(1,Math.round(Math.abs(h1-h0)/(low?0.06:0.03)))});
+  if(ch!=='bare'){
+    for(const s of [-1,1]){const A=(a,b)=>s<0?[-b,-a]:[a,b],c=half(s);
+      if(ch==='ribs')for(let i=0;i<5;i++)plate(1.05+i*0.075,1.05+i*0.075+0.055,...A(4,62-i*3),c,0.024);
+      else if(ch==='light')plate(1.3,1.42,...A(2,40),c,0.018);
+      else{plate(1.24,1.43,...A(3,58),c,ch==='heavy'?0.042:0.026);plate(1.13,1.225,...A(3,ch===''?34:50),ch===''?'d':c,ch==='heavy'?0.036:0.02);if(ch==='heavy')plate(1.0,1.115,...A(3,46),c,0.03);}
+      plate(1.2,1.43,...A(128,177),c,0.022);if(ch==='heavy'||ch==='')plate(1.03,1.18,...A(138,177),'d',0.018);}
+    if(ch===''){T.on('torso',1.25,0,gGem(),'d',[0.05,0.12,0.03],{out:0.002});T.on('torso',1.25,0,gGem(),'y',[0.022,0.07,0.022],{out:0.022,g:1});}
+    if(ch==='core'){T.on('torso',1.3,0,gCyl(),'d',[0.062,0.02,0.062],{out:0.03,rx:1.57});T.on('torso',1.3,0,gCyl(),'y',[0.042,0.02,0.042],{out:0.037,rx:1.57,g:1});}
+    if(ch==='heavy')for(const s of [-1,1])T.on('torso',1.34,s*30,gBox(),'d',[0.07,0.03,0.014],{out:0.046});}
+  // shoulders, forearms
+  const sh=o('v5'),fa=o('v7');
+  T.both((s,L,A)=>{const c=half(s);
+    if(sh!=='bare'&&!(st.v6==='left'&&s>0)&&!(st.v6==='right'&&s<0)){
+      if(sh==='layers')for(let i=0;i<3;i++)T.band(A,0.2+i*0.05,0.262+i*0.05,0.032-i*0.006,i%2?'d':c,{a:-15,b:195,n:10,f:0.044-i*0.007});
+      else T.kit(A,'pad',{col:c,c2:'d',rim:'d*1.4'});
+      if(sh==='spikes')for(const [h,d,z] of [[0.2,90,0.09],[0.25,70,0.07],[0.25,115,0.07]])T.on(A,h,d,gCone(),'d*1.3',[0.02,z,0.02],{out:0.075,rx:-1.57});
+      if(sh==='crystal')for(const [h,d,z] of [[0.2,80,0.07],[0.24,105,0.055],[0.25,62,0.045]])T.on(A,h,d,gGem(),'y',[0.03,z,0.06],{out:0.06,g:1});}
+    if(fa!=='bare'){T.kit(A,'bracer',{col:c,c2:'d'});if(fa==='blade')T.on(A,0.56,180,gBox(),'d*1.5',[0.012,0.17,0.07],{out:0.05});if(fa==='screen'&&s<0){T.on(A,0.57,90,gBox(),'d',[0.07,0.1,0.02],{out:0.032});T.on(A,0.57,90,gBox(),'y',[0.052,0.078,0.012],{out:0.041,g:1});}}
+    // legs
+    const lg=o('v8'),kn=o('v9'),out=s*90,span=w=>[out-w,out+w];
+    if(lg===''||lg==='full'||lg==='holster')T.kit(L,'greave',{col:c,c2:'d'});
+    if(lg==='thigh'||lg==='full'){plate(0.6,0.79,...span(68),c,0.02,L);plate(0.64,0.75,...span(26),'d',0.028,L);}
+    if(lg==='holster'&&s>0){T.band(L,0.66,0.685,0.014,'d');T.band(L,0.74,0.76,0.014,'d');T.on(L,0.69,90,gBox(),'d',[0.085,0.16,0.045],{out:0.034});T.on(L,0.78,90,gBox(),'#0c0e14',[0.035,0.07,0.03],{out:0.04,r:0.3});}
+    if(kn!=='bare')T.kit(L,'kneepad',{col:c,strap:'#14161d'});if(kn==='spike')T.on(L,0.5,0,gCone(),'d*1.3',[0.024,0.09,0.024],{out:0.06,rx:-1.57});});
+  // belt
+  const bl=o('u2');W.belt(T,'d','p*1.2',bl===''?{pouch:[-72,-104,72,104],pc:'d*1.5'}:bl==='heavy'?{pouch:[-34,-62,-90,-118,34,62,90,118],pc:'p*0.7'}:{});if(bl==='sash')W.sash(T,'m');if(bl==='heavy')T.band('torso',0.93,0.965,0.02,'d');
+  // paint
+  if(mark==='stripe'){H(helmPiece(-7,7,0.2,0.283,0.0035,2,5),'m');H(helmPiece(173,187,0.0,0.283,0.0035,2,8),'m');for(const d of [18,-18])T.band('torso',1.25,1.42,0.028,'m',{a:d-3,b:d+3,n:1,rows:6});}
+  else if(mark==='slash'){for(const k of [-1,1])for(let i=0;i<3;i++)H(helmPiece(v=>k*(100+i*13+v*14)-3.5,v=>k*(100+i*13+v*14)+3.5,0.06,0.2,0.0035,1,5),'m');T.both((s,L,A)=>{for(let i=0;i<2;i++)T.on(L,0.3+i*0.05,s*90,gBox(),'m',[0.07,0.02,0.01],{out:0.03,r:0.6});});}
+  else if(mark==='rings'){H(helmPiece(-180,180,0.215,0.232,0.003,low?14:28,1),'m');T.both((s,L,A)=>{T.band(A,0.37,0.39,0.014,'m');T.band(A,0.41,0.42,0.014,'m');T.band(L,0.57,0.59,0.014,'m');});}
+  else if(mark==='claws')for(let i=0;i<3;i++){H(helmPiece(v=>24+i*12+v*12,v=>27.5+i*12+v*12,0.175,0.262,0.0035,1,4),'m');T.ribbon([[1.28+i*0.012,8+i*12,0.004],[1.35,15+i*12,0.016],[1.43,20+i*12,0.004]],0.031,'m',{n:5});}
+  // scratches: light nicks along the plates, always in the same places
+  const wr=o('u4');if(wr){const r=mulberry(77);for(let i=0;i<(wr==='worn'?14:36);i++){const d=r()*360,y=0.03+r()*0.2,l=4+r()*9,t=(r()-0.5)*0.03;H(helmPiece(d,d+l,u=>y+u*t,u=>y+u*t+0.0035,0.003,2,1),i%3?'p*1.6':'p*0.45');const q=i%2?-1:1;if(ch!=='bare')T.on('torso',1.27+r()*0.13,q*(8+r()*42),gBox(),i%3?'p*1.6':'p*0.45',[0.02+r()*0.03,0.004,0.004],{out:ch==='heavy'?0.043:0.025,r:r()*3});}}
+};
 GEAR.custom=(T,W)=>{W.boots(T,'a*0.7',{cuff:'a*1.3'});W.belt(T,'a*0.6','#d8c88a');W.collar(T,'s*0.72');W.cuffs(T,'s*0.65');W.hem(T,'s*0.7');W.knees(T,'a*1.3');W.seams(T,'a*1.3');W.elbows(T,'s*0.7');};
+/* ---- elbows, knees and ankles. A pose aims each whole arm and leg from the shoulder or hip, then bend() says how far the joints fold.
+   A folding elbow keeps the hand on the line the arm points along (only closer), so held items still point where you aim ---- */
+const LIMB={up:0.305,fore:0.265,thigh:0.39,shin:0.39},REST=[0.3,0.3,0.06,0.06,0,0,0,0];
+// how far the hand is from the shoulder with the elbow bent this much, and the other way round
+const armReach=e=>Math.sqrt(LIMB.up**2+LIMB.fore**2+2*LIMB.up*LIMB.fore*Math.cos(e)),elbowFor=d=>Math.acos(clamp((d*d-LIMB.up**2-LIMB.fore**2)/(2*LIMB.up*LIMB.fore),-1,1));
+// where the joints should go: elbows, knees, ankles (+ toes up) and which way the elbows point (0 = down/back, a quarter turn = out to the side)
+function bend(m,eL=REST[0],eR=REST[1],kL=REST[2],kR=REST[3],fL=0,fR=0,sL=0,sR=0){const t=m.bendTo||(m.bendTo=[]);t[0]=eL;t[1]=eR;t[2]=kL;t[3]=kR;t[4]=fL;t[5]=fR;t[6]=sL;t[7]=sR;}
+const _hinge=new V3(),_bq=new THREE.Quaternion(),_Z=new V3(0,0,1);
+function easeBend(m,dt,rate=14){   // folds the joints a step closer to what bend() asked for
+  const j=m.joints,t=m.bendTo,c=m.bendNow||(m.bendNow=t.slice()),k=1-Math.exp(-dt*rate);for(let i=0;i<8;i++)c[i]=lerp(c[i],t[i],k);
+  for(let i=0;i<2;i++){const e=c[i],s=c[6+i],ar=i?-j.ar:j.ar,up=i?j.armRi:j.armLi,lo=i?j.elbR:j.elbL,a=Math.atan2(LIMB.fore*Math.sin(e),LIMB.up+LIMB.fore*Math.cos(e));
+    _hinge.set(Math.cos(s),0,-Math.sin(s));up.quaternion.setFromAxisAngle(_hinge,-a).multiply(_bq.setFromAxisAngle(_Z,ar));lo.quaternion.setFromAxisAngle(_hinge.applyAxisAngle(_Z,-ar),e);}
+  j.kneL.rotation.x=-c[2];j.kneR.rotation.x=-c[3];j.footL.rotation.x=c[4];j.footR.rotation.x=c[5];m.hold.position.y=-armReach(c[1])*j.reach;
+}
+// bends a leg so the foot lands 'fwd' metres ahead of the hip and 'lift' above the floor, with the hip at height hip: [hip turn, knee bend]
+function legTo(hip,fwd,lift){const down=Math.max(0.12,hip-0.1-lift),A=LIMB.thigh,B=LIMB.shin,d=Math.min(Math.hypot(fwd,down),A+B-0.004),k=Math.acos(clamp((d*d-A*A-B*B)/(2*A*B),-1,1));return [Math.atan2(fwd,down)+Math.atan2(B*Math.sin(k),A+B*Math.cos(k)),k];}
+// both hands on a gun: right hand on the grip near the chest (long guns) or further out (handguns), left hand under the barrel. x = how high the arms point
+function gunArms(m,sk,x,long){const eR=long?2:0.95,z=long?-0.17:-0.3,d=armReach(eR),sx=m.armR.position.x,dx=sx*2+0.03-Math.sin(-z)*d,dz=Math.cos(z)*d+(long?0.16:0),l=Math.hypot(dx,dz);
+  sk(m.armR,x,0,z);sk(m.armL,x-0.03,0,Math.atan2(dx,dz));m.hold.rotation.y=m.armR.rotation.z;bend(m,elbowFor(Math.min(l,0.565)),eR,0,0,0,0,-0.4,0.5);}
 function makeCharacter(c){
   const g=new THREE.Group(),gone=[];   // gone: parts of the normal body, taken off when a sculpted skin goes on
   const body=new THREE.Group();body.position.y=1;g.add(body);
@@ -3652,20 +3769,22 @@ function makeCharacter(c){
   const armL=bone(root,pv.armL[0],pv.armL[1]-1,0),armLi=bone(armL,0,0,0);
   const armR=bone(root,pv.armR[0],pv.armR[1]-1,0),armRi=bone(armR,0,0,0);
   const legL=bone(root,pv.legL[0],pv.legL[1]-1,0),legR=bone(root,pv.legR[0],pv.legR[1]-1,0);
+  const elbL=bone(armLi,-LIMB.up,0,0),elbR=bone(armRi,LIMB.up,0,0),kneL=bone(legL,0,-LIMB.thigh,0),kneR=bone(legR,0,-LIMB.thigh,0),footL=bone(kneL,0,-LIMB.shin,0),footR=bone(kneR,0,-LIMB.shin,0);
   body.add(root);
-  const rigBones=[root,head,armL,armLi,armR,armRi,legL,legR],pal={s:suitCol||'#ff7f3f',a:accCol||'#2b3350',k:skinCol,t:st.t,g:st.g,b:st.b||st.t||accCol||'#2b3350',y:st.g||'#7af5ff',c:st.m?tinted('#b0b0b0',st.t||'#7a86a0'):''};
+  const rigBones=[root,head,armL,armLi,armR,armRi,legL,legR,elbL,elbR,kneL,kneR,footL,footR],pal={s:suitCol||'#ff7f3f',a:accCol||'#2b3350',k:skinCol,t:st.t,g:st.g,b:st.b||st.t||accCol||'#2b3350',y:st.g||'#7af5ff',c:st.m?tinted('#b0b0b0',st.t||'#7a86a0'):'',...(o&&o.armour?{y:st.g||o.glow,p:st.c1||o.armour,m:st.c2||'#ff8a2a',d:st.c3||'#262b38'}:{})};
   if(st.k&&(mdl||s3)){backObj=gearMesh(...gearFor('',{k:st.k},true),pal);backObj.frustumCulled=false;body.add(backObj);body.updateMatrixWorld(true);backObj.bind(new THREE.Skeleton(rigBones));if(s3)body.remove(backObj);}   // these skins have their own body: only the back item is added
-  if(mdl)attachRig(mdl,body,{head,armLi,armRi,legL,legR},st).group=g; // full model: these bones only pose it (before the arm turn below)
+  if(mdl)attachRig(mdl,body,{head,armLi,armRi,legL,legR,elbL,elbR,kneL,kneR,footL,footR},st).group=g; // full model: these bones only pose it (before the arm turn below)
   else{const mesh=skin=new THREE.SkinnedMesh(HUMAN.build(gfx()===GFX.low,!!(o&&o.bareArms)).geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
     const sk=new THREE.Skeleton(rigBones),id=o?(GEAR[o.id]?o.id:'custom'):'default';mesh.bind(sk);
-    gear=gearMesh(...gearFor(id,st),pal);gear.frustumCulled=false;body.add(gear);gear.bind(sk);}
+    gear=gearMesh(...gearFor(id,st),pal);gear.frustumCulled=false;body.add(gear);gear.bind(sk);
+    if(o&&o.armour)gear.material=[M('#ffffff',{vertexColors:true,flatShading:false,roughness:0.5,metalness:0.1,skinning:true,...FINISH[st.f]}),gear.material[1]];}
   // the model is in a T-pose (A-pose for full models): rotate the inner arm bones down so the pivots animate hanging arms
   const ar=mdl?mdl.armRot:1.47;armLi.rotation.z=ar;armRi.rotation.z=-ar;
   // face and hair ride on the head bone; full models have their own face, and some hats bring their own
   if(!mdl){
     const acc=o&&o.acc,hc=/^#[0-9a-f]{6}$/i.test(c.hairCol)?c.hairCol:'#3a2618',hs=HAIR.includes(c.hair)?c.hair:'short';
-    if(!st.m&&!['alien','frog','pumpkin','gravehorn'].includes(acc))head.add(faceMesh(acc==='rocker'?'#5a2a18':hc,(o&&o.skin)||(HEX.test(c.skin)?c.skin:'#f1c9a5')));
-    if(!st.m&&hs!=='bald'&&!['alien','frog','pumpkin','rocker','ninja','gravehorn'].includes(acc))head.add(hairMesh(!acc||['shades','halo','headphones','crown','catears'].includes(acc)?hs:hs==='long'?'hatlong':'hat',hc));   // hats leave only the hair below them
+    if(!(o&&o.armour)&&!st.m&&!['alien','frog','pumpkin','gravehorn'].includes(acc))head.add(faceMesh(acc==='rocker'?'#5a2a18':hc,(o&&o.skin)||(HEX.test(c.skin)?c.skin:'#f1c9a5')));
+    if(!(o&&o.armour)&&!st.m&&hs!=='bald'&&!['alien','frog','pumpkin','rocker','ninja','gravehorn'].includes(acc))head.add(hairMesh(!acc||['shades','halo','headphones','crown','catears'].includes(acc)?hs:hs==='long'?'hatlong':'hat',hc));   // hats leave only the hair below them
   }
   const hold=new THREE.Group();hold.position.set(0.05,mdl?-mdl.armLen:-0.57,0);armR.add(hold);
   const glider=buildGlider(c.gliderDef||findGlider(c.gliderType),c.glider,c.accent);glider.position.y=glider.userData.ride?0.62:2.6;glider.visible=false;g.add(glider);
@@ -3674,12 +3793,15 @@ function makeCharacter(c){
   if(o&&o.acc)addAccessory(head,o.acc,o.accCol,o.glow);
   if(!mdl&&!s3)head.scale.multiplyScalar(1.09);
   if(o&&o.parts)addParts(on=>({head,body:root,armL:armLi,armR:armRi,legL,legR})[on],o.parts,'outfit');
+  if(o&&o.parts)for(const [b,far,a,l] of [[armLi,elbL,'x',-LIMB.up],[armRi,elbR,'x',LIMB.up],[legL,kneL,'y',-LIMB.thigh],[legR,kneR,'y',-LIMB.thigh]])for(const x of b.children.filter(x=>!x.isBone&&x.position[a]*Math.sign(l)>Math.abs(l))){far.add(x);x.position[a]-=l;}   // parts below the elbow or knee move with the lower half
   if(s3)for(const b of [body,root,head,armLi,armRi,legL,legR])for(const x of b.children)if(!x.isBone)gone.push(x);
   if(o&&o.back==='guitar'){const gt=itemMesh3('w_guitar',{col:['#2f6bd8',0.1],edge:['#e8f4ff',0.2],glow:['#dff0ff',-1],wood:['#5a3a22',0.4],black:['#14161d',0.2],metal:['#c9ced8',0.3]});gt.position.y=-1;root.add(gt);}
   const mesh0=gear,swap=[];if(skin&&gfx()!==GFX.low){swap.push([skin,skin.geometry,HUMAN.build(true,!!(o&&o.bareArms)).geo]);head.traverse(m=>{if(m.isMesh&&m.userData.far)swap.push([m,m.geometry,m.userData.far()]);});}
   if(mesh0)gear={get visible(){return mesh0.visible;},set visible(v){if(v===mesh0.visible)return;mesh0.visible=v;for(const [m,a,b] of swap)m.geometry=v?a:b;}};   // far away: no clothes, and lighter shapes
-  const ch={group:g,gear,skin,mats,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default',fat:!!(o&&o.fat),ride:!!glider.userData.ride};
-  if(s3){const wear=k=>{for(const x of gone)x.parent&&x.parent.remove(x);wearSculpt(ch,k,{root,head,armL:armLi,armR:armRi,legL,legR},st);if(backObj)body.add(backObj);};if(s3on)wear(s3on);else loadSculpt(o.id).then(wear,e=>console.warn(e.message));}
+  const ch={group:g,gear,skin,mats,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default',fat:!!(o&&o.fat),ride:!!glider.userData.ride,
+    joints:{armLi,armRi,elbL,elbR,kneL,kneR,footL,footR,ar,reach:(mdl?mdl.armLen:0.57)/0.57}};
+  bend(ch);easeBend(ch,9);
+  if(s3){const wear=k=>{for(const x of gone)x.parent&&x.parent.remove(x);wearSculpt(ch,k,{root,head,armL:armLi,armR:armRi,legL,legR,elbL,elbR,kneL,kneR,footL,footR},st);if(backObj)body.add(backObj);};if(s3on)wear(s3on);else loadSculpt(o.id).then(wear,e=>console.warn(e.message));}
   return ch;
 }
 /* emotes (V key, and bots after an elimination). 'default' (Party Bop) is free for everyone; the rest are sold in the Shop */
@@ -3802,31 +3924,33 @@ const TITLES=[
 ];
 // sets the whole pose for emote id at time t
 function emoteFrame(m,t,id){
-  const s=Math.sin;m.body.position.y=1;m.body.rotation.set(0,0,0);m.head.rotation.set(0,0,0);m.legL.rotation.set(0,0,-0.04);m.legR.rotation.set(0,0,0.04);
-  if(id==='sit'){m.body.rotation.x=0.1;m.legL.rotation.set(1.42,0,-0.1);m.legR.rotation.set(1.42,0,0.1);m.armL.rotation.set(0.75,0,0.03);m.armR.rotation.set(0.75,0,-0.03);m.head.rotation.set(s(t*0.7)*0.05-0.06,s(t*0.4)*0.25,0);}   // only in the lounge
-  else if(id==='wave'){m.armR.rotation.set(0,0,2.45+s(t*8)*0.35);m.armL.rotation.set(0.1,0,-0.1);m.head.rotation.set(0,0,s(t*4)*0.08);}
-  else if(id==='clap'){const k=Math.abs(s(t*5));m.armL.rotation.set(1.35,0,0.28-k*0.5);m.armR.rotation.set(1.35,0,-0.28+k*0.5);m.head.rotation.x=-0.1;}
-  else if(id==='flex'){const k=s(t*3);m.armL.rotation.set(0,0,-1.9-k*0.25);m.armR.rotation.set(0,0,1.9-k*0.25);m.body.rotation.y=k*0.4;m.body.position.y=1+Math.abs(k)*0.03;}
-  else if(id==='jacks'){const k=s(t*7)*0.5+0.5;m.armL.rotation.set(0,0,-0.15-k*2.6);m.armR.rotation.set(0,0,0.15+k*2.6);m.legL.rotation.set(0,0,-0.05-k*0.35);m.legR.rotation.set(0,0,0.05+k*0.35);m.body.position.y=1+Math.abs(s(t*7))*0.08;}
-  else if(id==='robot'){const q=Math.floor(t*4)%4;m.armL.rotation.set(q%2?1.57:0.2,0,-0.1);m.armR.rotation.set(q%2?0.2:1.57,0,0.1);m.head.rotation.y=[0,0.5,0,-0.5][q];m.body.rotation.y=[0.3,0,-0.3,0][q];}
-  else if(id==='chicken'){const f=Math.abs(s(t*9));m.armL.rotation.set(-0.3,0,-0.4-f*0.8);m.armR.rotation.set(-0.3,0,0.4+f*0.8);m.head.rotation.x=Math.max(0,s(t*4))*0.5;m.body.rotation.x=0.25;m.legL.rotation.x=s(t*4)*0.5;m.legR.rotation.x=-s(t*4)*0.5;}
-  else if(id==='zombie'){m.armL.rotation.set(1.5+s(t*2)*0.1,0,0.05);m.armR.rotation.set(1.5-s(t*2)*0.1,0,-0.05);m.head.rotation.z=0.3;m.body.rotation.z=s(t*2)*0.1;m.legL.rotation.x=s(t*2)*0.3;m.legR.rotation.x=-s(t*2)*0.3;}
-  else if(id==='salute'){const k=Math.min(1,(t%4)*3)*(t%4<3?1:Math.max(0,1-(t%4-3)*3));m.armR.rotation.set(2.15*k,0,0.1-0.4*k);m.armL.rotation.set(0,0,-0.08);m.head.rotation.x=-0.08*k;}
-  else if(id==='zerog'){m.body.position.y=1.4+s(t*1.5)*0.12;m.body.rotation.set(s(t*0.9)*0.35,t*0.8,s(t*1.1)*0.3);m.armL.rotation.set(s(t*1.3)*0.5,0,-1.1-s(t*1.7)*0.2);m.armR.rotation.set(-s(t*1.2)*0.5,0,1.1+s(t*1.6)*0.2);m.legL.rotation.set(0.4+s(t*1.4)*0.3,0,-0.15);m.legR.rotation.set(-0.3-s(t*1.4)*0.3,0,0.15);}
-  else if(id==='v_champ'){const k=Math.abs(s(t*5));m.armL.rotation.set(0,0,-2.55+s(t*10)*0.12);m.armR.rotation.set(0,0,2.55+s(t*10)*0.12);m.head.rotation.x=0.18;m.body.position.y=1+k*0.14;m.body.rotation.y=s(t*1.2)*0.25;m.legL.rotation.z=-0.16;m.legR.rotation.z=0.16;}
-  else if(id==='v_leap'){const q=t%1.9,k=q<0.9?q/0.9:0,h=s(Math.PI*k);m.body.position.y=1+h*1.1-(q>0.9&&q<1.1?0.08:0);m.body.rotation.y=k*Math.PI*2;m.armL.rotation.set(0,0,-0.3-h*2.2);m.armR.rotation.set(0,0,0.3+h*2.2);m.legL.rotation.x=h*0.9;m.legR.rotation.x=-h*0.5;}
-  else if(id==='v_bow'){const q=t%3.2,k=q<2?smooth(0,0.5,q)*(1-smooth(1.5,2,q)):0;m.body.rotation.x=-k*0.85;m.head.rotation.x=-k*0.3;m.armR.rotation.set(1.2*k,0,0.75*k);m.armL.rotation.set(-0.5*k,0,-0.15-0.7*k);m.legR.rotation.x=-k*0.25;m.legL.rotation.x=k*0.3;}
-  else if(id==='spin'){m.body.rotation.y=t*12;m.armL.rotation.set(0,0,-1.5);m.armR.rotation.set(0,0,1.5);m.body.position.y=1+0.05*s(t*8);}
+  const s=Math.sin,Q=Math.PI/2;m.body.position.y=1;m.body.rotation.set(0,0,0);m.head.rotation.set(0,0,0);m.legL.rotation.set(0,0,-0.04);m.legR.rotation.set(0,0,0.04);bend(m);
+  const legs=(l,r)=>{m.legL.rotation.x=l[0];m.legR.rotation.x=r[0];const b=m.bendTo;b[2]=l[1];b[3]=r[1];b[4]=l[1]-l[0];b[5]=r[1]-r[0];};   // feet flat
+  if(id==='sit'){m.body.rotation.x=0.1;m.legL.rotation.set(1.42,0,-0.1);m.legR.rotation.set(1.42,0,0.1);m.armL.rotation.set(0.6,0,0.03);m.armR.rotation.set(0.6,0,-0.03);m.head.rotation.set(s(t*0.7)*0.05-0.06,s(t*0.4)*0.25,0);bend(m,0.9,0.9,1.4,1.4);}   // only in the lounge
+  else if(id==='wave'){const w=s(t*8);m.armR.rotation.set(0,0,2.1+w*0.1);m.armL.rotation.set(0.1,0,-0.1);m.head.rotation.set(0,0,w*0.08);bend(m,0.35,0.85+w*0.5,0.06,0.06,0,0,0,-Q);}
+  else if(id==='clap'){const k=Math.abs(s(t*5));m.armL.rotation.set(1.2,0,0.42-k*0.35);m.armR.rotation.set(1.2,0,-0.42+k*0.35);m.head.rotation.x=-0.1;bend(m,1.2,1.2,0.06,0.06,0,0,-0.5,0.5);}
+  else if(id==='flex'){const k=s(t*3);m.armL.rotation.set(0,0,-2.15-k*0.1);m.armR.rotation.set(0,0,2.15-k*0.1);m.body.rotation.y=k*0.4;m.body.position.y=1-0.03-k*k*0.03;legs(legTo(m.body.position.y-0.12,0.08,0),legTo(m.body.position.y-0.12,-0.06,0));bend(m,1.9+k*0.25,1.9-k*0.25,m.bendTo[2],m.bendTo[3],m.bendTo[4],m.bendTo[5],Q,-Q);}
+  else if(id==='jacks'){const k=s(t*7)*0.5+0.5,h=Math.abs(s(t*7))*0.08;m.armL.rotation.set(0,0,-0.15-k*2.6);m.armR.rotation.set(0,0,0.15+k*2.6);m.legL.rotation.set(0.12,0,-0.05-k*0.35);m.legR.rotation.set(0.12,0,0.05+k*0.35);m.body.position.y=0.98+h;bend(m,0.45,0.45,0.3,0.3,0.1-h*4,0.1-h*4,Q,-Q);}
+  else if(id==='robot'){const q=Math.floor(t*4)%4;m.armL.rotation.set(q%2?0.75:0.1,0,-0.1);m.armR.rotation.set(q%2?0.1:0.75,0,0.1);m.head.rotation.y=[0,0.5,0,-0.5][q];m.body.rotation.y=[0.3,0,-0.3,0][q];m.body.position.y=q%2?0.95:1;const l=legTo(m.body.position.y-0.12,0,0);legs(l,l);m.bendTo[0]=q%2?1.57:0.1;m.bendTo[1]=q%2?0.1:1.57;}
+  else if(id==='chicken'){const f=Math.abs(s(t*9)),c=s(t*4);m.armL.rotation.set(0,0,-0.5-f*0.7);m.armR.rotation.set(0,0,0.5+f*0.7);m.head.rotation.x=Math.max(0,c)*0.5;m.body.rotation.x=-0.25;m.body.position.y=0.92;legs(legTo(0.8,0.06+c*0.1,Math.max(0,c)*0.25),legTo(0.8,0.06-c*0.1,Math.max(0,-c)*0.25));m.legL.rotation.x+=0.25;m.legR.rotation.x+=0.25;m.bendTo[0]=m.bendTo[1]=2.2;m.bendTo[6]=-Q;m.bendTo[7]=Q;}
+  else if(id==='zombie'){const c=s(t*2);m.armL.rotation.set(1.45+c*0.1,0,0.05);m.armR.rotation.set(1.45-c*0.1,0,-0.05);m.head.rotation.z=0.3;m.body.rotation.z=c*0.1;m.body.position.y=0.96;legs(legTo(0.84,c*0.18,Math.max(0,Math.cos(t*2))*0.08),legTo(0.84,-c*0.18,Math.max(0,-Math.cos(t*2))*0.08));m.bendTo[0]=0.35+c*0.2;m.bendTo[1]=0.5-c*0.2;}
+  else if(id==='salute'){const k=Math.min(1,(t%4)*3)*(t%4<3?1:Math.max(0,1-(t%4-3)*3));m.armR.rotation.set(2.75*k,0,0.1-0.17*k);m.armL.rotation.set(0,0,-0.08);m.head.rotation.x=-0.04*k;bend(m,0.1,0.3+1.6*k,0.02,0.02,0,0,0,1.35*k);}
+  else if(id==='zerog'){m.body.position.y=1.4+s(t*1.5)*0.12;m.body.rotation.set(s(t*0.9)*0.35,t*0.8,s(t*1.1)*0.3);m.armL.rotation.set(s(t*1.3)*0.5,0,-1.1-s(t*1.7)*0.2);m.armR.rotation.set(-s(t*1.2)*0.5,0,1.1+s(t*1.6)*0.2);m.legL.rotation.set(0.5+s(t*1.4)*0.3,0,-0.15);m.legR.rotation.set(0.1-s(t*1.4)*0.3,0,0.15);bend(m,0.8+s(t*1.1)*0.4,0.8-s(t*1.3)*0.4,0.9+s(t*1.4)*0.4,0.8-s(t*1.2)*0.4,-0.4,-0.4,0.8,-0.8);}
+  else if(id==='v_champ'){const k=Math.abs(s(t*5)),w=s(t*10);m.armL.rotation.set(0,0,-2.55+w*0.12);m.armR.rotation.set(0,0,2.55+w*0.12);m.head.rotation.x=0.18;m.body.position.y=0.95+k*0.19;m.body.rotation.y=s(t*1.2)*0.25;const l=legTo(Math.min(0.88,m.body.position.y-0.12),0.02,0);legs(l,l);m.legL.rotation.z=-0.16;m.legR.rotation.z=0.16;m.bendTo[0]=0.5+k*0.5;m.bendTo[1]=0.5+k*0.5;m.bendTo[6]=Q;m.bendTo[7]=-Q;}
+  else if(id==='v_leap'){const q=t%1.9,k=q<0.9?q/0.9:0,h=s(Math.PI*k);m.body.position.y=1+h*1.1-(q>0.9&&q<1.1?0.14:0);m.body.rotation.y=k*Math.PI*2;m.armL.rotation.set(0,0,-0.3-h*2.2);m.armR.rotation.set(0,0,0.3+h*2.2);if(h>0.05){m.legL.rotation.x=h*1.2;m.legR.rotation.x=-h*0.2;bend(m,0.5,0.5,h*1.7,h*1.1,-0.4*h,-0.5*h);}else{const l=legTo(m.body.position.y-0.12,0.03,0);legs(l,l);}}
+  else if(id==='v_bow'){const q=t%3.2,k=q<2?smooth(0,0.5,q)*(1-smooth(1.5,2,q)):0;m.body.rotation.x=-k*0.85;m.head.rotation.x=-k*0.3;m.armR.rotation.set(0.9*k,0,0.1-0.5*k);m.armL.rotation.set(-0.5*k,0,-0.15-0.7*k);m.legR.rotation.x=k*0.55;m.legL.rotation.x=k*1.1;bend(m,0.3,0.3+1.3*k,0.06+k*0.25,0.06+k*0.05,0,k*0.2,0,0.6*k);}
+  else if(id==='spin'){m.body.rotation.y=t*12;m.armL.rotation.set(0,0,-1.5);m.armR.rotation.set(0,0,1.5);m.body.position.y=1+0.05*s(t*8);m.legR.rotation.x=0.9;bend(m,0.25,0.25,0.06,1.5,0,-0.5);}
   else danceFrame(m,t);
 }
 function danceFrame(m,t){
   const b=Math.sin(t*7.5),c=Math.cos(t*7.5),step=Math.sin(t*3.75);
-  m.body.position.y=1-Math.abs(b)*0.06;m.body.rotation.set(0,step*0.35,b*0.08);
+  m.body.position.y=0.98-Math.abs(b)*0.06;m.body.rotation.set(0,step*0.35,b*0.08);
   m.head.rotation.set(Math.abs(c)*0.25-0.1,-step*0.3,0);
-  const phase=Math.floor(t*1.875)%4;
-  if(phase<2){m.armL.rotation.set(2.6+b*0.4,0,-0.5);m.armR.rotation.set(2.6-b*0.4,0,0.5);}
-  else{m.armL.rotation.set(1.2+c*0.6,0,-0.7);m.armR.rotation.set(1.2-c*0.6,0,0.7);}
-  m.legL.rotation.set(Math.max(0,b)*0.7,0,-0.12);m.legR.rotation.set(Math.max(0,-b)*0.7,0,0.12);
+  const phase=Math.floor(t*1.875)%4,h=m.body.position.y-0.12,l=legTo(h,0.03+Math.max(0,b)*0.12,Math.max(0,b)*0.24),r=legTo(h,0.03+Math.max(0,-b)*0.12,Math.max(0,-b)*0.24);
+  if(phase<2){m.armL.rotation.set(2.6+b*0.3,0,-0.5);m.armR.rotation.set(2.6-b*0.3,0,0.5);}
+  else{m.armL.rotation.set(1+c*0.4,0,-0.35);m.armR.rotation.set(1-c*0.4,0,0.35);}
+  m.legL.rotation.set(l[0],0,-0.12);m.legR.rotation.set(r[0],0,0.12);
+  bend(m,phase<2?0.9-b*0.5:1.6+c*0.4,phase<2?0.9+b*0.5:1.6-c*0.4,l[1],r[1],l[1]-l[0]-Math.max(0,b)*0.3,r[1]-r[0]-Math.max(0,-b)*0.3);
 }
 function busModel(){   // the airship, from map-lab/guns.py
   const g=itemMesh3('ship',{bag:['#ff6b4a',0.35],band:['#ffd23f',0.3],nose:['#d9442c',0.35],fin:['#2f3c63',0.35],cab:['#2f3c63',0.3],metal:['#aab3c2',0.3],glass:['#7df2ff',-0.7],glow:['#fff3c4',-1],red:['#ff3b3b',-1]},true);g.castShadow=false;
@@ -4048,7 +4172,7 @@ function eliminate(t,by,o){
   G.lastOut=t;if(backOn())t.lostKit=kitPack(t);t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
   if(G.raid){if(t.spoils&&purse(t)&&(!t.isPlayer||G.online))dropItem({kind:'spoil',id:'sack',v:purse(t)},t.pos,1,t);if(t.boss)bossDown(t,by);}
-  if(!G.duel){for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
+  if(!G.duel){for(let i=1;i<t.slots.length;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
   for(;t.keys>0;t.keys--)dropItem({kind:'key'},t.pos,1.4,t);
   if(t.isPlayer)for(const k in t.ammo)if(t.ammo[k]>0)dropItem({kind:'ammo',type:k,count:t.ammo[k]},t.pos,1.4,t);
   for(const k of MATKEYS)if(t.mats[k]>=10)dropItem({kind:'mats',type:k,count:Math.min(t.mats[k],t.isPlayer?999:100)},t.pos,1.4,t);}
@@ -4246,7 +4370,7 @@ function loadout(n){const q=Array.isArray(S.loads)&&S.loads[n-1];return LOAD_DEF
 const loadKind=it=>it.kind==='heal'?(HEALS[it.id].hp?'heal':'shield'):it.id;
 // the order to try the slots in for a new item. If something else sits in its favourite slot, that moves to a free one first
 function slotOrder(f,item){
-  const all=[1,2,3,4,5];if(!f.isPlayer||!(S.load>0&&S.load<4))return all;
+  const all=f.slots.map((s,i)=>i).slice(1);if(!f.isPlayer||!(S.load>0&&S.load<4))return all;
   const L=loadout(S.load),want=it=>i=>L[i-1]===loadKind(it),mine=all.filter(want(item)),rest=all.filter(i=>!mine.includes(i)).sort((a,b)=>!!L[a-1]-!!L[b-1]),free=rest.find(i=>!f.slots[i]);
   if(free&&!mine.some(i=>!f.slots[i])){const i=mine.find(i=>!want(f.slots[i])(i));
     if(i){const old=f.slots[i],to=all.filter(want(old)).find(j=>!f.slots[j])||free;f.slots[to]=old;f.slots[i]=null;if(f.sel===i)f.sel=to;if(f.using&&f.using.slot===i)f.using.slot=to;hotbarSig='';}}
@@ -4258,7 +4382,7 @@ function pickupItemLocal(f,it){
   if(item.kind==='spoil'){(f.spoils=f.spoils||[]).push(item);removeItem(it);if(f.isPlayer){sfx('pickup',0.6,1.3);notify(spoilName(item)+' +'+item.v,1.4);}return true;}
   if(item.kind==='key'){f.keys=(f.keys||0)+1;removeItem(it);if(f.isPlayer){sfx('pickup',0.7,1.4);notify('Keycard! Take it to a vault: the lock on your map',3.5);}return true;}
   if(item.kind==='mats'){f.mats[item.type]=Math.min(999,f.mats[item.type]+item.count);removeItem(it);if(f.isPlayer)sfx('pickup',0.4);return true;}
-  if(item.kind==='heal'){const H=HEALS[item.id];for(let i=1;i<6;i++){const s=f.slots[i];if(s&&s.kind==='heal'&&s.id===item.id&&s.count<H.max){const a=Math.min(H.max-s.count,item.count);s.count+=a;item.count-=a;if(item.count<=0){removeItem(it);if(f.isPlayer)sfx('pickup',0.5);return true;}}}}
+  if(item.kind==='heal'){const H=HEALS[item.id];for(let i=1;i<f.slots.length;i++){const s=f.slots[i];if(s&&s.kind==='heal'&&s.id===item.id&&s.count<H.max){const a=Math.min(H.max-s.count,item.count);s.count+=a;item.count-=a;if(item.count<=0){removeItem(it);if(f.isPlayer)sfx('pickup',0.5);return true;}}}}
   for(const i of slotOrder(f,item))if(!f.slots[i]){f.slots[i]=item;removeItem(it);if(f.sel===i)updateHeld(f);if(f.isPlayer)sfx('pickup',0.5);return true;}
   if(f.sel>0){const old=f.slots[f.sel];f.slots[f.sel]=item;removeItem(it);dropItem(old,f.pos,1,f);f.reload=null;f.using=null;updateHeld(f);if(f.isPlayer)sfx('pickup',0.5);return true;}
   if(f.isPlayer)notify('Inventory full — select a slot to swap',1.6);
@@ -4674,7 +4798,6 @@ function startMatch(opts={}){
     if(R){G.replay=R;pl.alive=false;pl.team=-1;pl.state='ground';pl.deathT=9;rayTargets=rayTargets.filter(m=>m!==pl.hitbox);}   // the viewer isn't in the match
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;if(!R)G.fighters.push(pl);
     notifyT=0;   // don't carry a message over from the last match
-    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
     G.teamSize=cm||opts.raid&&!online?1:online||R?(opts.size||1):teamSize();
     if(!R)pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
@@ -4721,7 +4844,8 @@ function startMatch(opts={}){
     if(opts.raid)withSeed(seed^0x20ae,raidStart);
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     let mi=0;for(const f of G.fighters)if(f!==pl&&f.team===pl.team){f.mc=MATE_COLS[mi++%4];f.model.group.add(teamTag(f.name,f.mc));}   // teammates get a name over their head
-    buildTeamPanel();if(run)upStart();
+    buildTeamPanel();if(run)upStart();   // before the loadout: a bigger backpack has more slots to fill
+    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
     for(const id in WEAPONS)for(let r=0;r<5;r++)gunPic(id,r);for(const t in AMMO)roundPic(t);outfitThumb(prog().outfit,'',true);for(const e of EMOTES)if(prog().eOwned[e.id])outfitThumb('default',e.id);   // drawn now, behind the loading screen, so picking up a gun never stutters
     $('loading').classList.add('hidden');document.body.classList.toggle('replaying',!!R);
     mode='game';renderNet();document.body.classList.remove('lobbyBg');
@@ -5102,8 +5226,8 @@ function updatePlayer(dt){
   if(rv&&keys[KB('interact')]){if(!p.reviving||p.reviving.f!==rv)p.reviving={f:rv,t:0,total:REVIVE_T};p.reviving.t+=dt;wx=wz=0;
     if(p.reviving.t>=REVIVE_T){reviveFighter(rv,p);p.reviving=null;}}
   else p.reviving=null;
-  for(let i=0;i<6;i++)if(pressed[KB('s'+(i+1))])selectSlot(p,i);
-  if(wheel){const n=((p.sel+(wheel>0?1:-1))%6+6)%6;selectSlot(p,n);wheel=0;}
+  for(let i=0;i<p.slots.length;i++)if(pressed[KB('s'+(i+1))])selectSlot(p,i);
+  if(wheel){const c=p.slots.length,n=(p.sel+(wheel>0?1:-1)+c)%c;selectSlot(p,n);wheel=0;}
   const enter=pc=>{if(riding)return;if(G.nb)return notify(G.lounge?'No building in the lounge':'No building in Zero Build',1.4);if(!p.buildMode){p.buildMode=true;p.reload=null;p.using=null;}p.piece=pc;updateHeld(p);};
   if(pressed[KB('wall')])enter('wall');if(pressed[KB('floor')])enter('floor');if(pressed[KB('ramp')])enter('ramp');
   if(pressed[KB('build')]){if(p.buildMode){p.buildMode=false;updateHeld(p);}else enter(p.piece);}
@@ -5240,7 +5364,7 @@ function buildViewModel(){
   const sleeve=o&&o.bareArms?skin:TM(o?o.suit:c.suit,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{flatShading:false,roughness:0.75,emissive:(o&&!o.dark&&o.glow)||'#000000',emissiveIntensity:o&&o.glow?0.28:0,...FINISH[st.f]}});
   const g=new THREE.Group(),h=new THREE.Group(),tool=new THREE.Group();g.scale.setScalar(VM_S);g.add(h);h.add(tool);
   // a fist round whatever is at the group's origin, with a sleeve running back toward the shoulder. The left one is mirrored
-  const cuffM=M(o?o.accent:c.accent,{flatShading:false}),fist=itemGeo('b_fist',{p:['#ffffff',0]}),fm=M('#'+skin.color.clone().multiplyScalar(0.86).getHexString(),{flatShading:false,roughness:0.6,vertexColors:true}),UP=new V3(0,1,0);
+  const cuffM=M(o&&o.armour?st.c1||o.armour:o?o.accent:c.accent,{flatShading:false}),fist=itemGeo('b_fist',{p:['#ffffff',0]}),fm=M('#'+skin.color.clone().multiplyScalar(0.86).getHexString(),{flatShading:false,roughness:0.6,vertexColors:true}),UP=new V3(0,1,0);
   const arm=side=>{const a=new THREE.Group(),w=new THREE.Group(),d=new V3(0.024,-0.082,0.1).normalize(),f=new THREE.Mesh(fist,fm);w.scale.x=side;w.add(f);a.add(w);a.wrist=w;
     const s=new THREE.Group();s.position.set(0.03,-0.036,0.086);s.quaternion.setFromUnitVectors(UP,d.set(0.16,-0.42,0.9).normalize());w.add(s);
     for(const [g,m] of [[sleeveGeo(),sleeve],[cuffGeo(),cuffM]]){const q=new THREE.Mesh(g,m);s.add(q);}h.add(a);return a;};
@@ -5436,7 +5560,7 @@ function animateFighter(f,dt){
   if(!f.alive){f.deathT+=dt;if(f.deathT>3.2){g.visible=false;return;}g.visible=true;const k=Math.min(1,dt*6);
     B.rotation.x=lerp(B.rotation.x,1.45,k);B.rotation.z=lerp(B.rotation.z,0.2,k);B.position.y=lerp(B.position.y,0.28,k);
     m.armL.rotation.x=lerp(m.armL.rotation.x,2.4,k);m.armL.rotation.z=lerp(m.armL.rotation.z,-1.0,k);m.armR.rotation.x=lerp(m.armR.rotation.x,2.2,k);m.armR.rotation.z=lerp(m.armR.rotation.z,1.1,k);
-    m.legL.rotation.x=lerp(m.legL.rotation.x,-0.3,k);m.legR.rotation.x=lerp(m.legR.rotation.x,0.25,k);m.head.rotation.x=lerp(m.head.rotation.x,0.5,k);
+    m.legL.rotation.x=lerp(m.legL.rotation.x,0.75,k);m.legR.rotation.x=lerp(m.legR.rotation.x,0.12,k);m.head.rotation.x=lerp(m.head.rotation.x,0.5,k);bend(m,0.9,0.5,1.35,0.1,-0.2,-0.4,0.9,-0.9);
     m.glider.visible=false;if(f.deathT>2)g.position.y-=dt*1.2;return;}
   if(!f.isPlayer&&f.pos.distanceTo(camera.position)>Math.min(300,gfx().view*0.6)){g.visible=false;return;}
   g.visible=!(f.isPlayer&&(firstPerson()||isADS()&&curWeapon(f).scope));
@@ -5448,14 +5572,14 @@ function animateFighter(f,dt){
   if(f.car){sitPose(f,m,g,B,sk);return;}
   // skydiving: belly down, limbs spread, flutter in the wind
   if(f.state==='fall'){const fl=Math.sin(t*14)*0.08;sk(B,-1.3,0,Math.sin(t*2)*0.1-f.turnV*0.06);bodyY(1);sk(m.head,-0.6,0,0);
-    sk(m.armL,0.3,0,-1.25+fl);sk(m.armR,0.3,0,1.25-fl);sk(m.legL,0.35+fl,0,-0.3);sk(m.legR,0.35-fl,0,0.3);m.hold.visible=false;return;}
+    sk(m.armL,0.3,0,-1.25+fl);sk(m.armR,0.3,0,1.25-fl);sk(m.legL,0.1+fl,0,-0.3);sk(m.legR,0.1-fl,0,0.3);bend(m,1.1+fl,1.1-fl,0.75-fl*2,0.75+fl*2,-0.5,-0.5,1.4,-1.4);m.hold.visible=false;return;}
   // gliding: hang from the glider bar, legs swaying
   if(f.state==='glide'&&m.ride){const s=Math.sin(t*2.2);sk(B,0,0,s*0.05-f.turnV*0.05);bodyY(1.12);sk(m.head,0.1,0,0);   // sitting on the glider, legs to the sides
-    sk(m.armL,0.4,0,0.35);sk(m.armR,0.4,0,-0.35);sk(m.legL,-1.3,0,-0.55);sk(m.legR,-1.3,0,0.55);m.glider.rotation.z=s*0.06;m.hold.visible=false;return;}
+    sk(m.armL,0.4,0,0.35);sk(m.armR,0.4,0,-0.35);sk(m.legL,1,0,-0.5);sk(m.legR,1,0,0.5);bend(m,0.7,0.7,1.1,1.1,0,0);m.glider.rotation.z=s*0.06;m.hold.visible=false;return;}
   if(f.state==='glide'){const s=Math.sin(t*2.2);sk(B,-0.2,0,s*0.06-f.turnV*0.07);bodyY(1);sk(m.head,0.25,0,0);
-    sk(m.armL,Math.PI*0.94,0,-0.3);sk(m.armR,Math.PI*0.94,0,0.3);sk(m.legL,0.15+s*0.2,0,-0.05);sk(m.legR,0.05-s*0.2,0,0.05);m.glider.rotation.z=s*0.05;m.hold.visible=false;return;}
-  if(f.down){const c=Math.sin(t*5)*Math.min(1,Math.hypot(f.vel.x,f.vel.z));sk(B,-1.3,0,0);bodyY(0.42);sk(m.head,-0.8,0,0);
-    sk(m.armL,2.7+c*0.5,0,-0.3);sk(m.armR,2.7-c*0.5,0,0.3);sk(m.legL,0.15+c*0.4,0,-0.12);sk(m.legR,0.15-c*0.4,0,0.12);m.hold.visible=false;return;}
+    sk(m.armL,Math.PI*0.94,0,-0.3);sk(m.armR,Math.PI*0.94,0,0.3);sk(m.legL,0.3+s*0.2,0,-0.05);sk(m.legR,0.15-s*0.2,0,0.05);bend(m,0.15,0.15,0.55-s*0.25,0.4+s*0.25,-0.4,-0.4);m.glider.rotation.z=s*0.05;m.hold.visible=false;return;}
+  if(f.down){const c=Math.sin(t*5)*Math.min(1,Math.hypot(f.vel.x,f.vel.z));sk(B,-1.3,0,0);bodyY(0.57);sk(m.head,-0.8,0,0);   // on hands and knees
+    sk(m.armL,1.5+c*0.4,0,-0.1);sk(m.armR,1.5-c*0.4,0,0.1);sk(m.legL,1.25-c*0.4,0,-0.1);sk(m.legR,1.25+c*0.4,0,0.1);bend(m,0.45-c*0.3,0.45+c*0.3,1.4,1.4,-0.9,-0.9);m.hold.visible=false;return;}
   m.hold.visible=true;
   const hs=Math.hypot(f.vel.x,f.vel.z),run=Math.min(1,hs/6.5);
   if(f.onGround&&hs>0.5)f.walkPhase+=dt*hs*1.45;
@@ -5467,7 +5591,8 @@ function animateFighter(f,dt){
     const c=Math.sin(f.walkPhase*1.7)*Math.min(1,hs/1.2),it=curItem(f),rec=f.recoilT>0?f.recoilT/0.12:0,gun=it&&it.kind==='weapon',re=f.reload?Math.sin(f.reload.t/f.reload.total*Math.PI):0;updateHeld(f);
     sk(B,-1.42,0,c*0.05);bodyY(0.32);sk(m.head,clamp(-0.95+f.pitch*0.4,-1.25,-0.5),0,0);m.hold.rotation.set(-Math.PI/2,0,re*0.6);
     if(f.swingT>0&&!gun)m.armR.rotation.set(lerp(1.8,3.4,f.swingT/0.3),0,-0.15);else sk(m.armR,2.94+clamp(f.pitch,-0.5,0.7)-rec*0.2-re*0.3+(gun?0:c*0.4),0,0.02);
-    sk(m.armL,2.84+(gun?clamp(f.pitch,-0.5,0.7):-c*0.4)-re*0.5,0,gun?0.5:-0.2);sk(m.legL,0.05+Math.max(0,c)*0.35,0,-0.16-Math.max(0,c)*0.3);sk(m.legR,0.05+Math.max(0,-c)*0.35,0,0.16+Math.max(0,-c)*0.3);f.emoting=false;return;}
+    sk(m.armL,2.84+(gun?clamp(f.pitch,-0.5,0.7):-c*0.4)-re*0.5,0,gun?0.5:-0.2);sk(m.legL,0.05+Math.max(0,c)*0.5,0,-0.16-Math.max(0,c)*0.45);sk(m.legR,0.05+Math.max(0,-c)*0.5,0,0.16+Math.max(0,-c)*0.45);
+    bend(m,gun?0.5+re*0.6:0.9+c*0.5,gun?1.1:0.9-c*0.5,0.1+Math.max(0,c)*1.1,0.1+Math.max(0,-c)*1.1,-0.9,-0.9,-0.5,0.5);f.emoting=false;return;}
   // emote (V key / bots celebrating an elimination)
   if(f.emoteT>0){f.emoteT-=dt;if(hs>1||f.fireCd>0.05&&f.recoilT>0)f.emoteT=0;else{m.hold.visible=false;if(!f.emoting){f.emoting=true;m.ease=m.easeY=undefined;easeStart(m);}emoteFrame(m,t,f.emoteId);if(f.isPlayer&&G.lounge&&G.lounge.sit)g.rotation.y=G.lounge.sit[3];easePose(m,dt,20);return;}}
   f.emoting=false;
@@ -5475,41 +5600,42 @@ function animateFighter(f,dt){
   // body: breathing when idle, bob + forward lean when running, lean into strafes, squash on landing, flinch when hit
   const rx=Math.cos(f.yaw),rz=-Math.sin(f.yaw),lateral=hs>0.5?(f.vel.x*rx+f.vel.z*rz)/hs:0,ahead=hs>0.5?(-f.vel.x*Math.sin(f.yaw)-f.vel.z*Math.cos(f.yaw))/hs:1;
   const land=f.landT>0?f.landT/0.22:0,flinch=f.flinchT>0?f.flinchT/0.2:0;
-  bodyY(1+(f.onGround?(run>0.05?sw2*0.06*run-0.02*run:Math.sin(t*2)*0.012):0)-land*0.16-crk*0.36);
+  bodyY(1+(f.onGround?(run>0.05?sw2*0.05*run-0.07*run:Math.sin(t*2)*0.008-0.012):0)-land*0.2-crk*0.36);
   const armed=curItem(f)&&curItem(f).kind==='weapon'||f.buildMode;
   sk(B,-0.14*run*ahead+flinch*0.22+land*0.25+(f.recoilT>0?f.recoilT*0.6:0),f.onGround?sw*0.09*run*(armed?0.3:1):0,-lateral*0.12*run-f.turnV*0.035*run+(1-run)*Math.sin(t*0.7)*0.018);   // the chest turns with the stride, leans into corners, and shifts its weight when standing
   sk(m.head,clamp(f.pitch*0.55,-0.5,0.6)-flinch*0.3,0,0);
-  // legs: stride while running, tuck while airborne, bend on landing
-  if(f.onGround){const a=0.85*run*(1-crk*0.5);const fw=sw*a*ahead,sd=sw*a*0.5*lateral;sk(m.legL,fw+land*0.5-crk*0.9,0,-0.04+sd);sk(m.legR,-fw+land*0.5+crk*0.75,0,0.04-sd);}   // legs step the way you move: forwards, backwards or sideways
-  else if(f.vel.y<-2){sk(m.legL,-0.3,0,-0.1);sk(m.legR,0.12,0,0.1);}   // coming down: legs reach for the ground
-    // crouched: a low lunge
-  else{sk(m.legL,-0.7,0,-0.08);sk(m.legR,0.35,0,0.08);}
+  // legs: each foot plants and pushes back, then lifts and swings through with a bent knee. Crouching and landing fold both knees
+  let kL,kR,fL,fR;
+  if(f.onGround){const c=Math.cos(f.walkPhase),a=run*(0.4-crk*0.2),sd=sw*0.42*run*(1-crk*0.5)*lateral,kg=1-Math.exp(-dt*30),hip=B.position.y-0.12;
+    const leg=(o,s,z)=>{const fwd=s*sw*a*ahead+(s>0?0.2:-0.2)*crk+0.02,back=clamp(-fwd/0.4,0,1),up=run*Math.max(0,s*c),q=legTo(hip,fwd,up*0.22+back*0.07);
+      o.rotation.x=lerp(o.rotation.x,q[0]-B.rotation.x,kg);o.rotation.y=lerp(o.rotation.y,0,k);o.rotation.z=lerp(o.rotation.z,z+sd,kg);return [q[1],q[1]-q[0]-up*0.4-back*0.6];};
+    [kL,fL]=leg(m.legL,1,-0.04);[kR,fR]=leg(m.legR,-1,0.04);}   // legs step the way you move: forwards, backwards or sideways
+  else if(f.vel.y<-2){sk(m.legL,0.55,0,-0.1);sk(m.legR,0.05,0,0.1);kL=0.75;kR=0.5;fL=0.1;fR=-0.3;}   // coming down: legs reach for the ground
+  else{sk(m.legL,1,0,-0.08);sk(m.legR,-0.1,0,0.08);kL=1.55;kR=0.9;fL=-0.3;fR=-0.5;}
   // arms depend on what is in hand
   const it=curItem(f);updateHeld(f);
   if(f.drawn!==m.heldKey){if(f.drawn!==undefined){m.armR.rotation.x=0.35;m.armL.rotation.x=0.3;}f.drawn=m.heldKey;}   // a new item comes up from the hip
-  const armSwing=sw*0.7*run;
+  const armSwing=sw*0.7*run;bend(m);m.hold.rotation.set(-Math.PI/2,0,0);
   if(f.buildMode){
     const punch=f.buildAnimT>0?Math.sin(f.buildAnimT/0.2*Math.PI):0;
-    sk(m.armR,0.9+punch*0.8+f.pitch*0.5,0,-0.15);sk(m.armL,0.6+punch*0.4,0,0.2);
+    sk(m.armR,0.9+punch*0.8+f.pitch*0.5,0,-0.15);sk(m.armL,0.6+punch*0.4,0,0.2);bend(m,1.3,1.5-punch*1.3);
   }else if(it&&it.kind==='weapon'){
-    const rec=f.recoilT>0?f.recoilT/0.12:0;
-    m.hold.rotation.set(-Math.PI/2,0,0);
-    if(f.reload){const rp=f.reload.t/f.reload.total;const dip=Math.sin(rp*Math.PI);
-      sk(m.armR,1.2+f.pitch*0.5-dip*0.3,0,-0.25);sk(m.armL,0.7+Math.sin(t*12)*0.25*dip,0,0.7);m.hold.rotation.z=dip*0.6;}
-    else if(f.isPlayer?!isADS()&&run>0.7&&f.fireCd<-0.4:false){sk(m.armR,0.8+armSwing*0.3,0,-0.2);sk(m.armL,0.5-armSwing,0,0.15);}
-    else{const long=!HANDGUN[it.id];sk(m.armR,1.52+f.pitch-rec*0.35,0,0.02);sk(m.armL,(long?1.42:1.5)+f.pitch-rec*0.25,0,long?0.68:0.42);}
+    const rec=f.recoilT>0?f.recoilT/0.12:0,long=!HANDGUN[it.id];
+    if(f.reload){const rp=f.reload.t/f.reload.total;const dip=Math.sin(rp*Math.PI),w=Math.sin(t*12)*dip;
+      sk(m.armR,1.2+f.pitch*0.5-dip*0.3,0,-0.2);sk(m.armL,0.95+w*0.2,0,0.75);m.hold.rotation.z=dip*0.6;bend(m,1.5+w*0.5,long?1.7:1.4,0,0,0,0,-0.4,0.4);}
+    else if(f.isPlayer?!isADS()&&run>0.7&&f.fireCd<-0.4:false){gunArms(m,sk,0.95+armSwing*0.15-B.rotation.x,long);}
+    else gunArms(m,sk,1.52+f.pitch-rec*0.3-B.rotation.x,long);
   }else if(it&&it.kind==='pickaxe'){
-    m.hold.rotation.set(-Math.PI/2,0,0);
-    if(f.swingT>0){const s=f.swingT/0.3;m.armR.rotation.set(lerp(0.3,2.9,s*s),0,-0.15);B.rotation.y=lerp(0.25,-0.35,s);}
-    else{sk(m.armR,0.35+armSwing*0.5,0,-0.05);}
-    sk(m.armL,-armSwing*0.9,0,-0.08);
+    if(f.swingT>0){const s=f.swingT/0.3;m.armR.rotation.set(lerp(0.3,2.9,s*s),0,-0.15);B.rotation.y=lerp(0.25,-0.35,s);bend(m,0.9,0.2+1.3*s*s);}
+    else{sk(m.armR,0.4+armSwing*0.5,0,-0.05);bend(m,0.3+1.1*run,0.55+0.4*run);}
+    sk(m.armL,0.25*run-armSwing*0.9,0,-0.08);
   }else if(f.using){
-    const sh=Math.sin(t*10)*0.08;m.hold.rotation.set(-Math.PI/2,0,0);
-    sk(m.armR,1.2+sh,0,-0.75);sk(m.armL,1.2-sh,0,0.75);sk(m.head,0.35,0,0);
+    const sh=Math.sin(t*10)*0.08;
+    sk(m.armR,1.1+sh,0,-0.3);sk(m.armL,1.1-sh,0,0.3);sk(m.head,-0.3,0,0);bend(m,1.55,1.55,0,0,0,0,-0.5,0.5);
   }else{
-    m.hold.rotation.set(-Math.PI/2,0,0);
-    sk(m.armR,-armSwing,0,0.08+Math.sin(t*2)*0.02);sk(m.armL,armSwing,0,-0.08-Math.sin(t*2)*0.02);
+    sk(m.armR,0.25*run-armSwing,0,0.08+Math.sin(t*2)*0.02);sk(m.armL,0.25*run+armSwing,0,-0.08-Math.sin(t*2)*0.02);bend(m,0.25+1.25*run,0.25+1.25*run);
   }
+  {const b=m.bendTo;b[2]=kL;b[3]=kR;b[4]=fL;b[5]=fR;}
 }
 
 /* ================= HUD ================= */
@@ -5548,7 +5674,7 @@ function renderHotbar(p){
     if(s){if(s.kind==='pickaxe'){icon=ICON.pickaxe;cls+=' r0';}else if(s.kind==='weapon'){icon=`<img src="${gunPic(s.id,s.rarity)}" alt="${WEAPONS[s.id].name}">`;cls+=' r'+s.rarity;}else if(s.kind==='heal'){icon=ICON[s.id];cls+=' r'+HEALS[s.id].rar;n=s.count;}}
     h+=`<div class="${cls}"><span class="k">${i+1}</span>${icon}<span class="n">${n}</span></div>`;
   });
-  hud.hotbar.innerHTML=h;
+  hud.hotbar.innerHTML=h;hud.hotbar.classList.toggle('many',p.slots.length>6);
 }
 let roundShown='';function showRound(t){if(t===roundShown)return;roundShown=t;const i=$('ammoPic');i.classList.toggle('hidden',!t);if(t)i.src=roundPic(t);}   // the kind of round your gun takes
 function updateHUD(dt){
@@ -6212,10 +6338,10 @@ function stopEngine(v){const s=v.snd;v.snd=null;if(!s)return;try{const t=AC.curr
 /* ---- sitting, camera, dashboard, map ---- */
 function sitPose(f,m,g,B,sk){
   const v=f.car,dr=f.seat===0;g.position.copy(seatAt(v,f.seat));g.quaternion.copy(v.root.quaternion);m.glider.visible=false;
-  const turn=dr?0:clamp(angDiff(v.yaw,f.yaw),-2.6,2.6),bed=v.T.bed&&f.seat>1;B.position.y=1;B.rotation.set(bed?0:0.16,dr?0:turn,0);sk(m.legL,1.42,0,-0.1);sk(m.legR,1.42,0,0.1);
-  if(dr){const s=v.steer*0.9;sk(m.head,-0.12+clamp((v.ax||0)*0.006,-0.08,0.08),s*0.5,0);sk(m.armL,1.12-s*0.5,0,0.18);sk(m.armR,1.12+s*0.5,0,-0.18);m.hold.visible=false;return;}
+  const turn=dr?0:clamp(angDiff(v.yaw,f.yaw),-2.6,2.6),bed=v.T.bed&&f.seat>1;B.position.y=1;B.rotation.set(bed?0:0.16,dr?0:turn,0);sk(m.legL,1.42,0,-0.1);sk(m.legR,1.42,0,0.1);const legs=()=>{const b=m.bendTo;b[2]=b[3]=bed?1.3:0.85;b[4]=b[5]=0;};
+  if(dr){const s=v.steer*0.9;sk(m.head,-0.12+clamp((v.ax||0)*0.006,-0.08,0.08),s*0.5,0);sk(m.armL,1.12-s*0.5,0,0.18);sk(m.armR,1.12+s*0.5,0,-0.18);bend(m,0.55+s*0.5,0.55-s*0.5);legs();m.hold.visible=false;return;}
   const it=curItem(f);updateHeld(f);m.hold.visible=true;m.hold.rotation.set(-Math.PI/2,0,0);sk(m.head,clamp(f.pitch*0.5,-0.4,0.5),0,0);
-  if(it&&it.kind==='weapon'){const r=f.recoilT>0?f.recoilT/0.12:0;m.legL.rotation.y=m.legR.rotation.y=0;sk(m.armR,1.36+f.pitch-r*0.3,0,0.02);sk(m.armL,1.26+f.pitch-r*0.2,0,HANDGUN[it.id]?0.42:0.68);}else{m.hold.visible=false;sk(m.armR,0.85,0,-0.1);sk(m.armL,0.85,0,0.1);}
+  if(it&&it.kind==='weapon'){const r=f.recoilT>0?f.recoilT/0.12:0;m.legL.rotation.y=m.legR.rotation.y=0;gunArms(m,sk,1.36+f.pitch-r*0.3,!HANDGUN[it.id]);}else{m.hold.visible=false;sk(m.armR,0.7,0,-0.1);sk(m.armL,0.7,0,0.1);bend(m,0.8,0.8);}legs();
 }
 function carCamera(p,dt){
   const v=p.car,T=v.T,ads=isADS(),sp=Math.hypot(v.vel.x,v.vel.z),it=curItem(p),tf=(S.fov+(p.seat===0?Math.min(13,sp*0.33):0))/(ads?(WEAPONS[it.id].scope||1.4):1);if(Math.abs(fovCur-tf)>0.05){fovCur=lerp(fovCur,tf,Math.min(1,dt*(ads?14:4)));camera.fov=fovCur;camera.updateProjectionMatrix();}
@@ -7003,7 +7129,7 @@ function updateGame(dt){
     if(amBotHost()&&!G.custom&&!G.ev){G.botNetT=(G.botNetT||0)-dt;if(G.botNetT<=0){G.botNetT=0.25;sendBots();}/* 4 a second: 99 bots is a lot of online traffic */}
   }
   updateCars(dt);exploreTick(dt);padTick(dt);if(G.lounge)loungeTick(dt);if(G.show)showTick(dt);
-  for(const f of G.fighters)animateFighter(f,dt);
+  for(const f of G.fighters){animateFighter(f,dt);const m=f.model;if(m.group.visible)easeBend(m,dt,f.onGround&&f.state==='ground'&&f.alive&&!f.down&&!f.prone&&!f.car?30:12);}
   if(G.edit&&!G.edit.walk)G.player.model.group.visible=false;
   // far-away fighters skip the small stuff (held item, hats, eyes): you can't see it, and it costs draw calls
   for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model,dist=f.pos.distanceTo(camera.position),far=dist>55;if(m.gear)m.gear.visible=dist<gfx().gear*S.fov/camera.fov;   // clothes are too small to see far away (further when you zoom in)
@@ -7924,7 +8050,7 @@ function outfitThumb(id,emote,front,big=1,style=styleOf(id)){
   const key=id+JSON.stringify(style)+'|'+(emote||'')+'|'+(front?'f|':'')+(big>1?big+'|':'')+S.skin+S.hair+S.hairCol+(id==='default'?S.suit+S.accent:'');if(THUMBS[key])return THUMBS[key];
   const W=180*big,H=240*big,o=OUTFITS.find(x=>x.id===id);
   const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight('#ffe7d6','#3b2a6e',1.0));const dl=new THREE.DirectionalLight('#ffffff',0.9);dl.position.set(3,5,4);sc.add(dl);
-  const ch=makeCharacter({hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:id,style,gliderType:'default'});ch.glider.visible=false;ch.group.rotation.y=front?Math.PI+0.4:0.4;if(emote){ch.hold.visible=false;emoteFrame(ch,0.45,emote);}sc.add(ch.group);
+  const ch=makeCharacter({hair:S.hair,hairCol:S.hairCol,suit:S.suit,accent:S.accent,skin:S.skin,glider:S.glider,outfit:id,style,gliderType:'default'});ch.glider.visible=false;ch.group.rotation.y=front?Math.PI+0.4:0.4;if(emote){ch.hold.visible=false;emoteFrame(ch,0.45,emote);easeBend(ch,9);}sc.add(ch.group);
   const cam=new THREE.PerspectiveCamera(30,W/H,0.1,50);cam.position.set(0,1.0,3.9);cam.lookAt(0,0.98,0);
   const url=snap(sc,cam,W,H);
   if(!(o&&o.model&&!MODELS[o.model])&&!(SCULPT[id]&&!(SK3[id]&&SK3[id].now)))THUMBS[key]=url;   // a full-model outfit still loading gets redrawn next time
@@ -8084,6 +8210,8 @@ const OPT_NAMES={none:'None',bare:'Short',long:'Long',satin:'Shiny',metal:'Metal
 const hatsOpen=()=>STYLE_OPTS.h.filter(h=>FREE_HATS.includes(h)||OUTFITS.some(o=>o.acc===h&&prog().owned[o.id]));
 // what can be changed on an outfit: [key, title, choices (none = a colour)]
 function styleRows(o,st){
+  if(o.armour){const R=[];for(const k in ARMOUR){R.push([k,ARMOUR[k][0],STYLE_OPTS[k]]);if(k==='v1')R.push(['g','Visor and light colour']);if(k==='u1')R.push(['s','Padding colour'],['a','Leg padding colour']);if(k==='u3')R.push(['c2','Markings colour']);}
+    R.push(['c1','Armor colour'],['c3','Detail colour'],['n','Glove colour'],['f','Finish',STYLE_OPTS.f],['k','Back item',STYLE_OPTS.k]);if(st.k)R.push(['b','Back item colour']);return R;}
   const own=!!(o.model||SCULPT[o.id]),R=[...(own?[]:[['m','Cover face and hands',STYLE_OPTS.m],...(st.m?[['e','Cover colour']]:[])]),['s','Main colour'],['a',SCULPT[o.id]?'Galaxy colour':o.model?'Skirt colour':'Second colour']];
   if(!own&&o.skin&&!st.m)R.push(['n','Skin colour']);if(!own)R.push(['t','Trim and gear colour']);if(!o.model)R.push(['g','Glow colour']);
   if(!own){R.push(['p','Pattern',STYLE_OPTS.p],['l','Leg pattern',STYLE_OPTS.l],['h','Hat',hatsOpen()]);if(!['none','chef','shades','helmet',undefined].includes(st.h||o.acc))R.push(['q','Hat colour']);R.push(['r','Sleeves',STYLE_OPTS.r],['d','Gear',STYLE_OPTS.d]);}
@@ -8099,13 +8227,13 @@ function renderEditor(){
   const o=findOutfit(prog().outfit),st=editStyle(o),dyes=(k,none)=>`<div class="sw">${none?`<i class="orig${st[k]?'':' on'}" data-k="${k}" data-c="" title="Original colour">↺</i>`:''}${DYES.map(c=>`<i data-k="${k}" data-c="${c}" style="background:${c}" class="${st[k]===c?'on':''}"></i>`).join('')}<label class="anyCol${st[k]&&!DYES.includes(st[k])?' on':''}" title="Any colour"${st[k]&&!DYES.includes(st[k])?` style="background:${st[k]}"`:''}>+<input type="color" data-k="${k}" value="${st[k]||'#ffffff'}" aria-label="Any colour"></label></div>`;
   $('edName').textContent='Edit '+o.name;
   $('edRows').innerHTML='<h4>Quick looks</h4><div class="seg wrap">'+QUICK.map((q,i)=>`<button data-q="${i}" style="border-bottom:3px solid ${q[1].g}">${q[0]}</button>`).join('')+'<button data-q="r">🎲 Random</button><button data-q="x">↺ Reset all</button></div>'
-    +styleRows(o,st).map(([k,title,L])=>`<h4>${title}</h4>`+(L?`<div class="seg wrap">${['',...L].map(v=>`<button data-k="${k}" data-v="${v}" class="${(st[k]||'')===v?'on':''}">${v?optName(v):k==='k'?'None':k==='m'?'Off':k==='d'?'Full':k==='f'?'Cloth':'Original'}</button>`).join('')}</div>${k==='h'?'<p class="hint">Each outfit you own unlocks its hat for all your outfits.</p>':''}`:dyes(k,o.id!=='default'||(k!=='s'&&k!=='a')))).join('');
+    +styleRows(o,st).map(([k,title,L])=>`<h4>${title}</h4>`+(L?`<div class="seg wrap">${['',...L].map(v=>`<button data-k="${k}" data-v="${v}" class="${(st[k]||'')===v?'on':''}">${ARMOUR[k]?v?ARMOUR[k][2][v]:ARMOUR[k][1]:v?optName(v):k==='k'?'None':k==='m'?'Off':k==='d'?'Full':k==='f'?'Cloth':'Original'}</button>`).join('')}</div>${k==='h'?'<p class="hint">Each outfit you own unlocks its hat for all your outfits.</p>':''}`:dyes(k,o.id!=='default'||(k!=='s'&&k!=='a')))).join('');
 }
 $('edRows').addEventListener('click',e=>{
   const b=e.target.closest('[data-q],[data-v],[data-c]');if(!b)return;const o=findOutfit(prog().outfit),d=b.dataset,rows=styleRows(o,editStyle(o)),ch={};
-  if(d.q==='x')for(const k of ['s','a','t','g','q','b','n','e',...Object.keys(STYLE_OPTS)])ch[k]='';
+  if(d.q==='x')for(const k of ['s','a','t','g','q','b','n','e',...ARMOUR_COLS,...Object.keys(STYLE_OPTS)])ch[k]='';
   else if(d.q==='r'){const c=()=>rng()<0.5?pick(DYES):'#'+new THREE.Color().setHSL(rng(),0.35+rng()*0.6,0.2+rng()*0.5).getHexString();for(const [k,,L] of rows)ch[k]=L?(rng()<0.45?pick(L):''):c();if(ch.d&&rng()<0.6)ch.d='';}
-  else if(d.q)for(const [k] of rows){if(k in QUICK[d.q][1])ch[k]=QUICK[d.q][1][k];else if(k==='f')ch.f='';}
+  else if(d.q){const q=QUICK[d.q][1],Q=o.armour?{...q,c1:q.s,c2:q.g,c3:q.t,s:q.a}:q;for(const [k] of rows){if(k in Q)ch[k]=Q[k];else if(k==='f')ch.f='';}}
   else ch[d.k]=d.v===undefined?d.c:d.v;
   if(ch.k&&!d.q)lobbySpin=-0.5;   // turn around to show what is on the back
   setStyle(o,ch);
@@ -8302,24 +8430,24 @@ addEventListener('pointerup',e=>{   // a click without dragging: your character 
   else if(dragX!==null&&dragMoved<6&&mode==='lobby'&&!gunShown()){react={id:pick(['wave','flex','salute','clap','v_champ','v_bow'].filter(x=>!react||x!==react.id)),t:0};if(AC)sfx('jump',0.5);}
   dragX=null;});
 canvas.addEventListener('wheel',e=>{if(mode==='lobby')lobbyZoom=clamp(lobbyZoom*(e.deltaY>0?1.12:0.89),0.5,2);},{passive:true});
-const IDLES=[m=>{m.armR.rotation.set(0.35,0,-0.1);},   // different ways of standing around
-  (m,t)=>{m.armR.rotation.set(0.35,0,-0.1);m.armL.rotation.set(-0.15,0,-0.3);m.body.rotation.z=0.03;m.head.rotation.z=-0.06;},
-  (m,t)=>{m.armR.rotation.set(2.1+Math.sin(t*2)*0.03,0,-0.25);m.armL.rotation.set(0.05,0,-0.12);m.head.rotation.y=0.25;},
-  (m,t)=>{m.armL.rotation.set(1.9,0,-0.35+Math.sin(t*3)*0.05);m.armR.rotation.set(0.2,0,-0.12);m.head.rotation.x=-0.12;m.head.rotation.y=Math.sin(t*0.9)*0.4;}];
+const IDLES=[m=>{m.armR.rotation.set(0.35,0,-0.1);bend(m,0.35,0.6);},   // different ways of standing around
+  (m,t)=>{m.armR.rotation.set(0.35,0,-0.1);m.armL.rotation.set(0.05,0,-0.02);m.body.rotation.z=0.03;m.head.rotation.z=-0.06;bend(m,1.75,0.6,0.06,0.25,0,0.25,-1.5,0);},
+  (m,t)=>{m.armR.rotation.set(1.9+Math.sin(t*2)*0.03,0,0.15);m.armL.rotation.set(0.05,0,-0.12);m.head.rotation.y=0.25;bend(m,0.35,1.7);},
+  (m,t)=>{m.armL.rotation.set(2.6,0,-0.1+Math.sin(t*3)*0.05);m.armR.rotation.set(0.2,0,-0.12);bend(m,1.75,0.6,0.06,0.06,0,0,-1.3,0);m.head.rotation.x=-0.12;m.head.rotation.y=Math.sin(t*0.9)*0.4;}];
 // more ways of standing around: stretching, looking about, shifting weight, tapping a foot
-IDLES.push((m,t)=>{const k=smooth(0,1,Math.sin(t*0.5)*0.5+0.5);m.armL.rotation.set(0,0,-0.12-k*2.6);m.armR.rotation.set(0,0,0.12+k*2.5);m.body.rotation.x=-0.08*k;m.head.rotation.x=0.25*k;m.hold.visible=k<0.05;},
-  (m,t)=>{const k=Math.sin(t*0.8);m.armR.rotation.set(0.35,0,-0.1);m.armL.rotation.set(1.95,0,-0.5);m.head.rotation.y=k*0.8;m.body.rotation.y=k*0.25;},
-  (m,t)=>{const k=Math.sin(t*0.7);m.armR.rotation.set(0.35,0,-0.1);m.body.rotation.z=k*0.05;m.legL.rotation.z=-0.06-Math.max(0,k)*0.1;m.legR.rotation.z=0.06+Math.max(0,-k)*0.1;m.head.rotation.z=-k*0.06;},
-  (m,t)=>{m.armL.rotation.set(1.1,0,-0.75);m.armR.rotation.set(1.1,0,0.7);m.hold.visible=false;m.legR.rotation.x=0.12+Math.max(0,Math.sin(t*7))*0.12;m.head.rotation.x=0.05;});
+IDLES.push((m,t)=>{const k=smooth(0,1,Math.sin(t*0.5)*0.5+0.5);m.armL.rotation.set(0,0,-0.12-k*2.6);m.armR.rotation.set(0,0,0.12+k*2.5);m.body.rotation.x=-0.08*k;m.head.rotation.x=0.25*k;m.hold.visible=k<0.05;bend(m,0.4+Math.sin(k*Math.PI)*1.2,0.4+Math.sin(k*Math.PI)*1.2,0.06,0.06,0,0,1.4*k,-1.4*k);},
+  (m,t)=>{const k=Math.sin(t*0.8);m.armR.rotation.set(0.35,0,-0.1);m.armL.rotation.set(2.6,0,0.15);m.head.rotation.y=k*0.8;m.body.rotation.y=k*0.25;bend(m,1.85,0.6,0.06,0.06,0,0,-1.3,0);},
+  (m,t)=>{const k=Math.sin(t*0.7);m.armR.rotation.set(0.35,0,-0.1);m.body.rotation.z=k*0.05;m.legL.rotation.z=-0.06-Math.max(0,k)*0.1;m.legR.rotation.z=0.06+Math.max(0,-k)*0.1;m.head.rotation.z=-k*0.06;const l=Math.max(0,-k)*0.5,r=Math.max(0,k)*0.5;m.legL.rotation.x=l/2;m.legR.rotation.x=r/2;bend(m,0.35,0.6,0.04+l,0.04+r,l/2,r/2);},
+  (m,t)=>{m.armL.rotation.set(0.02,0,-0.02);m.armR.rotation.set(0.02,0,0.02);m.hold.visible=false;m.legR.rotation.x=0.25;m.head.rotation.x=0.05;bend(m,1.75,1.75,0.04,0.3,0,0.05+Math.max(0,Math.sin(t*7))*0.3,-1.5,1.5);});
 const easeStart=m=>{m.ease=[m.body,m.head,m.armL,m.armR,m.legL,m.legR].map(j=>[j.rotation.x,j.rotation.y,j.rotation.z]);m.easeY=m.body.position.y;};
 // a pose is a target: joints ease towards it, so changing pose or starting an emote never jumps
 function easePose(m,dt,rate){
   const k=1-Math.exp(-dt*rate),J=[m.body,m.head,m.armL,m.armR,m.legL,m.legR],o=m.ease||(m.ease=J.map(j=>[j.rotation.x,j.rotation.y,j.rotation.z]));
   J.forEach((j,i)=>{const e=o[i],q=j.rotation;e[0]=lerp(e[0],q.x,k);e[1]=lerp(e[1],q.y,k);e[2]=lerp(e[2],q.z,k);q.set(e[0],e[1],e[2]);});
-  m.easeY=lerp(m.easeY===undefined?m.body.position.y:m.easeY,m.body.position.y,k);m.body.position.y=m.easeY;
+  m.easeY=lerp(m.easeY===undefined?m.body.position.y:m.easeY,m.body.position.y,k);m.body.position.y=m.easeY;if(mode==='lobby')easeBend(m,dt,rate);   // in a match the joints are eased with everyone else's
 }
 let mouseAt=[0,0],dragAt=0;addEventListener('pointermove',e=>{mouseAt=[e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1];});
-function idlePose(m,t,ph){m.hold.visible=true;m.body.position.y=1+Math.sin(t*2)*0.012;m.body.rotation.set(0,0,0);m.head.rotation.set(Math.sin(t*0.7)*0.08,Math.sin(t*0.5)*0.3,0);m.armL.rotation.set(Math.sin(t*1.6)*0.06,0,-0.12);m.legL.rotation.set(0,0,-0.04);m.legR.rotation.set(0,0,0.04);IDLES[Math.floor(hash2(Math.floor((t+ph)/12),ph*10)*IDLES.length)%IDLES.length](m,t);}
+function idlePose(m,t,ph){m.hold.visible=true;m.body.position.y=1+Math.sin(t*2)*0.012;m.body.rotation.set(0,0,0);m.head.rotation.set(Math.sin(t*0.7)*0.08,Math.sin(t*0.5)*0.3,0);m.armL.rotation.set(Math.sin(t*1.6)*0.06,0,-0.12);m.legL.rotation.set(0,0,-0.04);m.legR.rotation.set(0,0,0.04);bend(m);IDLES[Math.floor(hash2(Math.floor((t+ph)/12),ph*10)*IDLES.length)%IDLES.length](m,t);}
 function updateLobby(dt){if(!lobbyChar)return;
   const t=performance.now()/1000,m=lobbyChar,gl=gliderShown(),gun=gunShown(),play=lobbyTab==='play',side=lobbyTab==='shop'||lobbyTab==='pass';
   if(dragX!==null)dragAt=t;else{
@@ -8351,12 +8479,12 @@ const styleOf=id=>cleanStyle(prog().style[id]);
    prog().run = {o, b}: online and bot lobbies count apart, so nobody farms bots for a loadout to take online. n: wins in a row, kit: the loadout as text.
    A match takes the streak out when it starts and only a win puts it back, so closing the tab can't save it ---- */
 const STREAK_COLS=[[10,'#ff9d2a','#fffbe0'],[5,'#a02bff','#ff9af5'],[3,'#2f6bff','#8ff4ff'],[1,'#ff5a1f','#ffd84a']],flameMats={},FLAME=new THREE.CylinderGeometry(0.72,0.52,1,24,1,true).translate(0,0.5,0),has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:'',ups:cleanUps(r&&r.ups),offer:r&&typeof r.offer==='string'&&/^[ahpsrt]{1,3}(,[ahpsrt]{1,3}){0,20}$/.test(r.offer)?r.offer:''};}
+function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:'',ups:cleanUps(r&&r.ups),offer:r&&typeof r.offer==='string'&&/^[ahpsrtb]{1,3}(,[ahpsrtb]{1,3}){0,20}$/.test(r.offer)?r.offer:''};}
 const runKind=()=>S.mode==='online'||NET.social.party&&NET.social.party.members.length>1?'o':'b';
 const kitPack=p=>p.slots.some((s,i)=>i&&s)?JSON.stringify([p.slots.slice(1).map(s=>!s?0:s.kind==='weapon'?['w',s.id,s.rarity,s.ammoIn]:s.kind==='heal'?['h',s.id,s.count]:0),p.ammo]):'';
 function kitGive(p,kit){   // true when there was something to give. The text comes from the saved account, so every value is checked
   let d;try{d=JSON.parse(kit);}catch(e){return false;}if(!Array.isArray(d)||!Array.isArray(d[0]))return false;let got=false;const num=(v,a,b)=>clamp(Math.floor(Number(v)||0),a,b);
-  d[0].slice(0,5).forEach((q,i)=>{if(!Array.isArray(q))return;const it=q[0]==='w'&&has(WEAPONS,q[1])?{kind:'weapon',id:q[1],rarity:num(q[2],0,5),ammoIn:num(q[3],0,WEAPONS[q[1]].mag)}:q[0]==='h'&&has(HEALS,q[1])?{kind:'heal',id:q[1],count:num(q[2],1,HEALS[q[1]].max)}:null;if(it){p.slots[i+1]=it;got=true;}});
+  d[0].slice(0,p.slots.length-1).forEach((q,i)=>{if(!Array.isArray(q))return;const it=q[0]==='w'&&has(WEAPONS,q[1])?{kind:'weapon',id:q[1],rarity:num(q[2],0,5),ammoIn:num(q[3],0,WEAPONS[q[1]].mag)}:q[0]==='h'&&has(HEALS,q[1])?{kind:'heal',id:q[1],count:num(q[2],1,HEALS[q[1]].max)}:null;if(it){p.slots[i+1]=it;got=true;}});
   for(const t in p.ammo)p.ammo[t]=num(d[1]&&d[1][t],0,999);return got;
 }
 function takeRun(k){const r=myRun(k);prog().run[k]={n:0,kit:''};if(r.n||r.kit)saveProg();return Object.assign({k},r);}
@@ -8376,8 +8504,9 @@ function pickUp(c){
 }
 $('upCards').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)pickUp(b.dataset.u);});
 function upStart(){   // adds up every real player's picks, team by team
-  G.ups={};for(const f of G.fighters){if(f.isBot)continue;const u=cleanUps(f.looks&&f.looks.ups);if(!u)continue;const t=G.ups[f.team]=G.ups[f.team]||{};for(const k in UPS)t[k]=Math.min(UP_TEAM,(t[k]||0)+upCount(u,k));}
+  G.ups={};for(const f of G.fighters){if(f.isBot)continue;const u=cleanUps(f.looks&&f.looks.ups);if(!u)continue;const t=G.ups[f.team]=G.ups[f.team]||{};for(const k in UPS)t[k]=Math.min(k==='b'?UP_MAX:UP_TEAM,(t[k]||0)+upCount(u,k));}
   for(const f of G.fighters)if(!f.isRemote&&upOf(f,'a'))f.shield=Math.max(f.shield,15*upOf(f,'a'));
+  for(const f of G.fighters)if(!f.isBot)for(let n=6+upOf(f,'b');f.slots.length<n;)f.slots.push(null);   // Bigger backpack: up to 9 slots
   const t=G.ups[G.player.team];if(t)feed('<b>Team upgrades:</b> '+Object.keys(t).filter(k=>t[k]).map(k=>UPS[k].n+(t[k]>1?' '+t[k]:'')).join(', '),true);
 }
 function upTick(dt){   // Medic
@@ -8861,7 +8990,7 @@ function loungeTick(dt){
   const d=Math.hypot(p.pos.x,p.pos.z);if(d>LGR){p.pos.x*=LGR/d;p.pos.z*=LGR/d;}
   const now=srvNow(),bt=now/500,pulse=1-bt%1,R=rushNow(),show=now/1000%LSHOW,low=gfx()===GFX.low;L.u.t.value=t;L.u.uH.value=renderer.domElement.height;L.pool.offset.set(t*0.012,t*0.017);
   L.globe.rotation.y=t*0.16;L.globe.scale.setScalar(1+pulse*0.02);L.orb.children.forEach((q,i)=>q.rotation.z=t*(i?-0.5:0.7));L.star.rotation.y=t*1.5;
-  L.holos.forEach(h=>{emoteFrame(h.m,h.dj?bt*Math.PI/3.75:t+h.ph,h.id);if(!h.dj)h.m.group.rotation.y=t*0.3+h.ph;});
+  L.holos.forEach(h=>{emoteFrame(h.m,h.dj?bt*Math.PI/3.75:t+h.ph,h.id);easeBend(h.m,9);if(!h.dj)h.m.group.rotation.y=t*0.3+h.ph;});
   L.cones.forEach((q,i)=>q.rotation.set(-0.45+Math.sin(bt*0.39+i)*0.3,0,Math.sin(bt*0.52+i*1.3)*0.55));
   L.bots.forEach((q,i)=>{const a=t*[0.16,-0.09,0.24][i]+i*2,d=[12.6,33,7.6][i];q.position.set(Math.sin(a)*d,CGY+[4.7,6.8,3.2][i]+Math.sin(t*1.4+i)*0.16,Math.cos(a)*d);q.rotation.y=a+(i===1?Math.PI/2:-Math.PI/2);});
   // the dance floor: the colors of the game, or waves of light on the beat
