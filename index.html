@@ -835,7 +835,7 @@ addEventListener('load',function(){
           </div>
           <div class="setSec"><h4>Graphics</h4>
             <div class="seg" id="sGfx"><button data-v="auto">Auto</button><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div>
-            <p class="hint">Low runs smoothest on Chromebooks. Some changes start next match.</p>
+            <p class="hint">Low runs smoothest on Chromebooks and the Xbox. After a change, refresh the page to see all of it.</p>
             <div class="set"><label>Colorblind colors</label><div class="seg" id="sCb"><button data-v="">Off</button><button data-v="rg">Red-green</button><button data-v="by">Blue-yellow</button></div></div>
             <p class="hint">Changes rarity, health and shield colors, and marks rarity with dots.</p>
             <button class="btn y" id="hmOpen" style="margin:0">Move the match display</button>
@@ -1150,7 +1150,8 @@ const canvas=$('c');
 const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,gear:30,aa:false,loot:45,crate:100,car:40,far:60},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,gear:45,aa:true,loot:85,crate:1e9,car:70,far:1e9},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,gear:60,aa:true,loot:85,crate:1e9,car:70,far:1e9}};
 let WEAK=false;try{WEAK=+sessionStorage.getItem('bootTries')>0;}catch(e){}   // the last try to start failed: this one uses the lightest graphics
 const AUTO_GFX=TOUCH||/CrOS|Xbox/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high',autoGfx=()=>AUTO_GFX;
-const XBOX=/Xbox/.test(navigator.userAgent);if(XBOX)GFX.low.view=200;   // its browser gives a page little memory
+const XBOX=/Xbox/.test(navigator.userAgent);if(XBOX){GFX.low.view=200;   // its browser gives a page little memory
+  Object.assign(GFX.medium,{view:280,grass:0.6,gear:35,aa:false,loot:60,crate:120,car:45,far:60});}   // Medium here: sharp, with shadows and the rich light, but built from Low's light models
 // Xbox: remember what the game is doing. If the note is still there at the next start, the browser closed the page by itself: start lighter for a day, and say what happened
 let DIED='',marked='';
 function mark(t){if(!XBOX||SIDE||t===marked)return;marked=t;try{if(t)localStorage.setItem('skyfall_mark',t);else localStorage.removeItem('skyfall_mark');}catch(e){}}
@@ -1159,12 +1160,13 @@ if(XBOX&&!SIDE){try{DIED=localStorage.getItem('skyfall_mark')||'';if(DIED){local
   setInterval(()=>{if(!document.hidden&&!LOAD)mark(mode==='game'&&G?'playing '+G.map.id+' '+Math.floor(G.time/10)*10+'s':'');},5000);}
 try{if(Date.now()-localStorage.getItem('skyfall_lost')<864e5)Object.assign(GFX.low,{view:130,pr:0.5,grass:0.15,loot:30,crate:60});}catch(e){}   // the graphics crashed here in the last day: Low is lighter still
 canvas.addEventListener('webglcontextcreationerror',e=>{bootErr=bootErr||'3D graphics refused. '+(e.statusMessage||'');});
-const gfx=()=>GFX[WEAK?'low':S.gfx in GFX?S.gfx:autoGfx()];
+const gfx=()=>GFX[WEAK?'low':XBOX&&S.gfx==='high'?'medium':S.gfx in GFX?S.gfx:autoGfx()];
+const lite=()=>gfx()===GFX.low||XBOX&&gfx()===GFX.medium;   // light models, joined into few pieces
 const newGL=antialias=>new THREE.WebGLRenderer({canvas,antialias,alpha:true});let renderer;try{renderer=newGL(gfx().aa);}catch(e){renderer=newGL(false);}   // smoothing can only be chosen here: changing it needs a refresh
 const GRIT=gfx()!==GFX.low;   // the richer shaders, chosen when the page loads, like smoothing
 renderer.debug.checkShaderErrors=/^(localhost|127\.)/.test(location.hostname);   // asking if a shader is fine makes the whole game wait for it: only while testing
 // Low: the same light without the parts nobody sees. No reflections where there is nothing to reflect, and no shine on rough things
-if(!GRIT){const P=THREE.ShaderLib.physical,A='#include <lights_physical_pars_fragment>',c=THREE.ShaderChunk.lights_physical_pars_fragment;
+if(!GRIT||XBOX){const P=THREE.ShaderLib.physical,A='#include <lights_physical_pars_fragment>',c=THREE.ShaderChunk.lights_physical_pars_fragment;
   P.fragmentShader=P.fragmentShader.replace(A,()=>c.replace(/reflectedLight\.directSpecular \+= [^;]*BRDF_Specular_GGX\( ?directLight, geometry\.viewDir, geometry\.normal,[^;]*;/,m=>`if(material.specularRoughness<0.8){${m}}`)
     .replace(/#define RE_IndirectSpecular\s+RE_IndirectSpecular_Physical/,m=>`#ifdef USE_ENVMAP\n${m}\n#endif`));}
 if(GRIT){const P=THREE.ShaderLib.physical;P.fragmentShader=P.fragmentShader.replace('#include <tonemapping_fragment>',`{
@@ -1180,7 +1182,7 @@ if(GRIT){const P=THREE.ShaderLib.physical;P.fragmentShader=P.fragmentShader.repl
 {const draw=renderer.render.bind(renderer);renderer.render=(s,c)=>{syncRigs(s);draw(s,c);};} // rigged outfits copy this frame's poses first
 renderer.setPixelRatio(Math.min(devicePixelRatio,gfx().pr));
 renderer.setSize(innerWidth,innerHeight,false);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=XBOX?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
 const camera=new THREE.PerspectiveCamera(S.fov,innerWidth/innerHeight,0.1,1600);
 camera.rotation.order='YXZ';
 // the picture always has the shape of the canvas on the page. A phone that is turned settles on its new size a little late, so measure again
@@ -1506,7 +1508,7 @@ function TM(color,tex,opts={}){
       vTriN=normalize(mat3(modelMatrix)*triN);`);
     sh.fragmentShader=(opts.paint?'varying float vTex;\n':'')+'uniform sampler2D triTop;uniform sampler2D triSide;uniform float triScale;uniform float triTopScale;uniform float triStrength;\nvarying vec3 vTriPos;\nvarying vec3 vTriN;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec3 tb=pow(abs(vTriN),vec3(4.0));tb/=(tb.x+tb.y+tb.z+1e-5);
-      ${GRIT?'vec3 tcol=texture2D(triSide,vTriPos.zy*triScale).rgb*tb.x+texture2D(triTop,vTriPos.xz*triTopScale).rgb*tb.y+texture2D(triSide,vTriPos.xy*triScale).rgb*tb.z;':'vec3 tcol=tb.y>0.5?texture2D(triTop,vTriPos.xz*triTopScale).rgb:texture2D(triSide,(tb.x>tb.z?vTriPos.zy:vTriPos.xy)*triScale).rgb;'}   // reading a picture is the slowest part of a pixel: Low reads one, not three
+      ${GRIT&&!XBOX?'vec3 tcol=texture2D(triSide,vTriPos.zy*triScale).rgb*tb.x+texture2D(triTop,vTriPos.xz*triTopScale).rgb*tb.y+texture2D(triSide,vTriPos.xy*triScale).rgb*tb.z;':'vec3 tcol=tb.y>0.5?texture2D(triTop,vTriPos.xz*triTopScale).rgb:texture2D(triSide,(tb.x>tb.z?vTriPos.zy:vTriPos.xy)*triScale).rgb;'}   // reading a picture is the slowest part of a pixel: Low and the Xbox read one, not three
       diffuseColor.rgb*=mix(vec3(1.0),tcol*1.12,triStrength${opts.paint?'*clamp(vTex,0.0,1.0)':''});${GRIT?`
       {float fine=texture2D(triSide,(tb.y>0.5?vTriPos.xz:vec2(vTriPos.x+vTriPos.z,vTriPos.y))*triScale*3.3).g,wear=texture2D(triSide,(vTriPos.xz+vTriPos.y*0.6)*triScale*0.13).g;
       diffuseColor.rgb*=mix(1.0,(0.5+0.6*fine)*(0.74+0.32*wear),triStrength*0.8${opts.paint?'*clamp(vTex,0.0,1.0)':''});}`:''}`);   // GRIT: fine grain up close, large worn patches from afar
@@ -1606,7 +1608,7 @@ function* freezeSteps(){
     else if(!m.matrixAutoUpdate)m.userData.sph=sph(m.geometry,m.matrixWorld);}
   hideSetup(false);if(G.custom)return;   // small maps are rebuilt while editing, so theirs stay in one list
   rayTargets=rayTargets.filter(m=>{const q=m.userData.sph;if(!q||m.isInstancedMesh)return true;cellPut(rayGrid,q,0,m);return false;});
-  if(gfx()===GFX.low||SHAPE==='city')yield* batchWorld();   // the towers are many pieces
+  if(lite()||SHAPE==='city')yield* batchWorld();   // the towers are many pieces
   hideSetup(true);
 }
 /* Only draw what you can see. three.js already skips what is outside the screen. This also skips far areas that are behind a hill or a house:
@@ -1958,7 +1960,7 @@ function buildGrass(){
   }
   im.count=n;addInView(im);
   // little flowers dotted through the meadows
-  const NF=1400,fm=gfx()===GFX.low?new THREE.InstancedMesh(GEO.ico,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222'}),NF):new THREE.InstancedMesh(flowerGeo(),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222',vertexColors:true,side:THREE.DoubleSide}),NF);
+  const NF=1400,fm=lite()?new THREE.InstancedMesh(GEO.ico,new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222'}),NF):new THREE.InstancedMesh(flowerGeo(),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:0.6,emissive:'#222222',vertexColors:true,side:THREE.DoubleSide}),NF);
   const flowerCols=['#ffffff','#ffe14d','#ff8fc8','#b99cff','#ff6b6b','#7fd3ff'];
   let f=0;
   for(let k=0;k<NF*5&&f<NF;k++){
@@ -1990,7 +1992,7 @@ function buildSky(){
   scene.add(new THREE.HemisphereLight(Q.hemi,Q.ground,0.56));
   scene.add(new THREE.AmbientLight('#ffffff',0.12));
   sun=new THREE.DirectionalLight(Q.sun,Q.sunI);sun.castShadow=gfx().shadows;
-  sun.shadow.mapSize.set(gfx().shadowSize,gfx().shadowSize);const sc=sun.shadow.camera;sc.left=-75;sc.right=75;sc.top=75;sc.bottom=-75;sc.near=1;sc.far=420;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;
+  sun.shadow.mapSize.set(gfx().shadowSize,gfx().shadowSize);const sc=sun.shadow.camera;{const w=XBOX?48:75;sc.left=sc.bottom=-w;sc.right=sc.top=w;}sc.near=1;sc.far=420;sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;
   scene.add(sun);scene.add(sun.target);
   const wg=new THREE.PlaneGeometry(3200,3200);wg.rotateX(-Math.PI/2);disposables.push(wg);
   // water: rippling normal map that scrolls every frame, so the sun glints off moving waves
@@ -2006,7 +2008,7 @@ function buildSky(){
   // puffy clouds, from map-lab/guns.py
   const cm=new THREE.MeshStandardMaterial({color:Q.cloud?Q.cloud[0]:Q.night?'#5a6690':'#ffffff',roughness:1,emissive:Q.cloud?Q.cloud[1]:Q.night?'#1a2248':'#7a8aa0',flatShading:false,vertexColors:true});disposables.push(cm);
   for(let i=0;i<70;i++){
-    const len=rand(18,40),n=randi(5,9),g2=new THREE.Mesh(itemGeo('cloud'+(i%3+1),{col:['#ffffff',0]},gfx()===GFX.low),cm);g2.scale.set(len*0.62,len*(0.4+i%4*0.05),len*0.62);
+    const len=rand(18,40),n=randi(5,9),g2=new THREE.Mesh(itemGeo('cloud'+(i%3+1),{col:['#ffffff',0]},lite()),cm);g2.scale.set(len*0.62,len*(0.4+i%4*0.05),len*0.62);
     for(let k=n*4;k--;)rng();   // keeps the random numbers after this the same as before, so every player gets the same island
     g2.position.set(rand(-HALF*1.7,HALF*1.7),rand(165,235),rand(-HALF*1.7,HALF*1.7));g2.rotation.y=rand(0,6.28);scene.add(g2);clouds.push(g2);
   }
@@ -2020,7 +2022,7 @@ const PAINT={body:['#1f7f8c',0.35],frame:['#2b3340',0.3],trim:['#f2b632',0.1],pa
   AIR_PAINT={body:['#c9861a',0.35],frame:['#5a3a10',0.3],trim:['#fff0b0',-0.15],panel:['#f0b429',0.3],glow:['#ffffff',-1]};
 const kitCache={},kitMat=(tex='rock',scale=0.5,rough=0.8)=>PM(tex,scale,0.75,{mat:{vertexColors:true,roughness:rough}});
 function kit(name,look='',over){   // look: a name for this colouring, over: the paints it changes
-  if(gfx()===GFX.low&&window.WORLD2&&WORLD2[name+'_lo'])name+='_lo';   // simpler copy for slow computers
+  if(lite()&&window.WORLD2&&WORLD2[name+'_lo'])name+='_lo';   // simpler copy for slow computers
   const id=G.map.id+'|'+name+'|'+look;if(kitCache[id])return kitCache[id];
   const D=window.WORLD2&&WORLD2[name];if(!D){const g=GEO.dodec.clone(),n=g.attributes.position.count;g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(n*3).fill(0.6),3));g.setAttribute('aTex',new THREE.BufferAttribute(new Float32Array(n),1));return g;}   // the file didn't load: plain rocks, in the same places
   return kitCache[id]=unpack(D,Object.assign({},PAINT,G.map.paint,look==='air'?AIR_PAINT:null,over));
@@ -2043,7 +2045,7 @@ function rough3(x,y,z){   // smooth bumps, -1 to 1
   const k=(b,c)=>h(0,b,c)*(1-u)+h(1,b,c)*u;return (k(0,0)*(1-v)+k(1,0)*v)*(1-w)+(k(0,1)*(1-v)+k(1,1)*v)*w;
 }
 function rich(name,look,over){
-  const D=window.WORLD2&&WORLD2[name];if(gfx()===GFX.low||!D||!RICH.test(name))return null;
+  const D=window.WORLD2&&WORLD2[name];if(lite()||!D||!RICH.test(name))return null;
   const id=G.map.id+'|'+name+'|'+look;if(richCache[id])return richCache[id];
   const g=kit(name,look,over),a=g.attributes,ix=g.index,raw=atob(D.d),paint=i=>D.p[raw.charCodeAt(D.v*6+i*2+1)],R=mulberry(name.length*977+D.v),size=Math.max(D.b[3]-D.b[0],D.b[4]-D.b[1]),stone=!/leaf/.test(D.p.join());
   const pos=[],col=[],tex=[],put=(p,c,t)=>{pos.push(p[0],p[1],p[2]);col.push(c[0],c[1],c[2]);tex.push(t);},mid=(p,q)=>p.map((v,i)=>(v+q[i])/2),key=p=>Math.round(p[0]*500)+','+Math.round(p[1]*500)+','+Math.round(p[2]*500);
@@ -2087,12 +2089,12 @@ function itemGeo(name,set,low){
   return itemCache[key]||(itemCache[key]=D?unpack(D,Object.assign({},ITEM_PAINT,set)):new THREE.DodecahedronGeometry(name.startsWith('gl_')?0.6:0.1).setAttribute('color',new THREE.BufferAttribute(new Float32Array(324).fill(0.6),3)));
 }
 function itemMesh3(name,set,rough){   // rough: cloth instead of metal
-  const m=new THREE.Mesh(itemGeo(name,set,gfx()===GFX.low),rough?TM('#ffffff','metal',{objectSpace:true,scale:1.1,strength:0.4,paint:true,mat:{vertexColors:true,metalness:0.04,roughness:0.62,flatShading:false}}):gunMat());m.castShadow=true;m.userData.far=()=>itemGeo(name,set,true);return m;
+  const m=new THREE.Mesh(itemGeo(name,set,lite()),rough?TM('#ffffff','metal',{objectSpace:true,scale:1.1,strength:0.4,paint:true,mat:{vertexColors:true,metalness:0.04,roughness:0.62,flatShading:false}}):gunMat());m.castShadow=true;m.userData.far=()=>itemGeo(name,set,true);return m;
 }
 // many copies of one piece. Each {x,y,z,s:[x,y,z],ry,rx,rz,tint,solid}: solid = what you can bump into, shoot and harvest.
 // They are split into big squares, so only the ones in view are drawn. The solids are made in list order, the same for everyone
 function kitSet(name,list,o={}){
-  if(!list.length)return;const geo=kit(name,o.look,o.over),mat=o.mat||kitMat(),hi=rich(name,o.look||'',o.over),T=gfx()===GFX.low?440:hi?110:220,tiles=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),hit=list.some(p=>p.solid||p.ref);
+  if(!list.length)return;const geo=kit(name,o.look,o.over),mat=o.mat||kitMat(),hi=rich(name,o.look||'',o.over),T=lite()?440:hi?110:220,tiles=new Map(),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),c=new THREE.Color(),hit=list.some(p=>p.solid||p.ref);
   if(!geo.boundingSphere)geo.computeBoundingSphere();const R=geo.boundingSphere.radius+geo.boundingSphere.center.length();
   for(const p of list){if(p.ref)p.inst=p.ref.inst;else if(p.solid)p.ref=makeSolid(Object.assign({inst:p.inst=[]},p.solid));const k=Math.floor((p.x+HALF)/T)*999+Math.floor((p.z+HALF)/T);if(!tiles.has(k))tiles.set(k,[]);tiles.get(k).push(p);}
   for(const L of tiles.values()){
@@ -2264,7 +2266,7 @@ function buildRoads(){
     strip(L,(t,k)=>to(k).reduce((w,[e,d])=>W[e]?lerp(W[e],w,smooth(e==='bridge'?0.5:0,8,d)):w,st.half),mat,0.055+(i%5)*0.006,8,6,false,k=>to(k).reduce((a,[e,d])=>F[e]?a*smooth(0,F[e],d):a,1)).renderOrder=2+(roadPieces().length-i)/500;
     if(SHAPE)for(let k=2;k<L.length-2;k+=2)for(const sd of [1,-1]){if(r()<0.35)continue;const p=L[k],q=L[k+1],d=Math.hypot(q.x-p.x,q.z-p.z)||1,x=p.x-(q.z-p.z)/d*sd*(st.half+0.25),z=p.z+(q.x-p.x)/d*sd*(st.half+0.25);if(!roadPieces().some(M=>M!==L&&M.some(p=>Math.hypot(p.x-x,p.z-z)<st.half+0.6))&&!POIS.some(e=>Math.hypot(e.x-x,e.z-z)<e.r*0.95)){const s=0.16+r()*0.2;kerb.push({x,y:getH(x,z)-0.03,z,s:[s*1.3,s,s],ry:r()*6.28});}}});
   for(const p of PATHS.joins)disc(p.x,p.z,st.half*1.06,drawDisc(st.id),0.09,4,[1,1,1]);
-  if(gfx()!==GFX.low)kitSet('rock1',kerb,{shadow:false});
+  if(!lite())kitSet('rock1',kerb,{shadow:false});
 }
 let lavaMat=null;
 function lavaTexture(){
@@ -2281,7 +2283,7 @@ function buildWilds(){   // everything that grows, glows or floats on the Season
       if(SHAPE==='rome'&&w.poi&&!POIS.some(p=>Math.hypot(p.x-x,p.z-z)<p.r+40))continue;
       const s=rand(w.s[0],w.s[1]),ry=rand(0,6.28),gx=(getH(x+1,z)-getH(x-1,z))/2,gz=(getH(x,z+1)-getH(x,z-1))/2,co=Math.cos(ry),si=Math.sin(ry);if(w.flat&&Math.hypot(gx,gz)>0.3)continue;
       L.push({x,y:h-(w.flat?0:0.1),z,s:[s,s*(w.flat?1:rand(0.85,1.2)),s],ry,rz:w.r?0:Math.atan(gx*co-gz*si),rx:w.r?0:-Math.atan(gx*si+gz*co),tint:pick(w.tint||SHADES),solid:w.r?Object.assign(stone(x,h,z,w.r*s,w.h*s,w.hp||220,w.c),w.wood&&{mat:'wood',kind:'tree',harvest:'wood'}):null});}
-    if(w.r||gfx()!==GFX.low)kitSet(w.k,L,{mat:w.shine?kitMat('rock',0.5,0.22):undefined,shadow:!w.flat});}
+    if(w.r||!lite())kitSet(w.k,L,{mat:w.shine?kitMat('rock',0.5,0.22):undefined,shadow:!w.flat});}
   if(SHAPE==='ember'){
     const rim=[],mat=lavaTexture();for(let i=0;i<26;i++){const a=i/26*6.283+rand(-0.08,0.08),d=rand(30,35),x=Math.cos(a)*d,z=Math.sin(a)*d,s=rand(1.1,2);if(STREAMS.some(S=>Math.hypot(S[0].x-x,S[0].z-z)<7))continue;const y=getH(x,z)-1;rim.push({x,y,z,s:[s,s*rand(0.9,1.5),s],ry:rand(0,6.28),tint:pick(SHADES),solid:stone(x,y,z,s*1.3,s*2.6,500,'#4a4242')});}
     kitSet('basalt1',rim);
@@ -2941,7 +2943,7 @@ function buildBridges(){
 }
 
 function* renderMapImage(){
-  const W=768,N=gfx()===GFX.low?384:W,c=document.createElement('canvas');c.width=c.height=W;const ctx=c.getContext('2d');const img=ctx.createImageData(N,N),d=img.data;const tc=new THREE.Color();   // Low: the land is painted at half the size (a quarter of the work), the roads and houses stay sharp
+  const W=768,N=lite()?384:W,c=document.createElement('canvas');c.width=c.height=W;const ctx=c.getContext('2d');const img=ctx.createImageData(N,N),d=img.data;const tc=new THREE.Color();   // Low: the land is painted at half the size (a quarter of the work), the roads and houses stay sharp
   for(let py=0;py<N;py++){if(!(py%12))yield;for(let px=0;px<N;px++){
     const x=-HALF+(px+0.5)/N*HALF*2,z=-HALF+(py+0.5)/N*HALF*2,h=getH(x,z);
     if(h<0){const k=clamp(-h/7,0,1);tc.setRGB(lerp(0.36,0.13,k),lerp(0.76,0.47,k),lerp(0.87,0.74,k));}
@@ -3051,7 +3053,7 @@ function mergeGeo(L){
 // live: separate pieces (body, the part that moves when firing, magazine, stock) for the first-person view; otherwise one merged piece
 function gunMesh(id,rarity,live,wrap){
   if(!WRAPS.some(w=>w.id===wrap&&w.c))wrap='';
-  const g=new THREE.Group(),low=gfx()===GFX.low,key=id+rarity+(live?'L':'')+wrap+(low?'_':'');
+  const g=new THREE.Group(),low=lite(),key=id+rarity+(live?'L':'')+wrap+(low?'_':'');
   if(!GUNGEO[key]){const set=gunSet(rarity,wrap),G=['','m','z','s'].map(k=>window.ITEMS3D&&ITEMS3D['g_'+id+k]?itemGeo('g_'+id+k,set,low):null);GUNGEO[key]=live||!G[0]?G:[mergeGeo(G.filter(Boolean))];}
   const m=GUNGEO[key].map(q=>{if(!q)return null;const o=new THREE.Mesh(q,gunMat());g.add(o);return o;});
   if(rarity>4&&m[0])glitch(g,GUNGEO[key][0],key);
@@ -3351,13 +3353,13 @@ function loadModel(o){
   document.head.appendChild(s);
 }
 // these models take a lot of memory: on Low they load the first time someone wears one
-if(gfx()!==GFX.low)for(const o of OUTFITS)if(o.model)loadModel(o);
+if(!lite())for(const o of OUTFITS)if(o.model)loadModel(o);
 /* ---- skins sculpted in Blender (skin-lab/): models/<outfit id>.js holds a close-up mesh, a far-away mesh and three textures.
    The file loads the first time someone wears the skin; until then the outfit shows the normal body. rim = the light along its edges ---- */
 const SCULPT={riftwalker:{rim:'#8fd0ff',rimI:0.95,neb:['#5a1fd0','#d43fb0','#2f7dff']}};
 const SK3={},skTime={value:0},SKB=[[0,1,0],[0,1.5,0],[-0.182,1.39,0],[0.182,1.39,0],[-0.09,0.88,0],[0.09,0.88,0],[-0.094,0.5,0],[0.094,0.5,0],[0,1.44,0.12],[0,1,0],[-0.398,1.174,0],[0.398,1.174,0],[-0.094,0.1,0],[0.094,0.1,0]];   // joints: body, head, arms, legs, knees, cape, things that circle, elbows, ankles
 function sculptMat(id,d){
-  const def=SCULPT[id],low=gfx()===GFX.low,tex=(k,done)=>{const t=new THREE.Texture(),im=new Image();t.anisotropy=low?1:4;im.onload=()=>{const n=low?512:im.width;if(im.width>n){const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(im,0,0,n,n);t.image=c;}else t.image=im;t.needsUpdate=true;done();};im.onerror=done;im.src=d[k];return t;};
+  const def=SCULPT[id],low=lite(),tex=(k,done)=>{const t=new THREE.Texture(),im=new Image();t.anisotropy=low?1:4;im.onload=()=>{const n=low?512:im.width;if(im.width>n){const c=document.createElement('canvas');c.width=c.height=n;c.getContext('2d').drawImage(im,0,0,n,n);t.image=c;}else t.image=im;t.needsUpdate=true;done();};im.onerror=done;im.src=d[k];return t;};
   let left=3,res;const ready=new Promise(r=>res=r),done=()=>{if(!--left)res();};
   const maps={map:tex('c',done),normalMap:tex('n',done),roughnessMap:tex('r',done)},made={};
   return {ready,look(st){const key=['s','a','g','f'].map(k=>st[k]||'').join();return made[key]||(made[key]=sculptLook(def,maps,st));}};
@@ -3471,7 +3473,7 @@ const EYE8=EYE,CAP8=CAP;
 const faceCache={},EYE_HI=new THREE.SphereGeometry(1,8,6),EYE_LO=new THREE.SphereGeometry(1,5,4);
 function faceGeo(brow,skin,low){const sk=new THREE.Color(skin),dk='#'+sk.clone().multiplyScalar(0.8).getHexString(),key=brow+skin+(low?1:0),EYE=low?EYE_LO:EYE_HI;return faceCache[key]||(faceCache[key]=joinParts([-1,1].flatMap(k=>[[EYE,skin,k*0.098,0.118,0.002,0.014,0.03,0.02,0,k*0.4],[EYE,dk,k*0.106,0.118,-0.002,0.007,0.018,0.011,0,k*0.4],[EYE,dk,k*0.038,0.149,-0.1125,0.0215,0.0065,0.0105],[EYE,dk,k*0.0085,0.092,-0.131,0.0065,0.005,0.006],[EYE,'#ffffff',k*0.038,0.137,-0.112,0.0195,0.013,0.01],[EYE,'#2a4a5e',k*0.037,0.137,-0.1195,0.0095,0.0105,0.005],[EYE,'#0c0f14',k*0.037,0.137,-0.123,0.005,0.006,0.003],[EYE,'#ffffff',k*0.037+0.003,0.141,-0.1255,0.002,0.002,0.001],[GEO.box,brow,k*0.039,0.162,-0.1155,0.036,0.007,0.012,0,0,k*0.12]])
   .concat([[EYE,skin,0,0.112,-0.128,0.0095,0.026,0.012,-0.18],[EYE,skin,0,0.097,-0.134,0.0125,0.0095,0.0105],[GEO.box,'#7a3a34',0,0.063,-0.1275,0.04,0.0035,0.006],[EYE,'#b5665a',0,0.0665,-0.126,0.02,0.0045,0.006],[EYE,'#c97a6c',0,0.057,-0.1255,0.018,0.0055,0.006]])));}
-function faceMesh(brow,skin){const m=new THREE.Mesh(faceGeo(brow,skin,gfx()===GFX.low),FACE_M());m.userData.far=()=>faceGeo(brow,skin,true);return m;}
+function faceMesh(brow,skin){const m=new THREE.Mesh(faceGeo(brow,skin,lite()),FACE_M());m.userData.far=()=>faceGeo(brow,skin,true);return m;}
 const HAIR=['short','spiky','long','bun','mohawk','buzz','bald'];
 const hairMesh=(id,c)=>itemMesh3('hair_'+id,{col:[c,0.4],hi:[shadeTo(c,0.13),0.4],tie:['#ec1a62',0.2]},true);
 /* ---- clothes: every outfit's boots, belts, pockets, coats and hat details. They are built around the body's real shape, bend with the same
@@ -3494,7 +3496,7 @@ const KIT_PAINT={metal:'#9aa3b5',gold:'#e0b04a',white:'#f4f6fa',black:'#14161d',
 const mulC=(c,k)=>{const i=c.indexOf('*');return (i<0?c:c.slice(0,i))+'*'+(Math.round((i<0?1:+c.slice(i+1))*k*20)/20);};   // 's*0.7' is a darker suit colour
 const kitDone={};
 function kitGear(name){   // a gear piece, unpacked once: place, direction, shade and paint of every corner
-  const I=window.ITEMS3D||{},id=I['w_'+name]?'w_'+name:name,k=gfx()===GFX.low&&I[id+'_lo']?id+'_lo':id,D=I[k];if(!D)return null;
+  const I=window.ITEMS3D||{},id=I['w_'+name]?'w_'+name:name,k=lite()&&I[id+'_lo']?id+'_lo':id,D=I[k];if(!D)return null;
   if(!kitDone[k]){const set={};D.p.forEach((p,j)=>set[p]=['#ffffff',j]);const g=unpack(D,set),n=g.attributes.normal,N=new Float32Array(D.v*3),c=g.attributes.color.array;for(let i=0;i<D.v;i++){N[i*3]=n.getX(i);N[i*3+1]=n.getY(i);N[i*3+2]=n.getZ(i);}
     kitDone[k]={p:D.p,pos:g.attributes.position.array,nor:N,ix:g.index.array,pi:g.attributes.aTex.array,ao:Float32Array.from({length:D.v},(_,i)=>Math.min(1.1,c[i*3]*1.08))};}
   return kitDone[k];
@@ -3522,7 +3524,7 @@ function gearBuild(recipe){   // runs a recipe and returns the joined shape. Col
     fix(b,name,cols,both){for(const sg of both?[1,-1]:[1])kit(name,cols,b?new THREE.Matrix4().makeTranslation(0,HUMAN.piv.head[1],0):null,()=>[[b,0,0,0],[1,0,0,0]],sg);return T;},
     at,both:fn=>[-1,1].forEach(s=>fn(s,s<0?'legL':'legR',s<0?'armL':'armR')),
     // a strip of cloth around a body part between two heights. o: a,b = from/to degrees, f = how far it stands off at the far end, n = pieces, g = glows
-    band(part,h0,h1,off,col,o={}){const a=o.a==null?-180:o.a,b=o.b==null?180:o.b,full=b-a>=360,lowG=gfx()===GFX.low,n=o.n||Math.max(1,Math.round((b-a)/(part==='torso'?22:30)*(lowG?1:1.7))),f=o.f==null?off:o.f,ax=SG[part]?[SG[part],0,0]:[0,1,0],r0=o.rows||Math.max(1,Math.round(Math.abs(h1-h0)/0.14)),g=o.g,soft=!lowG&&!g,e=Math.min(0.0045/Math.abs(h1-h0),0.25),ts=soft?[0,e,...Array.from({length:r0-1},(_,k)=>(k+1)/r0),1-e,1]:Array.from({length:r0+1},(_,k)=>k/r0),rows=ts.length-1,dir=Math.sign(h1-h0);
+    band(part,h0,h1,off,col,o={}){const a=o.a==null?-180:o.a,b=o.b==null?180:o.b,full=b-a>=360,lowG=lite(),n=o.n||Math.max(1,Math.round((b-a)/(part==='torso'?22:30)*(lowG?1:1.7))),f=o.f==null?off:o.f,ax=SG[part]?[SG[part],0,0]:[0,1,0],r0=o.rows||Math.max(1,Math.round(Math.abs(h1-h0)/0.14)),g=o.g,soft=!lowG&&!g,e=Math.min(0.0045/Math.abs(h1-h0),0.25),ts=soft?[0,e,...Array.from({length:r0-1},(_,k)=>(k+1)/r0),1-e,1]:Array.from({length:r0+1},(_,k)=>k/r0),rows=ts.length-1,dir=Math.sign(h1-h0);
       const V=(k,i,off2,nn)=>{const end=soft&&(k===0?-1:k===rows?1:0),h=lerp(h0,h1,ts[k]),d=lerp(a,b,i/n),q=at(part,h,d,off2==null?lerp(off,f,ts[k])*(end?0.62:1):off2);return {p:q.p,n:nn||(end?q.n.map((v,j)=>v*0.8+ax[j]*end*dir*0.6):q.n),w:wt(part,q.p)};};
       for(let i=0;i<n;i++){for(let k=0;k<rows;k++)face(V(k,i),V(k,i+1),V(k+1,i+1),V(k+1,i),col,g);
         for(const [k,s] of [[0,-1],[rows,1]]){const m=ax.map(v=>v*s*Math.sign(h1-h0));face(V(k,i,null,m),V(k,i+1,null,m),V(k,i+1,0,m),V(k,i,0,m),col,g);}}
@@ -3546,11 +3548,11 @@ function gearBuild(recipe){   // runs a recipe and returns the joined shape. Col
     free(b,geo,col,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0,g){const m=new THREE.Matrix4().compose(new V3(x,y+(b===1?HUMAN.piv.head[1]:0),z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),new V3(sx,sy,sz));return solid(geo,m,col,[[b,0,0,0],[1,0,0,0]],g);},
     head:(...a)=>T.free(1,...a),
     // hanging cloth: rows of [height, half width, distance behind] for a cape
-    cape(rows,col,edge,o={}){const hiQ=gfx()!==GFX.low,n=hiQ?20:8,m=hiQ?4:1,R=(rows.length-1)*m,row=k=>{const i=Math.min(rows.length-2,Math.floor(k/m)),t=k/m-i,P=j=>rows[clamp(j,0,rows.length-1)];return [0,1,2].map(q=>{const a=P(i-1)[q],b=P(i)[q],c=P(i+1)[q],d=P(i+2)[q];return b+0.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));});};
+    cape(rows,col,edge,o={}){const hiQ=!lite(),n=hiQ?20:8,m=hiQ?4:1,R=(rows.length-1)*m,row=k=>{const i=Math.min(rows.length-2,Math.floor(k/m)),t=k/m-i,P=j=>rows[clamp(j,0,rows.length-1)];return [0,1,2].map(q=>{const a=P(i-1)[q],b=P(i)[q],c=P(i+1)[q],d=P(i+2)[q];return b+0.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));});};
       const V=(k,i,s)=>{const [y,w,z]=row(k),u=i/n*2-1,am=0.024*k/R,ph=u*11+y*1.5,cu=o.curl==null?0.05:o.curl,nx=(11*am*Math.sin(ph)+2*u*cu)/w;return {p:[u*w,y,z+(k?Math.cos(ph)*am:0)-u*u*cu+s*0.004],n:new V3(nx*s,0.12*s,s).normalize().toArray(),w:hang(y,u*w)};};
       for(let k=0;k<R;k++)for(let i=0;i<n;i++)for(const s of [-1,1]){const rim=i===0||i===n-1||k>=R-Math.max(1,m/2)&&o.trim;face(V(k,i,s),V(k,i+1,s),V(k+1,i+1,s),V(k+1,i,s),rim?edge:s<0?(o.lining||edge):col);}return T;},
     // a coat's skirt, from the waist down to y1. a,b leave it open at the front
-    skirt(y1,flare,col,o={}){const a=o.a==null?-180:o.a,b=o.b==null?180:o.b,n=(o.n||12)*(gfx()===GFX.low?1:3),y0=o.y0||0.9,rows=gfx()===GFX.low?3:6,V=(k,i,s)=>{const t=k/rows,d=lerp(a,b,i/n),am=(flare*0.16+0.007)*t,q=at('torso',y0,d,0.014+flare*Math.pow(t,0.85)+am*Math.sin(d*0.16)),l=am*0.16*57*Math.cos(d*0.16)/0.18*-1;return {p:[q.p[0]-q.n[0]*(s<0?0.006:0),lerp(y0,y1,t),q.p[2]-q.n[2]*(s<0?0.006:0)],n:[(q.n[0]-q.n[2]*l)*s,0.15*s,(q.n[2]+q.n[0]*l)*s],w:hang(lerp(y0,y1,t),q.p[0])};};
+    skirt(y1,flare,col,o={}){const a=o.a==null?-180:o.a,b=o.b==null?180:o.b,n=(o.n||12)*(lite()?1:3),y0=o.y0||0.9,rows=lite()?3:6,V=(k,i,s)=>{const t=k/rows,d=lerp(a,b,i/n),am=(flare*0.16+0.007)*t,q=at('torso',y0,d,0.014+flare*Math.pow(t,0.85)+am*Math.sin(d*0.16)),l=am*0.16*57*Math.cos(d*0.16)/0.18*-1;return {p:[q.p[0]-q.n[0]*(s<0?0.006:0),lerp(y0,y1,t),q.p[2]-q.n[2]*(s<0?0.006:0)],n:[(q.n[0]-q.n[2]*l)*s,0.15*s,(q.n[2]+q.n[0]*l)*s],w:hang(lerp(y0,y1,t),q.p[0])};};
       for(let k=0;k<rows;k++)for(let i=0;i<n;i++)for(const s of [-1,1])face(V(k,i,s),V(k,i+1,s),V(k+1,i+1,s),V(k+1,i,s),k===rows-1&&o.edge?o.edge:col);return T;},
   };
   function solid(geo,m,col,w,g){if(typeof geo==='string')return kit(geo.slice(1),g&&typeof col==='string'?'!'+col:col,m,()=>w);const q=geo.index?geo.toNonIndexed():geo.clone();q.applyMatrix4(m);const p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++)put([p.getX(i),p.getY(i),p.getZ(i)],[n.getX(i),n.getY(i),n.getZ(i)],w,col,g);q.dispose();return T;}
@@ -3562,7 +3564,7 @@ function gearBuild(recipe){   // runs a recipe and returns the joined shape. Col
   return {geo:geoOf(),cols:cols.concat(gl[4]),n0,n1:gl[0].length/3};
 }
 function gearMesh(id,recipe,pal){   // pal: s = suit, a = accent, k = skin, b = back item, y = its glow, c = face mask; t and g recolour all other pieces and all glowing pieces. 's*0.7' is a darker suit colour
-  id+=gfx()===GFX.low?'_':'';const key=id+Object.values(pal).join();let geo=gearDone[key];
+  id+=lite()?'_':'';const key=id+Object.values(pal).join();let geo=gearDone[key];
   if(!geo){const sh=gearShape[id]||(gearShape[id]=gearBuild(recipe)),c=new Uint8Array(sh.cols.length*3),seen={};geo=gearDone[key]=new THREE.BufferGeometry();
     for(const k in sh.geo.attributes)geo.setAttribute(k,sh.geo.attributes[k]);
     sh.cols.forEach((s,i)=>{const lit=i>=sh.n0?1:0;let v=seen[s+lit];if(!v){const [n,m]=s.split('*'),re=n[0]==='#'&&(lit?pal.g:pal.t),t=new THREE.Color(re?tinted(n,re):pal[n]||n);v=seen[s+lit]=[t.r,t.g,t.b].map(q=>Math.min(255,Math.round((q*(Number(m)||1)+(m>1?0.04:0))*255)));}c.set(v,i*3);});
@@ -3675,7 +3677,7 @@ function helmPiece(d0,d1,y0,y1,off,n=8,m=3,under=0){
   return g;
 }
 GEAR.voidwarden=(T,W,st={})=>{
-  const o=k=>st[k]||'',low=gfx()===GFX.low,mark=o('u3'),H=(geo,c,g)=>{T.head(geo,c,0,0,0,1,1,1,0,0,0,g);geo.dispose();},bit=(geo,c,x,y,z,...r)=>{for(const s of [-1,1])T.head(geo,c,s*x,y,z,r[0],r[1],r[2],r[3]||0,s*(r[4]||0),s*(r[5]||0),r[6]);};
+  const o=k=>st[k]||'',low=lite(),mark=o('u3'),H=(geo,c,g)=>{T.head(geo,c,0,0,0,1,1,1,0,0,0,g);geo.dispose();},bit=(geo,c,x,y,z,...r)=>{for(const s of [-1,1])T.head(geo,c,s*x,y,z,r[0],r[1],r[2],r[3]||0,s*(r[4]||0),s*(r[5]||0),r[6]);};
   const half=s=>mark==='split'&&s>0?'m':'p';
   // padding under the plates
   const pad=o('u1');T.both((s,L,A)=>{
@@ -3788,7 +3790,7 @@ function makeCharacter(c){
   const rigBones=[root,head,armL,armLi,armR,armRi,legL,legR,elbL,elbR,kneL,kneR,footL,footR],pal={s:suitCol||'#ff7f3f',a:accCol||'#2b3350',k:skinCol,t:st.t,g:st.g,b:st.b||st.t||accCol||'#2b3350',y:st.g||'#7af5ff',c:st.m?tinted('#b0b0b0',st.t||'#7a86a0'):'',...(o&&o.armour?{y:st.g||o.glow,p:st.c1||o.armour,m:st.c2||'#ff8a2a',d:st.c3||'#262b38'}:{})};
   if(st.k&&(mdl||s3)){backObj=gearMesh(...gearFor('',{k:st.k},true),pal);backObj.frustumCulled=false;body.add(backObj);body.updateMatrixWorld(true);backObj.bind(new THREE.Skeleton(rigBones));if(s3)body.remove(backObj);}   // these skins have their own body: only the back item is added
   if(mdl)attachRig(mdl,body,{head,armLi,armRi,legL,legR,elbL,elbR,kneL,kneR,footL,footR},st).group=g; // full model: these bones only pose it (before the arm turn below)
-  else{const mesh=skin=new THREE.SkinnedMesh(HUMAN.build(gfx()===GFX.low,!!(o&&o.bareArms)).geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
+  else{const mesh=skin=new THREE.SkinnedMesh(HUMAN.build(lite(),!!(o&&o.bareArms)).geo,mats);mesh.castShadow=true;mesh.frustumCulled=false;body.add(mesh);body.updateMatrixWorld(true);
     const sk=new THREE.Skeleton(rigBones),id=o?(GEAR[o.id]?o.id:'custom'):'default';mesh.bind(sk);
     gear=gearMesh(...gearFor(id,st),pal);gear.frustumCulled=false;body.add(gear);gear.bind(sk);
     if(o&&o.armour)gear.material=[M('#ffffff',{vertexColors:true,flatShading:false,roughness:0.5,metalness:0.1,skinning:true,...FINISH[st.f]}),gear.material[1]];}
@@ -3810,7 +3812,7 @@ function makeCharacter(c){
   if(o&&o.parts)for(const [b,far,a,l] of [[armLi,elbL,'x',-LIMB.up],[armRi,elbR,'x',LIMB.up],[legL,kneL,'y',-LIMB.thigh],[legR,kneR,'y',-LIMB.thigh]])for(const x of b.children.filter(x=>!x.isBone&&x.position[a]*Math.sign(l)>Math.abs(l))){far.add(x);x.position[a]-=l;}   // parts below the elbow or knee move with the lower half
   if(s3)for(const b of [body,root,head,armLi,armRi,legL,legR])for(const x of b.children)if(!x.isBone)gone.push(x);
   if(o&&o.back==='guitar'){const gt=itemMesh3('w_guitar',{col:['#2f6bd8',0.1],edge:['#e8f4ff',0.2],glow:['#dff0ff',-1],wood:['#5a3a22',0.4],black:['#14161d',0.2],metal:['#c9ced8',0.3]});gt.position.y=-1;root.add(gt);}
-  const mesh0=gear,swap=[];if(skin&&gfx()!==GFX.low){swap.push([skin,skin.geometry,HUMAN.build(true,!!(o&&o.bareArms)).geo]);head.traverse(m=>{if(m.isMesh&&m.userData.far)swap.push([m,m.geometry,m.userData.far()]);});}
+  const mesh0=gear,swap=[];if(skin&&!lite()){swap.push([skin,skin.geometry,HUMAN.build(true,!!(o&&o.bareArms)).geo]);head.traverse(m=>{if(m.isMesh&&m.userData.far)swap.push([m,m.geometry,m.userData.far()]);});}
   if(mesh0)gear={get visible(){return mesh0.visible;},set visible(v){if(v===mesh0.visible)return;mesh0.visible=v;for(const [m,a,b] of swap)m.geometry=v?a:b;}};   // far away: no clothes, and lighter shapes
   const ch={group:g,gear,skin,mats,body,head,legL,legR,armL,armR,hold,glider,heldKey:'',accent:c.accent,pickaxe:c.pickaxe,outfit:o?o.id:'default',fat:!!(o&&o.fat),ride:!!glider.userData.ride,
     joints:{armLi,armRi,elbL,elbR,kneL,kneR,footL,footR,ar,reach:(mdl?mdl.armLen:0.57)/0.57}};
@@ -4249,7 +4251,7 @@ const vicSlow=()=>G.vq&&!G.raid&&G.vq.t<VIC_HERO?0.28:1;   // the raid goes on f
 function vicSkip(e){if(G&&G.vq&&!G.over&&G.vq.real>2.5&&mode==='game'&&$('pause').classList.contains('hidden')&&(e.type==='pointerdown'||e.code==='Space'))endMatch(true);}
 document.addEventListener('pointerdown',vicSkip);document.addEventListener('keydown',vicSkip);
 function vicCamera(dt){
-  const q=G.vq,p=G.player,low=gfx()===GFX.low;const now=performance.now();dt=q.at?Math.min(0.25,(now-q.at)/1000):0;q.at=now;q.t+=dt;q.real=(q.real||0)+dt;const t=q.t,ease=k=>k*k*(3-2*k);
+  const q=G.vq,p=G.player,low=lite();const now=performance.now();dt=q.at?Math.min(0.25,(now-q.at)/1000):0;q.at=now;q.t+=dt;q.real=(q.real||0)+dt;const t=q.t,ease=k=>k*k*(3-2*k);
   if(!q.dusk){const s=q.dusk=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshBasicMaterial({color:'#8878bd',blending:THREE.MultiplyBlending,transparent:true,depthTest:false,depthWrite:false,fog:false}));s.renderOrder=900;s.frustumCulled=false;disposables.push(s.geometry,s.material);scene.add(s);}   // the whole world turns to dusk, so the fireworks glow
   const shot=t<VIC_HERO?1:t<VIC_RISE?2:3;
   if(shot!==q.shot){q.shot=shot;
@@ -5779,7 +5781,7 @@ function updateHUD(dt){
   for(let i=dmgNums.length-1;i>=0;i--){const d=dmgNums[i];d.t+=dt;d.pos.y+=dt*0.8;if(d.t>0.9){d.el.remove();dmgNums.splice(i,1);continue;}const v=d.pos.clone().project(camera);if(v.z>1){d.el.style.display='none';continue;}d.el.style.display='block';d.el.style.left=((v.x+1)/2*innerWidth)+'px';d.el.style.top=((1-v.y)/2*innerHeight)+'px';d.el.style.opacity=1-Math.max(0,d.t-0.6)/0.3;}
   if(invOpen){if(!p.alive||p.down)openInv(false);else renderInv();}
   if(wheelOn&&(!p.alive||wheelKind!=='ping'&&(p.down||p.state!=='ground')))closeWheel();updatePings();
-  G.hudN=(G.hudN||0)+1;const lo=gfx()===GFX.low;if(G.hudN%(lo?4:2)===1)drawMini();else if(mapOpen()&&!(G.hudN%2))drawBigMap();if(!lo||!(G.hudN%2))drawCompass();   // Low: at most one small picture a frame
+  G.hudN=(G.hudN||0)+1;const lo=lite();if(G.hudN%(lo?4:2)===1)drawMini();else if(mapOpen()&&!(G.hudN%2))drawBigMap();if(!lo||!(G.hudN%2))drawCompass();   // Low: at most one small picture a frame
 }
 const miniCtx=$('mini').getContext('2d'),compCtx=$('compassC').getContext('2d'),bigCtx=$('bigmap').getContext('2d');
 function drawStormOnMap(ctx,W,tx,ts){
@@ -5959,7 +5961,7 @@ const sideX=(T,s,y)=>{const t=clamp((y-s.sill)/(s.yt-s.sill),0,1),bow=0.955+0.05
   return s.W*bow+0.05*s.fl*(1-smooth(s.rw-0.12,s.rw+0.16,y))+0.014*Math.exp(-(((t-0.76)/0.055)**2))-0.022*Math.exp(-(((t-0.42)/0.2)**2))*(1-s.fl)+0.012*(1-smooth(0.06,0.16,t));};
 const carTopY=(s,fx)=>s.yt+0.055*(1-fx*fx)+0.024*s.fl*Math.exp(-(((Math.abs(fx)-0.74)/0.17)**2));
 function buildCarGeo(T,far){   // far: the light version you see from a distance
-  const body=new Panels(),trim=new Panels(),glass=new Panels(),head=new Panels(),tail=new Panels(),z0=T.top[0][0],z1=T.end||T.len/2,[c0,c1,c2,c3]=T.cab,white=[1,1,1],lowG=far||gfx()===GFX.low,dark=[0.018,0.019,0.022],seam=[0.012,0.012,0.014];
+  const body=new Panels(),trim=new Panels(),glass=new Panels(),head=new Panels(),tail=new Panels(),z0=T.top[0][0],z1=T.end||T.len/2,[c0,c1,c2,c3]=T.cab,white=[1,1,1],lowG=far||lite(),dark=[0.018,0.019,0.022],seam=[0.012,0.012,0.014];
   if(far)for(const P of [body,trim,glass,head,tail]){const part=P.part;
     P.part=(geo,col,x,y,z,sx,sy,sz,...r)=>{if(geo.type==='TorusGeometry'||Math.max(sx,sy,sz)<0.07)return;part.call(P,geo===BALL?BALL6:geo===ROD?ROD4:geo,col,x,y,z,sx,sy,sz,...r);};
     P.rod=(a,b,r,col)=>{if(r>0.02)Panels.prototype.rod.call({part:part.bind(P)},a,b,r,col,ROD4);};}
@@ -6097,7 +6099,7 @@ function carEnv(){
   const t=new THREE.CanvasTexture(c);t.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(renderer),e=pm.fromEquirectangular(t).texture;t.dispose();pm.dispose();return carEnvs[Q.id]=e;
 }
 const carGeos={},carMats={};
-const carGeoOf=(k,q=k+(gfx()===GFX.low))=>carGeos[q]||(carGeos[q]=Object.assign(buildCarGeo(CARS[k]),{far:buildCarGeo(CARS[k],true),w:wheelGeo(CARS[k]),steer:(()=>{const p=new Panels();p.part(new THREE.TorusGeometry(0.17,0.017,8,26),'#101114',0,0,0,1,1,1);p.part(GEO.box,'#26282d',0,0,0,0.3,0.045,0.02);p.part(GEO.box,'#26282d',0,-0.08,0,0.04,0.16,0.02);p.part(BALL,'#1a1b1f',0,0,0.01,0.055,0.05,0.025);return p.geo();})()}));
+const carGeoOf=(k,q=k+(lite()))=>carGeos[q]||(carGeos[q]=Object.assign(buildCarGeo(CARS[k]),{far:buildCarGeo(CARS[k],true),w:wheelGeo(CARS[k]),steer:(()=>{const p=new Panels();p.part(new THREE.TorusGeometry(0.17,0.017,8,26),'#101114',0,0,0,1,1,1);p.part(GEO.box,'#26282d',0,0,0,0.3,0.045,0.02);p.part(GEO.box,'#26282d',0,-0.08,0,0.04,0.16,0.02);p.part(BALL,'#1a1b1f',0,0,0.01,0.055,0.05,0.025);return p.geo();})()}));
 function carMat(k){
   const key=G.map.id+gfx().pr+k;if(carMats[key])return carMats[key];const env={envMap:carEnv(),vertexColors:true},I=G.map.night?0.5:1;let m;
   if(k==='trim')m=new THREE.MeshStandardMaterial({...env,roughness:0.62,metalness:0.1,envMapIntensity:0.35*I});
@@ -6710,7 +6712,7 @@ function wxAt(n){const r=mulberry(G.seed^(0x3ea7+n*7919))();const dry=G.map.look
 function wxStart(){const u=skyDome.material.uniforms;G.wx={k:'clear',f:0,r:0,d:0,fl:0,bolt:9,cov:false,covT:0,c:new THREE.Color(),sky:['top','mid','bot'].map(k=>u[k].value.clone()),sun:sun.intensity};}
 const RAIN_VS='attribute float e;uniform float t;uniform vec3 c;uniform float cov;varying float v;void main(){vec3 B=vec3(34.0,22.0,34.0);vec3 p=mod(vec3(position.x,position.y-t,position.z)-c,B)-B*0.5;float d=length(p.xz);v=(1.0-smoothstep(9.0,17.0,d))*(cov>0.5&&d<6.5?0.0:1.0);p.y+=e*0.7;p.x+=e*0.05;gl_Position=projectionMatrix*viewMatrix*vec4(p+c,1.0);}';
 function makeRain(){
-  const n=gfx()===GFX.low?260:gfx()===GFX.medium?550:900,P=new Float32Array(n*6),E=new Float32Array(n*2);for(let i=0;i<n;i++){const q=[rng()*34,rng()*22,rng()*34];P.set(q,i*6);P.set(q,i*6+3);E[i*2+1]=1;}
+  const n=lite()?260:gfx()===GFX.medium?550:900,P=new Float32Array(n*6),E=new Float32Array(n*2);for(let i=0;i<n;i++){const q=[rng()*34,rng()*22,rng()*34];P.set(q,i*6);P.set(q,i*6+3);E[i*2+1]=1;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('e',new THREE.BufferAttribute(E,1));
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},c:{value:new V3()},cov:{value:0},a:{value:0}},vertexShader:RAIN_VS,fragmentShader:'uniform float a;varying float v;void main(){gl_FragColor=vec4(0.74,0.82,0.92,a*v*0.42);}'});
   disposables.push(g,m);const o=new THREE.LineSegments(g,m);o.frustumCulled=false;o.renderOrder=3;scene.add(o);return o;
@@ -7566,7 +7568,7 @@ function riftTexture(){
 /* ---- the planet, the ship and Patch. The two models are in models/event.js, loaded with the sounds ---- */
 // a globe's skin: cells on the ball itself, so there is no seam. hot: dark crust with glowing cracks, otherwise sea and land
 function globe(hot,seg=40){
-  const W=gfx()===GFX.low?256:512,H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),D=im.data,r=mulberry(hot?31:52),P=[],hex=a=>a.map(x=>{const q=new THREE.Color(x);return [q.r*255,q.g*255,q.b*255];});
+  const W=lite()?256:512,H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),im=g.createImageData(W,H),D=im.data,r=mulberry(hot?31:52),P=[],hex=a=>a.map(x=>{const q=new THREE.Color(x);return [q.r*255,q.g*255,q.b*255];});
   for(let i=0;i<(hot?64:90);i++){const z=r()*2-1,a=r()*6.283,q=Math.sqrt(1-z*z);P.push([q*Math.cos(a),z,q*Math.sin(a),r()]);}
   const [A,B,C1,C2]=hex(hot?['#2a1730','#5a2c4a','#ff5a1a','#ffe08a']:['#1f6fd0','#58b84a','#ffffff','#e8d59a']);
   for(let y=0;y<H;y++){const v=(y+0.5)/H*Math.PI,sy=Math.cos(v),q=Math.sin(v);for(let x=0;x<W;x++){
@@ -8828,7 +8830,7 @@ const FW_V='attribute vec3 aD;attribute vec3 aC;attribute float aT;uniform float
 const FW_N=26,LSHOW=300;   // fireworks in one light show, and seconds from one show to the next
 const loungeOn=()=>!!(NET.user&&NET.on);
 function loungeHall(){
-  const L=G.lounge,Y=CGY,low=gfx()===GFX.low,own=x=>{disposables.push(x);return x;},V=[],Gl=[],P=[],HD=[],LT=[];
+  const L=G.lounge,Y=CGY,low=lite(),own=x=>{disposables.push(x);return x;},V=[],Gl=[],P=[],HD=[],LT=[];
   for(const c of clouds)scene.remove(c);clouds=[];for(const o of scene.children)if(!o.isLight&&o!==skyDome)o.visible=false;for(const o of skyDome.children)o.visible=false;   // no island here: only the hall and the sky
   const cv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=own(new THREE.CanvasTexture(c));t.anisotropy=low?2:8;return t;},add=(g,m,x=0,y=0,z=0)=>{const q=new THREE.Mesh(g,m);q.position.set(x,y,z);scene.add(q);return q;};
   const blob=(g,x,y,r,c,a)=>{const q=g.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,c);q.addColorStop(1,'transparent');g.globalAlpha=a;g.fillStyle=q;g.fillRect(x-r,y-r,r*2,r*2);g.globalAlpha=1;};
@@ -9041,7 +9043,7 @@ function loungeGame(L,p,dt){
 function loungeTick(dt){
   const L=G.lounge,p=G.player,t=G.time;if(!L.says)return;if(locked)L.card=false;L.sayT-=dt;L.sayT=L.sayT||0;
   const d=Math.hypot(p.pos.x,p.pos.z);if(d>LGR){p.pos.x*=LGR/d;p.pos.z*=LGR/d;}
-  const now=srvNow(),bt=now/500,pulse=1-bt%1,R=rushNow(),show=now/1000%LSHOW,low=gfx()===GFX.low;L.u.t.value=t;L.u.uH.value=renderer.domElement.height;L.pool.offset.set(t*0.012,t*0.017);
+  const now=srvNow(),bt=now/500,pulse=1-bt%1,R=rushNow(),show=now/1000%LSHOW,low=lite();L.u.t.value=t;L.u.uH.value=renderer.domElement.height;L.pool.offset.set(t*0.012,t*0.017);
   L.globe.rotation.y=t*0.16;L.globe.scale.setScalar(1+pulse*0.02);L.orb.children.forEach((q,i)=>q.rotation.z=t*(i?-0.5:0.7));L.star.rotation.y=t*1.5;
   L.holos.forEach(h=>{emoteFrame(h.m,h.dj?bt*Math.PI/3.75:t+h.ph,h.id);easeBend(h.m,9);if(!h.dj)h.m.group.rotation.y=t*0.3+h.ph;});
   L.cones.forEach((q,i)=>q.rotation.set(-0.45+Math.sin(bt*0.39+i)*0.3,0,Math.sin(bt*0.52+i*1.3)*0.55));
@@ -9239,7 +9241,8 @@ $('loadRow').onclick=e=>{const b=e.target.closest('button');if(!b)return;const K
 $('sCb').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.cb=b.dataset.v;applyCb();hotbarSig='';persist();refreshLobby();};
 $('sClip').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.clip=+b.dataset.v;persist();refreshLobby();};
 $('sView').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v;persist();refreshLobby();};
-$('sGfx').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.gfx=b.dataset.v;persist();PR_MAX=Math.min(devicePixelRatio,gfx().pr);pr=PR_MAX;renderer.setPixelRatio(pr);refreshLobby();};   // the rest applies from the next match
+$('sGfx').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.gfx=b.dataset.v;if(/medium|high/.test(S.gfx)&&WEAK){WEAK=false;try{localStorage.removeItem('skyfall_lost');}catch(e){}}   // picked by hand after a crash: try it again
+  persist();PR_MAX=Math.min(devicePixelRatio,gfx().pr);pr=PR_MAX;renderer.setPixelRatio(pr);refreshLobby();if(GRIT===(gfx()===GFX.low))lobbyToast('Refresh the page to get the full change');};   // the rest applies from the next match
 document.querySelectorAll('.nbBtn').forEach(b=>b.onclick=()=>{S.nobuild=b.dataset.n==='1'?1:0;persist();refreshLobby();});
 $('hairSeg').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.hair=b.dataset.v;persist();refreshLobby();};
 $('sMusic').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.music=b.dataset.v;musI=0;persist();refreshLobby();};
@@ -9442,7 +9445,7 @@ function loop(now){
   else if(G&&scene){
     if(G.started&&!(G.replay&&G.replay.paused))for(let i=G.replay?G.replay.speed:1;i>0;i--)updateGame(dt*vicSlow());
     updateCamera(dt);updateHUD(dt);cullView();
-    renderer.shadowMap.autoUpdate=!slowPC;if(slowPC&&(shN^=1))renderer.shadowMap.needsUpdate=true;   // struggling: redraw shadows every second frame
+    const half=slowPC||XBOX;renderer.shadowMap.autoUpdate=!half;if(half&&(shN^=1))renderer.shadowMap.needsUpdate=true;   // struggling: redraw shadows every second frame
     renderer.render(scene,camera);clipTick(now);
   }
   for(const k in pressed)delete pressed[k];clickL=false;wheel=0;
