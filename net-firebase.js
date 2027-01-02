@@ -6,6 +6,8 @@
 // Teams (solo/duo/trio/squad): the game decides who won, because it sees every fighter's death.
 (function () {
   'use strict';
+  // the ?v= number this file was loaded with. Two versions of the game must never share a match: the world or the guns may differ
+  const VER = (/[?&]v=(\w+)/.exec(typeof document !== 'undefined' && document.currentScript && document.currentScript.src || '') || [])[1] || '0';
   const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
   const EMAIL_DOMAIN = '@players.skyfall-royale.game'; // usernames become hidden emails for Firebase Auth
   const MAPS = ['isle', 'frost', 'dune', 'night', 'ember', 'reef', 'prism', 'city', 'canyon', 'gloom'];   // same ids as in index.html
@@ -69,8 +71,9 @@
       if (party) for (const k in party.members || {}) if (!party.members[k].off) members[k] = { name: party.members[k].name, colors: party.members[k].colors || {} };
       members[user.uid] = { name: profile.name, colors: colors || {} };
       const ref = db.ref('queue/' + user.uid);
-      q = { ref, size, nb, key: ev ? 'ev' : (nb ? 'z' : '') + size, ev: Number(ev) || 0, maps: MAPS.filter(m => (maps || MAPS.slice(0, 4)).includes(m)), list: [], lobbyStart: null, offs: [] };
-      q.entry = { name: profile.name, colors: colors || {}, size, nb, members, t: now() }; if (q.ev) q.entry.ev = true;   // kept, to stand in line again (same place) after a connection drop
+      q = { ref, size, nb, key: 'v' + VER + '_' + (ev ? 'ev' : (nb ? 'z' : '') + size), line: size + 'v' + VER, ev: Number(ev) || 0, maps: MAPS.filter(m => (maps || MAPS.slice(0, 4)).includes(m)), list: [], lobbyStart: null, offs: [] };
+      q.entry = { name: profile.name, colors: colors || {}, size: q.line, nb, members, t: now() };   // size holds the version too, so games from before this also leave us out
+      if (q.ev) q.entry.ev = true;   // kept, to stand in line again (same place) after a connection drop
       await ref.set(Object.assign({}, q.entry, { t: SV.TIMESTAMP }));
       ref.onDisconnect().remove();
       if (party) db.ref('parties/' + user.uid).update({ q: true, match: null });
@@ -79,7 +82,7 @@
         if (!q) return; const list = [];
         s.forEach(c => {
           const v = c.val();
-          if (!v || !v.name || v.match || !v.t || now() - v.t > 3 * 3600e3 || (v.size || 1) !== q.size || !!v.nb !== q.nb || !!v.ev !== !!q.ev) return;
+          if (!v || !v.name || v.match || !v.t || now() - v.t > 3 * 3600e3 || v.size !== q.line || !!v.nb !== q.nb || !!v.ev !== !!q.ev) return;
           const ms = v.members ? Object.keys(v.members).map(k => ({ uid: k, name: v.members[k].name, colors: v.members[k].colors || {} })) : [{ uid: c.key, name: v.name, colors: v.colors || {} }];
           list.push({ uid: c.key, name: v.name, members: ms, t: v.t, vote: q.maps.includes(v.vote) ? v.vote : null });
         });
@@ -124,7 +127,7 @@
         const ref = db.ref('matches').push(), players = {};
         let k = 0;
         teams.forEach((t, ti) => t.forEach(p => { players['p' + (++k)] = { uid: p.uid, name: p.name, colors: p.colors, team: ti }; }));
-        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, size, map, nb, ev, players, uids: uidList(players) });
+        await ref.set({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, v: VER, size, map, nb, ev, players, uids: uidList(players) });
         const upd = { ['lobbyStart/' + key]: null };
         list.forEach(e => { upd['queue/' + e.uid + '/match'] = ref.key; if (e.members.length > 1) upd['parties/' + e.uid + '/match'] = Object.assign({ id: ref.key, t: SV.TIMESTAMP }, ev ? { ev } : {}); });
         await db.ref().update(upd);
@@ -150,6 +153,10 @@
       if (!m || !m.players || !user || match) return;
       const me = Object.keys(m.players).find(k => m.players[k].uid === user.uid);
       if (!me) return;
+      if (m.v !== VER) {   // a party whose leader has another version of the game
+        quiet(db.ref('matches/' + id + '/left/' + me).set(true));
+        return emitSocial('You and your party leader have different versions of the game. Both of you: refresh the page');
+      }
       stopQueue();
       const ids = Object.keys(m.players);
       const base = db.ref('matches/' + id);
@@ -194,7 +201,7 @@
       try {
         const ref = db.ref('matches').push(), players = {};
         mem.sort((a, b) => (b === user.uid) - (a === user.uid)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: raid ? 0 : i }; });
-        await ref.set(Object.assign({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, players, uids: uidList(players) }, raid ? { size: 2, map: 'rome', nb: true, raid: true } : { size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d } }));
+        await ref.set(Object.assign({ seed: Math.floor(Math.random() * 2147483647), created: SV.TIMESTAMP, v: VER, players, uids: uidList(players) }, raid ? { size: 2, map: 'rome', nb: true, raid: true } : { size: 1, map: map.t, nb: !!nb, custom: { n: map.n, t: map.t, d: map.d } }));
         await db.ref('parties/' + user.uid + '/match').set({ id: ref.key, t: SV.TIMESTAMP });
         await enterMatch(ref.key);
       } finally { starting = false; }
@@ -208,7 +215,7 @@
           if (!fresh(cur)) {
             const ref = db.ref('matches').push(), players = {};
             Object.keys(p.members).filter(k => !p.members[k].off).sort((a, b) => (b === leader) - (a === leader) || (a < b ? -1 : 1)).forEach((uid, i) => { players['p' + (i + 1)] = { uid, name: p.members[uid].name, colors: p.members[uid].colors || {}, team: 0 }; });
-            await ref.set({ seed: 1, created: SV.TIMESTAMP, size: 4, map: 'isle', nb: true, ev: true, players, uids: uidList(players) });
+            await ref.set({ seed: 1, created: SV.TIMESTAMP, v: VER, size: 4, map: 'isle', nb: true, ev: true, players, uids: uidList(players) });
             cur = (await db.ref('parties/' + leader + '/match').transaction(v => fresh(v) ? undefined : { id: ref.key, t: now(), ev: true })).snapshot.val();
             if (cur.id !== ref.key) quiet(ref.remove());
           }

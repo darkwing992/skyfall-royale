@@ -29,6 +29,7 @@ Places to search for in `index.html`: `const WEAPONS`, `const RAR`, `const GFX`,
 
 ## Rules that are easy to break
 - Changed `net-firebase.js` or `models/guns.js`? Raise its `?v=` number in `index.html`, or players keep the old file.
+- Online players only meet others with the same `net-firebase.js?v=` number. Raise it too when the map, guns or fights change, so old and new versions never share a match.
 - Map building uses `rng()`, never `Math.random()`, so online players get the same world. An extra `rng()` call changes every map: give new things their own `mulberry(seed^SOME_NUMBER)`.
 - If the same seed now makes a different map, raise `REPLAY_V`.
 - Changed weapon damage? Check the limit in `fairHit` too, or online hits get refused.

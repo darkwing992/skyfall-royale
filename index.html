@@ -1054,8 +1054,8 @@ addEventListener('load',function(){
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy -->
-<script src="net-firebase.js?v=15"></script>
+<!-- raise v whenever net-firebase.js changes, so browsers never pair this page with an old saved copy. Raise it too when the map, guns or fights change: online players only meet others with the same v -->
+<script src="net-firebase.js?v=16"></script>
 <script>
 (function(){
 'use strict';
@@ -4486,7 +4486,7 @@ function botThink(b){
   if(!ai.goal||now>ai.goalT){
     ai.goalType='roam';ai.goal=null;
     if(needsLoot(b)){
-      let tgt=null,td=1e9;const reach=o=>o.y-getH(o.x,o.z)<2||Math.abs(o.y-b.pos.y)<2.5;   // bots can't find their way upstairs, so they skip loot above them
+      let tgt=null,td=1e9;const B=G.bunker,reach=o=>!(B&&Math.hypot(o.x-B.x,o.z-B.z)<5.5&&o.y<B.y+2.5)&&(o.y-getH(o.x,o.z)<2||Math.abs(o.y-b.pos.y)<2.5);   // bots can't find their way upstairs, so they skip loot above them. They also skip the bunker: they would walk onto its roof
       for(const c of chests){if(c.opened)continue;const d=Math.hypot(c.x-b.pos.x,c.z-b.pos.z);if(d<80&&d<td&&Math.hypot(c.x-st.ncx,c.z-st.ncz)<st.r&&reach(c)){td=d;tgt=new V3(c.x,0,c.z);}}
       for(const it of items){if(it.dead||(it.item.kind!=='weapon'&&it.item.kind!=='heal'))continue;const d=Math.hypot(it.x-b.pos.x,it.z-b.pos.z)*1.3;if(d<70&&d<td&&reach(it)){td=d;tgt=new V3(it.x,0,it.z);}}
       if(tgt){ai.goal=tgt;ai.goalType='loot';ai.goalT=now+rand(10,18);}
@@ -4993,9 +4993,22 @@ const grab=()=>{goFull();if(TOUCH||padOn)setLocked(true);else canvas.requestPoin
 let padWas=[],padEl=null,padAt=null,padWait=0,padHeld=false;
 function setPad(on){if(padOn===on)return;padOn=on;hotbarSig='';document.body.classList.toggle('pad',on);if(!on){if(padEl)padEl.classList.remove('padSel');padEl=null;if(padHeld){stick.x=stick.y=0;padHeld=false;}}renderKeys();renderPad();if(G&&G.player.car)carButtons();}
 for(const ev of ['keydown','mousedown','touchstart'])addEventListener(ev,()=>setPad(false),{passive:true});
-let padB=9;
+let padB=9,padI=null,padSeen={};
+// which controller plays: the last one used. Another one takes over when a button is pressed on it while the current one rests (Windows can list one controller twice, and both copies press together)
+function padPick(){
+  const L=navigator.getGamepads?[...navigator.getGamepads()].filter(g=>g&&g.connected&&g.buttons.length>=10):[],down=g=>g.buttons.some(b=>b.pressed||b.value>0.5),P=SIDE?parent.splitPad:null,at=P?P[SIDE]:padI,old=padSeen;
+  if(P&&at===null)return null;   // split screen: this player uses the keyboard
+  const cur=L.find(g=>g.index===at),other=P&&P[3-SIDE],busy=g=>!!g&&(down(g)||!!old[g.index]);padSeen={};for(const g of L)padSeen[g.index]=down(g);
+  if(!P&&at!==null&&!cur){padI=null;return null;}   // unplugged: pause first
+  if(P?cur:busy(cur))return cur;
+  // split screen: only when this player's controller is gone, and never the other player's
+  const g=L.find(g=>g!==cur&&g.index!==other&&down(g)&&old[g.index]===false)||null;
+  if(P?!g||busy(L.find(q=>q.index===other)):!g)return cur||(P||L.length!==1?null:(padI=L[0].index,L[0]));
+  if(P)P[SIDE]=g.index;else padI=g.index;
+  if(padOn){mouseL=mouseR=false;for(const k in keys)keys[k]=false;}padWas=[];return g;
+}
 function gamepadTick(dt){
-  const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected&&g.buttons.length>=10&&(!SIDE||parent.splitPad[SIDE]===g.index)):null;   // split screen: only the controller this player joined with
+  const gp=padPick();
   if(!gp){if(padOn){setPad(false);if(mode==='game'&&locked&&!TOUCH&&!document.pointerLockElement)setLocked(false);}return;}   // unplugged: pause
   const now=gp.buttons.map(b=>b.pressed||b.value>0.5),dz=v=>Math.abs(v)<0.16?0:(v-Math.sign(v)*0.16)/0.84,[lx,ly,rx,ry]=[0,1,2,3].map(i=>dz(gp.axes[i]||0)),was=padWas;padWas=now;
   if(SIDE===2||now.some(Boolean)||Math.abs(lx)+Math.abs(ly)+Math.abs(rx)+Math.abs(ry)>0.35)setPad(true);if(!padOn)return;
@@ -7151,7 +7164,7 @@ function updateGame(dt){
    A replay is the list of messages an online match would have sent: where everyone is (five times a second near you, once a
    second further away) plus every shot, build, crate and elimination. Watching one makes the same map from its seed and plays
    the messages back, so the file stays small. Raise REPLAY_V whenever the same seed no longer makes the same map. */
-const REPLAY_V=2;let lastReplay=null;
+const REPLAY_V=3;let lastReplay=null;
 function recEv(kind,...a){const R=G&&G.rec,e=a[a.length-1];if(!R||R.n>2.5e7||e&&(e.k==='hit'||e.k==='icount'))return;const s=JSON.stringify([+G.time.toFixed(2),kind,...a]);R.ev.push(s);R.n+=s.length;}
 function recTick(dt){
   const R=G.rec;if(!R||G.over||(R.t-=dt)>0)return;R.t=0.2;R.k=(R.k+1)%5;
@@ -7351,7 +7364,7 @@ function takeOverBots(){
 const GUN_BY_NAME=Object.fromEntries(Object.values(WEAPONS).map(w=>[w.name,w]));
 function fairHit(f,e,to){
   if(!f||f.sus)return false;const W=GUN_BY_NAME[e.w],d=clamp(+e.d||0,0,300),dist=f.pos.distanceTo(to.pos),now=performance.now();
-  if(W?d>W.dmg*1.28*(1+0.05*upOf(f,'p'))*(e.h?W.head:1)+3||dist>W.range*1.15+20:dist>(e.w==='Pickaxe'?12:40)||e.w==='Pickaxe'&&d>30)return false;
+  if(W?d>W.dmg*1.35*(1+0.05*upOf(f,'p'))*(e.h?W.head:1)+3||dist>W.range*1.15+20:dist>(e.w==='Pickaxe'?12:40)||e.w==='Pickaxe'&&d>30)return false;
   f.dealt=Math.max(0,(f.dealt||0)-(now-(f.dealtT||now))*0.45)+d;f.dealtT=now;return f.dealt<=800;
 }
 function checkMove(f,x,z,st){
