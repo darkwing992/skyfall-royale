@@ -543,7 +543,8 @@ addEventListener('load',function(){
   if(window.__skyfall)return;
   if(n<2){setTimeout(function(){location.reload();},1500);return;}
   try{sessionStorage.removeItem('bootTries');}catch(e){}
-  document.getElementById('bootMsg').textContent="The game couldn't start. Close other game tabs, check your internet, then try again."+(bootErr?' Reason: '+bootErr:'');document.getElementById('bootBtn').classList.remove('hidden');
+  var lost=0;try{lost=Date.now()-localStorage.getItem('skyfall_lost')<3e5;}catch(e){}
+  document.getElementById('bootMsg').textContent=(lost?"The graphics crashed, and the browser can block 3D for about 2 minutes after that. Wait 2 minutes, then press Try again.":"The game couldn't start. Close other game tabs, check your internet, then try again.")+(bootErr?' Reason: '+bootErr:'');document.getElementById('bootBtn').classList.remove('hidden');
 });
 </script>
 <canvas id="c"></canvas>
@@ -1146,6 +1147,9 @@ const canvas=$('c');
 const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,gear:30,aa:false,loot:45,crate:100,car:40,far:60},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,gear:45,aa:true,loot:85,crate:1e9,car:70,far:1e9},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,gear:60,aa:true,loot:85,crate:1e9,car:70,far:1e9}};
 let WEAK=false;try{WEAK=+sessionStorage.getItem('bootTries')>0;}catch(e){}   // the last try to start failed: this one uses the lightest graphics
 const autoGfx=()=>TOUCH||/CrOS|Xbox/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high';
+if(/Xbox/.test(navigator.userAgent))GFX.low.view=200;   // its browser gives a page little memory
+try{if(Date.now()-localStorage.getItem('skyfall_lost')<864e5)Object.assign(GFX.low,{view:130,pr:0.5,grass:0.15,loot:30,crate:60});}catch(e){}   // the graphics crashed here in the last day: Low is lighter still
+canvas.addEventListener('webglcontextcreationerror',e=>{bootErr=bootErr||'3D graphics refused. '+(e.statusMessage||'');});
 const gfx=()=>GFX[WEAK?'low':S.gfx in GFX?S.gfx:autoGfx()];
 const newGL=antialias=>new THREE.WebGLRenderer({canvas,antialias,alpha:true});let renderer;try{renderer=newGL(gfx().aa);}catch(e){renderer=newGL(false);}   // smoothing can only be chosen here: changing it needs a refresh
 const GRIT=gfx()!==GFX.low;   // the richer shaders, chosen when the page loads, like smoothing
@@ -1609,7 +1613,17 @@ function hideSetup(on){
     scene.add(m);areas.push(a);}
 }
 function hideArea(a,hid){if(a.hid===hid)return;a.hid=hid;for(const m of a.list)m.layers.set(hid?1:0);}
+// Pieces go to the graphics card when they are first on the screen: turning round would send hundreds at once. So the near ones are sent early, a few each frame
+let warmS=null,warmL=[],warmI=0,warmOn=[];
+function warmUp(){
+  for(const m of warmOn)m.frustumCulled=true;warmOn.length=0;
+  if(warmS!==scene){warmS=scene;warmL=[];warmI=0;scene.traverse(m=>{if(m.isMesh&&!m.isSkinnedMesh&&m.frustumCulled&&!m.matrixAutoUpdate&&m.geometry.attributes.position)warmL.push(m);});}
+  for(let n=0;n<200&&warmL.length&&warmOn.length<4;n++){
+    if(warmI>=warmL.length)warmI=0;const m=warmL[warmI],g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();
+    if(m.visible&&m.parent&&_frS.copy(g.boundingSphere).applyMatrix4(m.matrixWorld).distanceToPoint(camera.position)<camera.far){m.frustumCulled=false;warmOn.push(m);warmL[warmI]=warmL[warmL.length-1];warmL.pop();}else warmI++;}
+}
 function cullView(){   // once a frame, when the camera is in place
+  warmUp();
   camera.updateMatrixWorld();_fr.setFromProjectionMatrix(_frM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   richNear();const shade=sun&&sun.castShadow?30:0;   // someone just off the screen can still throw a shadow onto it
   for(const f of G.fighters){if(f.isPlayer)continue;const m=f.model;_frS.center.copy(m.group.position);_frS.center.y+=1.5;_frS.radius=f.state==='ground'?2.5:6;m.body.visible=m.group.visible&&(f.pos.distanceTo(camera.position)<shade||_fr.intersectsSphere(_frS));}
@@ -1621,6 +1635,13 @@ function cullView(){   // once a frame, when the camera is in place
 }
 /* Low graphics: every separate mesh costs a slow computer time, so houses, lamps and other still pieces are joined into a few big ones
    (one per material and 64 m square). Shots still hit the hidden originals. A piece leaves the big mesh when you hit it (so it can shake) or when it breaks. */
+// directions and colours in small numbers: a third less memory. Directions in bytes, colours in 16 bits (bytes would show steps in dark colours)
+function packGeo(g){
+  const pack=(k,T,max)=>{const A=g.attributes[k];if(!A||A.itemSize!==3||!(A.array instanceof Float32Array))return;const a=A.array,n=A.count,o=new T(n*4);
+    for(let i=0;i<n;i++)for(let j=0;j<3;j++){const v=a[i*3+j];if(v>1.001||v<(k==='color'?0:-1.001))return;o[i*4+j]=Math.round(v*max);}
+    g.setAttribute(k,new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(o,4),3,0,true));};
+  pack('normal',Int8Array,127);pack('color',Uint16Array,65535);return g;
+}
 function batchWorld(){
   const groups=new Map(),one=new THREE.Matrix4(),pos=new V3(),rot=new THREE.Quaternion(),size=new V3(),n3=new THREE.Matrix3(),v=new V3();
   for(const s of solids)for(const top of [s.root,...(s.extras||[])])if(top)top.traverse(m=>{
@@ -1639,10 +1660,13 @@ function batchWorld(){
       for(const k of L.names){const A=a[k],T=to[k],z=A.itemSize,f=A.normalized?1/(A.array instanceof Uint8Array?255:A.array instanceof Int8Array?127:A.array instanceof Uint16Array?65535:32767):1;
         for(let i=0;i<n;i++)if(k==='position'){v.fromBufferAttribute(A,i).applyMatrix4(mat);T.setXYZ(iv+i,v.x,v.y,v.z);}
           else if(k==='normal'){v.fromBufferAttribute(A,i).applyMatrix3(n3).normalize();T.setXYZ(iv+i,v.x,v.y,v.z);}
+          else if(z===3){v.fromBufferAttribute(A,i).multiplyScalar(f);T.setXYZ(iv+i,v.x,v.y,v.z);}
           else for(let j=0;j<z;j++)T.array[(iv+i)*z+j]=A.array[i*z+j]*f;}
       for(let i=0;i<c;i++)index.array[ii+i]=iv+(ix?ix.getX(i):i);
       (s.batch=s.batch||[]).push([m,index,ii,c]);m.visible=false;iv+=n;ii+=c;}
-    geo.setIndex(index);disposables.push(geo);const big=new THREE.Mesh(geo,L.t);big.castShadow=big.receiveShadow=gfx()!==GFX.low;big.applyMatrix4(L.frame);big.updateMatrixWorld(true);big.matrixAutoUpdate=false;scene.add(big);}
+    geo.setIndex(index);geo.computeBoundingSphere();packGeo(geo);
+    for(const k in geo.attributes){const A=geo.attributes[k],B=A.data||A;B.onUpload(function(){this.array=null;});}   // once on the graphics card, nobody reads these again (shots hit the originals)
+    disposables.push(geo);const big=new THREE.Mesh(geo,L.t);big.castShadow=big.receiveShadow=gfx()!==GFX.low;big.applyMatrix4(L.frame);big.updateMatrixWorld(true);big.matrixAutoUpdate=false;scene.add(big);}
 }
 function unbatch(s){if(!s.batch)return;for(const [m,index,at,n] of s.batch){index.array.fill(0,at,at+n);index.needsUpdate=true;m.visible=true;}s.batch=null;}
 // a hidden group doesn't need its (many) parts recalculated
@@ -1675,6 +1699,7 @@ function disposeWorld(){
   richTiles=[];if(scene){scene.traverse(o=>{if(o.isInstancedMesh)o.dispose&&o.dispose();});}
   if(scene)freeBones(scene);
   for(const d of disposables)d.dispose();disposables.length=0;if(sun)sun.dispose();   // the sun's shadow picture is big: without this every match leaves one behind on the graphics card
+  if(scene)scene.clear();_near.length=0;CLIP.g=null;renderer.renderLists.dispose();   // or one remembered piece keeps the whole old match in memory
   rainHush();$('tutBox').classList.add('hidden');scene=null;document.body.classList.remove('custom','editing','editFly','raid');rayTargets=[];rayGrid=new Map();buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];garages=[];document.body.classList.remove('garage');document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
   for(const d of dmgNums)d.el.remove();dmgNums=[];document.querySelectorAll('.ping').forEach(e=>e.remove());
   $('killfeed').innerHTML='';
@@ -2362,7 +2387,7 @@ class Batch{
     const p=this.p,lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<p.length;i++){const k=i%3;if(p[i]<lo[k])lo[k]=p[i];if(p[i]>hi[k])hi[k]=p[i];}
     const m=[0,1,2].map(k=>(lo[k]+hi[k])/2),P=new Float32Array(p.length);for(let i=0;i<p.length;i++)P[i]=p[i]-m[i%3];
     const g=new THREE.BufferGeometry(),at=(n,a,k)=>g.setAttribute(n,new THREE.BufferAttribute(a,k));
-    at('position',P,3);at('normal',new Float32Array(this.n),3);at('color',new Float32Array(this.c),3);at('aTex',new Float32Array(this.t),1);g.setIndex(this.i);disposables.push(g);
+    at('position',P,3);at('normal',new Float32Array(this.n),3);at('color',new Float32Array(this.c),3);at('aTex',new Float32Array(this.t),1);g.setIndex(this.i);packGeo(g);disposables.push(g);
     const r=new THREE.Mesh(g,mat),co=Math.cos(ry),si=Math.sin(ry);r.position.set(ox+m[0]*co+m[2]*si,oy+m[1],oz-m[0]*si+m[2]*co);r.rotation.y=ry;r.castShadow=shadow;r.receiveShadow=true;scene.add(r);return r;
   }
 }
@@ -3294,9 +3319,18 @@ function attachRig(mdl,body,bones,st){
 // copy poses onto every rigged character in the scene about to be drawn; forget rigs from old matches
 function syncRigs(s){skTime.value=performance.now()/1000%3600;for(const r of RIGS){const p=r.group&&r.group.parent;if(p===s)r.sync();else if(p!==lobbyScene&&p!==scene)RIGS.delete(r);}}
 // models/<id>.js holds the FBX as base64: a <script> also loads when index.html is opened straight from disk (file://), a fetch does not
-if(THREE.FBXLoader&&THREE.SkeletonUtils)for(const o of OUTFITS)if(o.model){const s=document.createElement('script');s.src='models/'+o.model+'.js';
-  s.onload=()=>{try{MODELS[o.model]=prepModel(new THREE.FBXLoader().parse(Uint8Array.from(atob(window.MODEL_DATA[o.model]),c=>c.charCodeAt(0)).buffer,''),o.rig);buildLobbyChar();}catch(e){console.warn('model',o.model,e);}};
-  document.head.appendChild(s);}
+function loadModel(o){
+  if(o.asked||!THREE.FBXLoader||!THREE.SkeletonUtils)return;o.asked=true;const s=document.createElement('script');s.src='models/'+o.model+'.js';
+  s.onload=()=>{try{const lm=new THREE.LoadingManager();let pics=false;lm.onStart=()=>{pics=true;};
+      const root=new THREE.FBXLoader(lm).parse(Uint8Array.from(atob(window.MODEL_DATA[o.model]),c=>c.charCodeAt(0)).buffer,'');
+      const done=()=>{MODELS[o.model]=prepModel(root,o.rig);buildLobbyChar();if(mode==='lobby'&&lobbyTab==='shop')renderShop();if(mode==='lobby'&&lobbyTab==='locker')renderLocker();};
+      if(pics)lm.onLoad=done;else done();   // without its pictures the model is see-through
+    }catch(e){console.warn('model',o.model,e);}
+    if(window.MODEL_DATA)delete window.MODEL_DATA[o.model];s.remove();};   // the file is big and no longer needed
+  document.head.appendChild(s);
+}
+// these models take a lot of memory: on Low they load the first time someone wears one
+if(gfx()!==GFX.low)for(const o of OUTFITS)if(o.model)loadModel(o);
 /* ---- skins sculpted in Blender (skin-lab/): models/<outfit id>.js holds a close-up mesh, a far-away mesh and three textures.
    The file loads the first time someone wears the skin; until then the outfit shows the normal body. rim = the light along its edges ---- */
 const SCULPT={riftwalker:{rim:'#8fd0ff',rimI:0.95,neb:['#5a1fd0','#d43fb0','#2f7dff']}};
@@ -3606,6 +3640,7 @@ function makeCharacter(c){
   const st=c.outfitDef?{}:cleanStyle(c.style),o=styledOutfit(c.outfitDef||(c.outfit&&c.outfit!=='default'?OUTFITS.find(x=>x.id===c.outfit):null),st,c);
   const suitCol=o?o.suit:c.suit,accCol=o?o.accent:c.accent,skinCol=st.m?coverCol(st):(o&&o.skin)||c.skin||'#f1c9a5';
   const fab=(col,r,pat,glow)=>TM(col,pat||'fabric',{objectSpace:true,scale:pat?2.6:9,strength:pat?0.55:0.45,mat:{vertexColors:true,flatShading:false,roughness:r,skinning:true,emissive:glow||'#000000',emissiveIntensity:glow?0.28:0,...FINISH[st.f]}});
+  if(o&&o.model)loadModel(OUTFITS.find(x=>x.model===o.model)||o);
   const mdl=o&&o.model&&MODELS[o.model],s3=o&&!o.custom&&SCULPT[o.id],s3on=s3&&SK3[o.id]&&SK3[o.id].now;let gear=null,skin=null,backObj=null;
   const mats=mdl?null:[fab(suitCol,0.75,o&&o.pattern,o&&!o.dark&&o.glow),M(skinCol,{vertexColors:true,flatShading:false,roughness:0.6,skinning:true}),fab(accCol,0.8,o&&o.legPat)];
   if(mats)mats.push(o&&o.bareArms?mats[1]:mats[0]);
@@ -8955,7 +8990,8 @@ function refreshLobby(){
   $('nameInput').value=myName();$('nameInput').disabled=!!NET.user;
   $('nameTag').querySelector('div').textContent=NET.user?'SIGNED IN · DRAG TO SPIN':'GUEST · DRAG TO SPIN';
   $('acctName').textContent=NET.user?NET.user.name:'Guest';$('acctBtn').textContent=NET.user?'Log out':'Log in';
-  renderShop();renderQuests();renderLocker();renderPlayWidgets();renderPass();showLobbyAd();showUps();
+  if(lobbyTab==='shop')renderShop();else showCoins(prog().coins);   // its cards load big models: only when you look
+  renderQuests();renderLocker();renderPlayWidgets();renderPass();showLobbyAd();showUps();
   const online=S.mode==='online',train=S.mode==='train',duel=S.mode==='duel',raid=S.mode==='extract',split=S.mode==='split';renderCreate();$('teamModes').classList.toggle('hidden',duel||raid||split);$('nbModes').classList.toggle('hidden',raid);
   document.querySelectorAll('.modeBtn[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===(online?'online':train||duel||raid||split?S.mode:'bots')));
   const P=NET.social.party,party=!!P&&P.members.length>1,ts=P&&P.leader!==P.me?P.size:teamSize();
@@ -9231,10 +9267,11 @@ window.__skyfall={get G(){return G;},get scene(){return scene;},step(dt,n=1){for
 const bootEl=$('boot');bootEl.remove();
 // the browser dropped the graphics (often too little memory): it would show white with a sad face. Open the page again with the lightest graphics; after two times in a row, ask first
 canvas.addEventListener('webglcontextlost',()=>{
-  let n=9;try{const t=JSON.parse(sessionStorage.getItem('glLost'))||{};n=Date.now()-t.t<120000?t.n+1:1;sessionStorage.setItem('glLost',JSON.stringify({n,t:Date.now()}));sessionStorage.setItem('bootTries',1);}catch(e){}
+  let n=9;try{const t=JSON.parse(sessionStorage.getItem('glLost'))||{};n=Date.now()-t.t<120000?t.n+1:1;sessionStorage.setItem('glLost',JSON.stringify({n,t:Date.now()}));sessionStorage.setItem('bootTries',1);localStorage.setItem('skyfall_lost',Date.now());}catch(e){}
   const again=()=>(SIDE?parent:window).location.reload();
   document.body.appendChild(bootEl);
   $('bootMsg').textContent=n<3?'The graphics stopped. Starting again with lighter graphics…':'The graphics keep stopping. Close other games, apps and tabs, then try again.';
+  {const i=renderer.info;$('bootMsg').append(' ('+[mode,S.gfx,i.render.calls,i.memory.geometries,i.memory.textures,i.programs.length,Math.round(performance.now()/1000)+'s'].join(' ')+')');}   // numbers for a photo of the screen
   $('bootBtn').onclick=again;$('bootBtn').classList.toggle('hidden',n<3);if(document.pointerLockElement)document.exitPointerLock();if(n<3)setTimeout(again,1500);
 });
 if(SIDE){const H=JSON.parse(sessionStorage.getItem('skyfall_split'));if(H.items)applyShop(H.items);if(SIDE===2){const p=prog(),o=pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id;p.owned[o]=true;p.outfit=o;}   // player 2 gets another outfit each time
