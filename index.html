@@ -1150,7 +1150,13 @@ const canvas=$('c');
 const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,gear:30,aa:false,loot:45,crate:100,car:40,far:60},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,gear:45,aa:true,loot:85,crate:1e9,car:70,far:1e9},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,gear:60,aa:true,loot:85,crate:1e9,car:70,far:1e9}};
 let WEAK=false;try{WEAK=+sessionStorage.getItem('bootTries')>0;}catch(e){}   // the last try to start failed: this one uses the lightest graphics
 const AUTO_GFX=TOUCH||/CrOS|Xbox/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high',autoGfx=()=>AUTO_GFX;
-if(/Xbox/.test(navigator.userAgent))GFX.low.view=200;   // its browser gives a page little memory
+const XBOX=/Xbox/.test(navigator.userAgent);if(XBOX)GFX.low.view=200;   // its browser gives a page little memory
+// Xbox: remember what the game is doing. If the note is still there at the next start, the browser closed the page by itself: start lighter for a day, and say what happened
+let DIED='',marked='';
+function mark(t){if(!XBOX||SIDE||t===marked)return;marked=t;try{if(t)localStorage.setItem('skyfall_mark',t);else localStorage.removeItem('skyfall_mark');}catch(e){}}
+if(XBOX&&!SIDE){try{DIED=localStorage.getItem('skyfall_mark')||'';if(DIED){localStorage.removeItem('skyfall_mark');localStorage.setItem('skyfall_lost',Date.now());}if(Date.now()-localStorage.getItem('skyfall_lost')<864e5)WEAK=true;}catch(e){}
+  addEventListener('pagehide',()=>mark(''));document.addEventListener('visibilitychange',()=>{if(document.hidden)mark('');});   // closed or left by the player: not a crash
+  setInterval(()=>{if(!document.hidden&&!LOAD)mark(mode==='game'&&G?'playing '+G.map.id+' '+Math.floor(G.time/10)*10+'s':'');},5000);}
 try{if(Date.now()-localStorage.getItem('skyfall_lost')<864e5)Object.assign(GFX.low,{view:130,pr:0.5,grass:0.15,loot:30,crate:60});}catch(e){}   // the graphics crashed here in the last day: Low is lighter still
 canvas.addEventListener('webglcontextcreationerror',e=>{bootErr=bootErr||'3D graphics refused. '+(e.statusMessage||'');});
 const gfx=()=>GFX[WEAK?'low':S.gfx in GFX?S.gfx:autoGfx()];
@@ -1586,7 +1592,8 @@ let rayGrid=new Map(),rayStamp=0;const _cells=[],rayCell=v=>Math.floor(v/32)+64;
 function eachCell(x0,x1,z0,z1,fn){for(let i=rayCell(x0);i<=rayCell(x1);i++)for(let j=rayCell(z0);j<=rayCell(z1);j++)fn(i*256+j);}
 const cellPut=(map,q,i,v)=>eachCell(q[i]-q[i+3],q[i]+q[i+3],q[i+2]-q[i+3],q[i+2]+q[i+3],k=>{const L=map.get(k);if(L)L.push(v);else map.set(k,[v]);});
 // the island is built and won't move: stop recalculating it every frame, and remember where each piece is for castRay
-function freezeWorld(){
+function freezeWorld(){for(const _ of freezeSteps());}
+function* freezeSteps(){
   const v=new V3(),sph=(geo,mat)=>{if(!geo.boundingSphere)geo.computeBoundingSphere();v.copy(geo.boundingSphere.center).applyMatrix4(mat);return [v.x,v.y,v.z,geo.boundingSphere.radius*mat.getMaxScaleOnAxis()*1.02+0.05];};
   scene.updateMatrixWorld(true);
   const still=o=>{o.matrixAutoUpdate=false;};
@@ -1599,7 +1606,7 @@ function freezeWorld(){
     else if(!m.matrixAutoUpdate)m.userData.sph=sph(m.geometry,m.matrixWorld);}
   hideSetup(false);if(G.custom)return;   // small maps are rebuilt while editing, so theirs stay in one list
   rayTargets=rayTargets.filter(m=>{const q=m.userData.sph;if(!q||m.isInstancedMesh)return true;cellPut(rayGrid,q,0,m);return false;});
-  if(gfx()===GFX.low||SHAPE==='city')batchWorld();   // the towers are many pieces
+  if(gfx()===GFX.low||SHAPE==='city')yield* batchWorld();   // the towers are many pieces
   hideSetup(true);
 }
 /* Only draw what you can see. three.js already skips what is outside the screen. This also skips far areas that are behind a hill or a house:
@@ -1651,7 +1658,7 @@ function packGeo(g){
     g.setAttribute(k,new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(o,4),3,0,true));};
   pack('normal',Int8Array,127);pack('color',Uint16Array,65535);return g;
 }
-function batchWorld(){
+function* batchWorld(){
   const groups=new Map(),one=new THREE.Matrix4(),pos=new V3(),rot=new THREE.Quaternion(),size=new V3(),n3=new THREE.Matrix3(),v=new V3();
   for(const s of solids)for(const top of [s.root,...(s.extras||[])])if(top)top.traverse(m=>{
     const g=m.geometry,t=m.material;if(m.isSprite&&!G.map.night&&gfx()===GFX.low){m.visible=false;return;}   // lamp glow
@@ -1662,7 +1669,7 @@ function batchWorld(){
     const key=[t.uuid,Math.floor(m.matrixWorld.elements[12]/64+(a.position.getX(0)/64)),Math.floor(m.matrixWorld.elements[14]/64+(a.position.getZ(0)/64)),q,...names.map(k=>k+a[k].itemSize)].join('|');
     let L=groups.get(key);if(!L)groups.set(key,L={t,names,frame:own?new THREE.Matrix4().makeRotationFromQuaternion(rot):one,list:[],nv:0,ni:0});
     L.list.push([s,m]);L.nv+=a.position.count;L.ni+=g.index?g.index.count:a.position.count;});
-  for(const L of groups.values()){if(L.list.length<2)continue;
+  for(const L of groups.values()){if(L.list.length<2)continue;yield;
     const geo=new THREE.BufferGeometry(),inv=L.frame.clone().invert(),mat=new THREE.Matrix4(),index=new THREE.BufferAttribute(new Uint32Array(L.ni),1),to={};let iv=0,ii=0;
     for(const k of L.names){const n=L.list[0][1].geometry.attributes[k].itemSize;to[k]=new THREE.BufferAttribute(new Float32Array(L.nv*n),n);geo.setAttribute(k,to[k]);}
     for(const [s,m] of L.list){const a=m.geometry.attributes,ix=m.geometry.index,n=a.position.count,c=ix?ix.count:n;mat.multiplyMatrices(inv,m.matrixWorld);n3.getNormalMatrix(mat);
@@ -1708,7 +1715,7 @@ function disposeWorld(){
   richTiles=[];if(scene){scene.traverse(o=>{if(o.isInstancedMesh)o.dispose&&o.dispose();});}
   if(scene)freeBones(scene);
   for(const d of disposables)d.dispose();disposables.length=0;if(sun)sun.dispose();   // the sun's shadow picture is big: without this every match leaves one behind on the graphics card
-  if(scene)scene.clear();_near.length=0;CLIP.g=null;renderer.renderLists.dispose();   // or one remembered piece keeps the whole old match in memory
+  if(scene)scene.clear();_near.length=0;warmS=null;warmL=[];warmOn=[];GROUND=null;{const gl=renderer.getContext();for(const r of areas)gl.deleteQuery(r.q);areas=[];}CLIP.g=null;renderer.renderLists.dispose();   // or one remembered piece keeps the whole old match in memory
   rainHush();$('tutBox').classList.add('hidden');scene=null;document.body.classList.remove('custom','editing','editFly','raid');rayTargets=[];rayGrid=new Map();buckets=new Map();solids=[];buildKeys=new Map();chests=[];items=[];particles=[];tracers=[];tweens=[];clouds=[];pollen=null;birds=[];spinners=[];for(const v of cars)stopEngine(v);cars=[];carSpots=[];garages=[];document.body.classList.remove('garage');document.body.classList.remove('driving');$('carDash').classList.add('hidden');$('carHelp').classList.add('hidden');
   for(const d of dmgNums)d.el.remove();dmgNums=[];document.querySelectorAll('.ping').forEach(e=>e.remove());
   $('killfeed').innerHTML='';
@@ -1838,24 +1845,24 @@ function shapeRoads(){
   near.fill(1e9);for(const L of STREAMS)for(const p of L)paint(p,p.y,8);
   for(let k=0;k<near.length;k++)if(near[k]<8)heights[k]=lerp(heights[k],to[k],1-smooth(3,8,near[k]));
 }
-function buildTerrain(){
+function* buildTerrain(){
   const N=GRID_N,n1=N+1;
-  for(let j=0;j<n1;j++)for(let i=0;i<n1;i++){
+  for(let j=0;j<n1;j++){if(!(j%8))yield;for(let i=0;i<n1;i++){
     const x=-HALF+i*CELL,z=-HALF+j*CELL;let h=G.custom?flatH(x,z):rawH(x,z);
     for(const p of POIS){const d=Math.hypot(x-p.x,z-p.z);const w=1-smooth(p.r*0.9,p.r*1.6,d);if(w>0)h=lerp(h,p.h,w);}
     for(const p of SPOTS){const d=Math.hypot(x-p.x,z-p.z),w=1-smooth(p.r*0.9,p.r*1.6,d);if(w>0)h=lerp(h,p.h,w);}
     heights[hI(i,j)]=h;
-  }
+  }}
   if(SHAPE)shapeRoads();
   LOOK=G.map.look||'';
   const pos=new Float32Array(n1*n1*3),col=new Float32Array(n1*n1*3);
-  for(let j=0;j<n1;j++)for(let i=0;i<n1;i++){
+  for(let j=0;j<n1;j++){if(!(j%8))yield;for(let i=0;i<n1;i++){
     const k=hI(i,j),x=-HALF+i*CELL,z=-HALF+j*CELL,h=heights[k];
     pos[k*3]=x;pos[k*3+1]=h;pos[k*3+2]=z;
     terrainColor(_tc,x,z,h,slopeAt(x,z));
     const v=0.94+hash2(i*7,j*13)*0.1;
     col[k*3]=_tc.r*v;col[k*3+1]=_tc.g*v;col[k*3+2]=_tc.b*v;
-  }
+  }}
   const idx=new Uint32Array(N*N*6);let q=0;
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=hI(i,j),b=hI(i,j+1),c=hI(i+1,j),d=hI(i+1,j+1);idx[q++]=a;idx[q++]=b;idx[q++]=c;idx[q++]=c;idx[q++]=b;idx[q++]=d;}
   const geo=new THREE.BufferGeometry();
@@ -2600,9 +2607,9 @@ function makeContainer(x,z,y,rot){
 }
 // a parked car: only remembers the spot, spawnCars puts a drivable one there
 function makeCar(x,z,y,rot){carSpots.push({x,z,yaw:rot?Math.PI/2:0});rng();}
-function buildPOIs(){
+function* buildPOIs(){
   HOUSES=[];
-  for(const p of POIS){
+  for(const p of POIS){yield;
     const rects=[];const overl=(x,z,w,d)=>rects.some(r=>Math.abs(r.x-x)<(r.w+w)/2+2.8&&Math.abs(r.z-z)<(r.d+d)/2+2.8);
     if(p.type==='yard'){
       const n=randi(9,13);let chestN=0;
@@ -2612,7 +2619,7 @@ function buildPOIs(){
     }else if(p.type==='city')buildCity(p);else if(BUILD_ROME[p.type])BUILD_ROME[p.type](p);else if(p.type==='town')buildTown(p);
     else buildLandmark(p,rects,overl);
   }
-  buildSpots();buildBridges();
+  yield;buildSpots();yield;buildBridges();
   // lamp posts every 34 m along the roads (can be knocked down / harvested for metal)
   const LO=SHAPE?3.9:3.4;let side=1,pos=0,next=18;
   for(const s of ROADS){
@@ -2933,16 +2940,16 @@ function buildBridges(){
   for(const b of riverSpans())span(b.ax,b.az,b.bx,b.bz);
 }
 
-function renderMapImage(){
-  const N=768,c=document.createElement('canvas');c.width=c.height=N;const ctx=c.getContext('2d');const img=ctx.createImageData(N,N),d=img.data;const tc=new THREE.Color();
-  for(let py=0;py<N;py++)for(let px=0;px<N;px++){
+function* renderMapImage(){
+  const W=768,N=gfx()===GFX.low?384:W,c=document.createElement('canvas');c.width=c.height=W;const ctx=c.getContext('2d');const img=ctx.createImageData(N,N),d=img.data;const tc=new THREE.Color();   // Low: the land is painted at half the size (a quarter of the work), the roads and houses stay sharp
+  for(let py=0;py<N;py++){if(!(py%12))yield;for(let px=0;px<N;px++){
     const x=-HALF+(px+0.5)/N*HALF*2,z=-HALF+(py+0.5)/N*HALF*2,h=getH(x,z);
     if(h<0){const k=clamp(-h/7,0,1);tc.setRGB(lerp(0.36,0.13,k),lerp(0.76,0.47,k),lerp(0.87,0.74,k));}
     else{terrainColor(tc,x,z,h,slopeAt(x,z));tc.multiplyScalar(clamp(1+(getH(x-1.5,z-1.5)-getH(x+1.5,z+1.5))*0.09,0.72,1.25));}
     const i=(py*N+px)*4;d[i]=clamp(tc.r*255,0,255);d[i+1]=clamp(tc.g*255,0,255);d[i+2]=clamp(tc.b*255,0,255);d[i+3]=255;
-  }
-  ctx.putImageData(img,0,0);
-  const s=N/(HALF*2);
+  }}
+  if(N===W)ctx.putImageData(img,0,0);else{const q=document.createElement('canvas');q.width=q.height=N;q.getContext('2d').putImageData(img,0,0);ctx.drawImage(q,0,0,W,W);q.width=q.height=0;}
+  const s=W/(HALF*2);
   ctx.lineJoin=ctx.lineCap='round';for(const [w,c] of [[7,'rgba(0,0,0,.28)'],[4.6,roadStyle().map]]){ctx.lineWidth=w;ctx.strokeStyle=c;for(const L of roadPieces()){ctx.beginPath();for(const p of L)ctx.lineTo((p.x+HALF)*s,(p.z+HALF)*s);ctx.stroke();}}
   for(const L of G.lava||[]){ctx.fillStyle='#ff6a1f';ctx.strokeStyle='#ffd08a';ctx.lineWidth=2;ctx.beginPath();ctx.arc((L.x+HALF)*s,(L.z+HALF)*s,L.r*s,0,7);ctx.fill();if(!L.s)ctx.stroke();}
   ctx.fillStyle='#777c84';for(const p of POIS)if(p.SL){const w=p.ax?4.6:p.SL,d=p.ax?p.SL:4.6;ctx.fillRect((p.x-w+HALF)*s,(p.z-d+HALF)*s,w*2*s,d*2*s);}
@@ -4763,11 +4770,30 @@ function updateStorm(dt){
 // seeded random: the whole island, its loot and the storm come from one number, so online players share a world
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function withSeed(seed,fn){const old=RNG;RNG=mulberry(seed);try{return fn();}finally{RNG=old;}}
+// the same for work done in steps: nobody else gets this seed's numbers between two steps, so every player still makes the same world
+function* seeded(seed,it){const r=mulberry(seed);for(;;){const old=RNG;RNG=r;let s;try{s=it.next();}finally{RNG=old;}if(s.done)return s.value;yield;}}
+/* A match is loaded in small steps. In one go the page stops answering for seconds (much longer on an Xbox), and the browser may close it.
+   While it loads, the game loop and the keys rest, and messages from other players wait in line. */
+let LOAD=null;
+function loadSteps(it){
+  let n=0;const L=LOAD={q:LOAD?LOAD.q:[]},done=()=>{if(LOAD!==L)return;LOAD=null;mark(mode==='game'?'playing, just started':'');last=performance.now();for(const m of L.q)onNet(m);};
+  const go=()=>{if(LOAD!==L)return;const t=performance.now();if(!document.hidden)mark('loading, step '+(++n));
+    try{for(;;){if(it.next().done)return done();if(!document.hidden&&performance.now()-t>25)break;}}catch(e){done();throw e;}   // a hidden tab gets very few turns: then it does everything at once
+    setTimeout(go,0);};
+  go();
+}
+function stopLoad(){if(!LOAD)return;const q=LOAD.q;LOAD=null;$('loading').classList.add('hidden');for(const m of q)onNet(m);}
+for(const ev of ['keydown','mousedown','click','touchstart','wheel'])addEventListener(ev,e=>{if(LOAD){e.stopImmediatePropagation();if(ev==='keydown'&&e.cancelable&&!/^F\d+$/.test(e.key))e.preventDefault();}},{capture:true,passive:false});
+// one shader at a time: all at once can keep the graphics card busy for so long that the browser stops it
+function* warmShaders(){
+  const lights=[],todo=new Map();scene.traverse(o=>{if(o.isLight&&o.visible)lights.push(o);if(o.material)for(const m of [].concat(o.material)){const k=m.uuid+!!o.isInstancedMesh+!!o.isSkinnedMesh+!!o.instanceColor;if(!todo.has(k))todo.set(k,o);}});
+  for(const o of todo.values()){const one=Object.create(scene);one.traverse=f=>f(o);one.traverseVisible=f=>lights.forEach(f);try{renderer.compile(one,camera);}catch(e){}yield;}
+}
 function startMatch(opts={}){
   initAudio();if(!opts.arrive)showLoading(opts);clearTimeout(dailyT);if(!$('daily').classList.contains('hidden')){$('daily').classList.add('hidden');dailyAsked='';}   // a match can start while it's open: ask again afterwards
-  setTimeout(()=>{
+  setTimeout(()=>loadSteps((function*(){
     if(opts.arrive&&mode!=='game')return;   // left the event during the flight
-    if(!opts.arrive)evHush();disposeWorld();
+    if(!opts.arrive)evHush();disposeWorld();G=null;yield;   // the old match is gone before the new one is made
     scene=new THREE.Scene();
     const arr=!!opts.event&&(opts.arrive||(evNow()-opts.event)/1000>T_OUT-1);   // the second half of the event is on the new island
     if(opts.event)opts=Object.assign({},opts,{map:arr?'prism':'isle',nb:true});
@@ -4779,9 +4805,9 @@ function startMatch(opts={}){
     G.stormType=cm?STORMS[0]:STORMS[Math.floor(mulberry(seed^0x57a2)()*STORMS.length)];
     let busA,busOff,ground=null;
     setGround(G.map);if(cm)withSeed(seed,()=>{buildSmallMap();busA=busOff=0;});
-    else withSeed(seed,()=>{genLayout();buildTerrain();buildSky();buildNature();if(SHAPE)buildExtras();buildPOIs();busA=rand(0,Math.PI*2);busOff=rand(-60,60);buildGarages(seed);if(!opts.event){buildVaults(seed);buildCamps(seed);buildBunker(seed);}if(!SHAPE)ground=fixRoads();buildGrass();buildAmbient();});freezeWorld();
-    if(!cm){if(ground)ground(true);spawnCars(seed);if(ground){ground(false);for(const v of cars)seatCar(v);}clearRoads();}   // grass amount depends on the graphics setting, so it comes after anything every player must share
-    mapCanvas=renderMapImage();if(!cm)wxStart();
+    else yield* seeded(seed,(function*(){genLayout();yield;yield* buildTerrain();yield;buildSky();buildNature();yield;if(SHAPE){buildExtras();yield;}yield* buildPOIs();busA=rand(0,Math.PI*2);busOff=rand(-60,60);buildGarages(seed);yield;if(!opts.event){buildVaults(seed);yield;buildCamps(seed);yield;buildBunker(seed);yield;}if(!SHAPE)ground=fixRoads();yield;buildGrass();yield;buildAmbient();})());yield;yield* freezeSteps();yield;
+    if(!cm){if(ground)ground(true);spawnCars(seed);if(ground){ground(false);for(const v of cars)seatCar(v);}clearRoads();yield;}   // grass amount depends on the graphics setting, so it comes after anything every player must share
+    mapCanvas=yield* renderMapImage();yield;if(!cm)wxStart();
     // storm
     const sg=new THREE.CylinderGeometry(1,1,320,96,1,true);disposables.push(sg);
     // swirling storm wall: a streaky texture scrolls sideways on two layers at different speeds
@@ -4809,7 +4835,7 @@ function startMatch(opts={}){
     if(!R)pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
     if(online){
-      for(const rp of opts.players){if(rp.id===G.me)continue;const f=makeFighter(rp.name,false,rp.colors);if(isChamp(rp.name))champCrown(f.model);f.isRemote=true;f.netId=rp.id;f.netPos=new V3();f.team=rp.team;G.remote.set(rp.id,f);G.fighters.push(f);}
+      for(const rp of opts.players){if(rp.id===G.me)continue;const f=makeFighter(rp.name,false,rp.colors);if(isChamp(rp.name))champCrown(f.model);f.isRemote=true;f.netId=rp.id;f.netPos=new V3();f.team=rp.team;G.remote.set(rp.id,f);G.fighters.push(f);yield;}
       // the "bot host" (first player still in the match) runs the bots and shares what they do
       G.playerIds=opts.players.map(p=>p.id).sort((a,b)=>(+a.slice(1))-(+b.slice(1)));
       G.gone=new Set();G.botHostId=G.playerIds[0];
@@ -4825,13 +4851,13 @@ function startMatch(opts={}){
       L.push({n,c:{suit,accent:acc,skin:pick(SKINS),hair:pick(['short','short','spiky','long','bun','mohawk','buzz','bald']),hairCol:pick(SWATCH.hairCol),glider:pick(SWATCH.glider),outfit:rng()<0.35?pick(OUTFITS.filter(o=>o.price&&!o.model&&!o.custom)).id:'default',/* full models are heavy: bots never wear them */gliderType:rng()<0.4?pick(GLIDERS.slice(1).filter(g=>!g.custom&&!g.s)).id:'default',pickaxe:rng()<0.3?pick(PICKAXES.slice(1).filter(x=>!x.custom&&!x.s)).id:'default'}});}
       return L;});
     const botTeams=teamPlan(online?opts.players.map(p=>p.team):[0],G.teamSize,botCount);
-    looks.forEach((l,i)=>{
+    for(let i=0;i<looks.length;i++){const l=looks[i];yield;
       const b=makeFighter(l.n,false,l.c);b.isBot=true;b.netId='b'+(i+1);b.team=botTeams[i];G.botsById.set(b.netId,b);G.fighters.push(b);
-      if(opts.event){b.crowd=i;b.team=1000+i;return;}   // they only stand and watch, each player's game has its own
+      if(opts.event){b.crowd=i;b.team=1000+i;continue;}   // they only stand and watch, each player's game has its own
       if(!online||G.botHostId===G.me){b.ai=makeBotAI();planBotDrop(b);}   // this game runs the bot
       else{b.isRemote=true;b.netPos=new V3();}                             // another player's game runs it
-    });
-    if(R)for(const q of R.fighters){const f=makeFighter(q.n,false,q.c);f.isRemote=true;f.netPos=new V3();f.netId=q.id;f.team=q.t;f.isBot=q.id[0]==='b';(f.isBot?G.botsById:G.remote).set(q.id,f);G.fighters.push(f);if(q.id===R.me)G.spectate=f;}
+    }
+    if(R)for(const q of R.fighters){const f=makeFighter(q.n,false,q.c);f.isRemote=true;f.netPos=new V3();f.netId=q.id;f.team=q.t;f.isBot=q.id[0]==='b';(f.isBot?G.botsById:G.remote).set(q.id,f);G.fighters.push(f);if(q.id===R.me)G.spectate=f;yield;}
     else if(!cm&&!opts.training&&!opts.event&&!opts.raid)G.rec={ev:[],n:0,t:0,k:4};
     if(opts.training){ // no bus, no storm: start on the ground with every gun and 6 dummies that pop back up
       G.training=true;G.bus.t=G.bus.len;busMesh.visible=false;
@@ -4853,8 +4879,8 @@ function startMatch(opts={}){
     let mi=0;for(const f of G.fighters)if(f!==pl&&f.team===pl.team){f.mc=MATE_COLS[mi++%4];f.model.group.add(teamTag(f.name,f.mc));}   // teammates get a name over their head
     buildTeamPanel();if(run)upStart();   // before the loadout: a bigger backpack has more slots to fill
     if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
-    for(const id in WEAPONS)for(let r=0;r<5;r++)gunPic(id,r);for(const t in AMMO)roundPic(t);outfitThumb(prog().outfit,'',true);for(const e of EMOTES)if(prog().eOwned[e.id])outfitThumb('default',e.id);   // drawn now, behind the loading screen, so picking up a gun never stutters
-    try{renderer.compile(scene,camera);}catch(e){}   // get the shaders ready now: otherwise the game freezes when something is first seen
+    yield;for(const id in WEAPONS)for(let r=0;r<5;r++){gunPic(id,r);yield;}for(const t in AMMO)roundPic(t);outfitThumb(prog().outfit,'',true);for(const e of EMOTES)if(prog().eOwned[e.id]){yield;outfitThumb('default',e.id);}   // drawn now, behind the loading screen, so picking up a gun never stutters
+    yield* warmShaders();   // get the shaders ready now: otherwise the game freezes when something is first seen
     $('loading').classList.add('hidden');document.body.classList.toggle('replaying',!!R);
     mode='game';renderNet();document.body.classList.remove('lobbyBg');
     $('lobby').classList.add('hidden');$('hud').classList.remove('hidden');
@@ -4863,7 +4889,7 @@ function startMatch(opts={}){
     hotbarSig='';
     $('mmOverlay').classList.add('hidden');
     if(!opts.arrive)showPause(true);
-  },40);
+  })()),40);
 }
 /* Ads: one on the Play screen and one after a match, never while playing. Off until "Add Ads.bat" fills in the two meta tags.
    Players may be children, so every request is marked child-directed and non-personalised. */
@@ -4924,6 +4950,7 @@ function duelEnd(won){
   if(TOUCH)setLocked(false);
 }
 function toLobby(){
+  stopLoad();mark('');
   evHush();
   editSave();
   if(G&&G.online)netSend({t:'leave'});if(G&&G.lounge)loungeEnd();
@@ -6850,7 +6877,7 @@ function buildPieces(){
 function flatH(x,z){const d=Math.max(Math.abs(x),Math.abs(z))*0.75+Math.hypot(x,z)*0.25+(vnoise(x*0.09,z*0.09)-0.5)*4;return lerp(CGY,-7,smooth(58,72,d));}
 function buildSmallMap(){
   SEED=7;LOOK='';MOUNTAIN=null;BIOMES=null;POIS=[];ROADS=[];PATHS=[];SPOTS=[];STREAMS=[];RIVER=[];LAKES=[];HOUSES=[];BRIDGES=[];
-  buildTerrain();buildSky();if(G.lounge)return loungeHall();buildPieces();buildAmbient();
+  for(const _ of buildTerrain());buildSky();if(G.lounge)return loungeHall();buildPieces();buildAmbient();
 }
 
 /* ---- the three arenas: every piece is placed twice, turned half way round, so both sides are equal ---- */
@@ -6931,7 +6958,7 @@ function duelTick(){
   if(!D.endAt)D.endAt=now+700;else if(now>=D.endAt){   // a moment for a shot that was already on its way: both down = a draw
     const w=up[0]?up[0].netId:null;if(w)D.score[w]=(D.score[w]||0)+1;send(w,w&&D.score[w]>=DUEL_WINS);}
 }
-setInterval(duelTick,1000);
+setInterval(()=>{if(!LOAD)duelTick();},1000);
 function duelStorm(st,dt){   // after a minute the storm closes in, so nobody can hide forever
   const D=G.duel;if(duelLive())D.t+=dt;else if(D.phase==='wait')D.t=0;
   st.cx=st.cz=st.ncx=st.ncz=0;st.nr=22;st.phase=4;
@@ -7261,6 +7288,7 @@ const myName=()=>NET.user?NET.user.name:(S.name||'Player');
 const isAdmin=()=>!!NET.user&&NET.user.name.toLowerCase()===ADMIN;
 let ROLE='';const can=r=>isAdmin()||ROLE==='lead'||ROLE===r;   // staff picked by the admin: 'mod', 'news' or 'lead' (both, and more). The database rules check it again
 function onNet(m){
+  if(LOAD){LOAD.q.push(m);return;}   // a match is being made: this waits until it's done
   switch(m.t){
     case 'auth':
       if(m.ok){NET.user=m.user;onLoggedIn();if(S.ref){netSend({t:'invited',by:S.ref});delete S.ref;persist();}}else if(m.signedOut){NET.user=null;ROLE='';}
@@ -9233,7 +9261,7 @@ $('evGo').onclick=$('adGo').onclick=e=>{   // the database only takes this from 
   if(!confirm('Start the live event for everyone now? It can\'t be stopped or done again.'))return;initAudio();evReady=true;netSend({t:'eventGo',at:Math.round(evNow()+EV_LEAD)});};
 $('evStay').onclick=()=>{$('evEnd').classList.add('hidden');grab();};$('evDone').onclick=()=>{$('evEnd').classList.add('hidden');toLobby();};
 $('adEv').onclick=e=>{const b=e.target.closest('button');if(!b||!isAdmin())return;initAudio();if(b.dataset.ev==='pause'){const on=!evPaused();if(confirm(on?'Pause the live event for everyone? It stops where it is until you continue it.':'Continue the live event for everyone?'))netSend({t:'eventPause',on});return;}if(b.dataset.ev==='peek'){PREVIEW=!PREVIEW;eventTick();lobbyToast(PREVIEW?'You see Season 2 now. Press PLAY in Bot lobby to try the new maps':'Back to Season 1');}else joinEvent(evNow()+(b.dataset.ev==='end'?-60000:15000));};
-setInterval(eventTick,1000);eventTick();
+setInterval(()=>{if(!LOAD)eventTick();},1000);eventTick();
 $('playBtn').onclick=async()=>{
   $('nameInput').blur();
   const P=NET.social.party;
@@ -9385,6 +9413,7 @@ function clipSave(){
 }
 $('clipBtn').onclick=$('clipEnd').onclick=clipSave;
 
+if(DIED)setTimeout(()=>{const t='Last time the browser closed the game by itself ('+DIED+'). It now uses lighter graphics.';$('sGfx').insertAdjacentHTML('afterend','<p class="hint">'+esc(t)+'</p>');lobbyToast(t);},4000);
 renderer.setClearColor(0x000000,0);
 applyCb();setupHud();
 refreshLobby();
@@ -9407,7 +9436,7 @@ function autoQuality(raw){
   else if(fps>58&&pr<PR_MAX){pr=Math.min(PR_MAX,pr+0.1);renderer.setPixelRatio(pr);}
 }
 function loop(now){
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop);if(LOAD){last=now;return;}
   let dt=(now-last)/1000;last=now;autoQuality(dt);if(dt>0.05)dt=0.05;gamepadTick(dt);aimHelp(dt);
   if(mode==='lobby'){if(SIDE)return;updateLobby(dt);renderer.render(lobbyScene,lobbyCam);}
   else if(G&&scene){
