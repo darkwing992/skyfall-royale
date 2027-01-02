@@ -7296,7 +7296,7 @@ function onNet(m){
       const it=m.item&&DEFS(m.kind||'outfit').find(o=>o.id===m.item);
       lobbyToast((m.from||'Someone')+' sent you '+(m.coins?m.coins.toLocaleString()+' coins':'')+(m.coins&&m.item?' and ':'')+(m.item?(it?'"'+it.name+'"':'an item')+' · check your Locker':'')+'!');
       if(mode==='lobby')refreshLobby();}break;
-    case 'admin':$('adMsg').textContent=m.msg;if(m.toast)lobbyToast(m.msg);break;
+    case 'admin':$('adMsg').textContent=m.msg;if(m.toast||/^(Sent |No player)/.test(m.msg))lobbyToast(m.msg);break;
     case 'matches':clearTimeout(matchWait);matchWait=0;if(m.err)matchNote('Could not load matches: '+m.err);else renderMatches(m.list);break;
     case 'stats':if(NET.user){NET.user.stats=m.stats;if(mode==='lobby')refreshLobby();}break;
     case 'lobby':updateMM(m);break;
@@ -9114,7 +9114,7 @@ function askMatches(){
 }
 setInterval(askMatches,5000);
 $('adGiftBtn').onclick=()=>{const n=$('adGiftName').value.trim(),c=Math.floor(+$('adGiftCoins').value);if(!n||!(c>0))return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,coins:Math.min(c,1e7)});};
-$('adSkinBtn').onclick=()=>{const n=$('adSkinName').value.trim(),[kind,id]=$('adSkinSel').value.split(':'),o=DEFS(kind).find(x=>x.id===id);if(!n){$('adMsg').textContent='Type who gets it';return;}if(!o)return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,item:giftId(o),kind,itemName:o.name});};
+$('adSkinBtn').onclick=()=>{const n=$('adSkinName').value.trim(),[kind,id]=$('adSkinSel').value.split(':'),o=DEFS(kind).find(x=>x.id===id);if(!n){lobbyToast('Type who gets it');return;}if(!o)return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,item:giftId(o),kind,itemName:o.name});};
 $('skPut').onclick=()=>{
   const d=skDraft(),dest=$('skDest').value,to=$('skTo').value.trim();if(!d.name.trim())return;if(dest==='one'&&!to){$('adMsg').textContent='Type who gets it';return;}
   const id='c_'+d.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,20)+'_'+Date.now().toString(36);
