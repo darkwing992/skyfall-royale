@@ -766,6 +766,8 @@ addEventListener('load',function(){
       <div data-need="">
       <h4>Give coins</h4>
       <div class="arow"><input id="adGiftName" placeholder="Username" maxlength="16" spellcheck="false"><input id="adGiftCoins" type="number" min="1" max="10000000" value="1000"><button class="btn y" id="adGiftBtn">Send</button></div>
+      <h4>Give a skin</h4>
+      <div class="arow"><input id="adSkinName" placeholder="Username" maxlength="16" spellcheck="false"><select id="adSkinSel" aria-label="Skin" style="flex:1 1 170px;min-width:0"></select><button class="btn y" id="adSkinBtn">Send</button></div>
       <h4>Skin maker <small>(your character shows it)</small></h4>
       <div class="ltabs" id="skKind"><button data-k="outfit" class="on">Outfit</button><button data-k="glider">Glider</button><button data-k="pickaxe">Pickaxe</button></div>
       <div class="agrid" style="margin-top:10px">
@@ -7289,7 +7291,7 @@ function onNet(m){
     case 'shop':applyShop(m.items);break;
     case 'gift':if(NET.user&&!NET.gifts.has(m.id)){NET.gifts.add(m.id);const p=prog();
       if(m.coins)p.coins+=m.coins;
-      if(m.item&&['outfit','glider','pickaxe'].includes(m.kind)&&/^c_/.test(m.item))ownedOf(p,m.kind)[m.item]=true;
+      if(m.item&&['outfit','glider','pickaxe'].includes(m.kind)&&/^c_/.test(m.item))m.item=takeGift(p,m.kind,m.item);
       saveProg();netSend({t:'giftDone',id:m.id});
       const it=m.item&&DEFS(m.kind||'outfit').find(o=>o.id===m.item);
       lobbyToast((m.from||'Someone')+' sent you '+(m.coins?m.coins.toLocaleString()+' coins':'')+(m.coins&&m.item?' and ':'')+(m.item?(it?'"'+it.name+'"':'an item')+' · check your Locker':'')+'!');
@@ -7887,6 +7889,9 @@ function newDaily(day){
   while(list.length<4&&pool.length){const q=pool.splice(Math.floor(r()*pool.length),1)[0];list.push({id:q.id,tier:Math.floor(r()*q.n.length),prog:0,done:false});}
   return {day,list};
 }
+// gifts: the database only takes item names that start with c_ (store items), so the game's own items travel as c_~id
+const giftId=o=>/^c_/.test(o.id)?o.id:'c_~'+o.id,canGift=o=>o.id!=='default'&&!o.only&&(o.price>0||!!o.pass||!!o.custom);
+function takeGift(p,kind,item){const own=ownedOf(p,kind);if(!/^c_~/.test(item)){own[item]=true;return item;}const id=item.slice(3),o=DEFS(kind).find(x=>x.id===id);if(o&&canGift(o))own[id]=true;return id;}
 // progress lives on the account when signed in, otherwise in this browser
 function prog(){
   let p=NET.user?NET.user.progress:S.progress;
@@ -7904,6 +7909,7 @@ function prog(){
   if((!PICKAXES.some(x=>x.id===p.pEquip)&&!/^c_/.test(p.pEquip))||!p.pOwned[p.pEquip])p.pEquip='default';
   if(!p.eOwned||typeof p.eOwned!=='object')p.eOwned={};p.eOwned.default=true;   // emotes you own
   if(!EMOTES.some(e=>e.id===p.eEquip)||!p.eOwned[p.eEquip])p.eEquip='default';
+  for(const k of ['outfit','glider','pickaxe']){const own=ownedOf(p,k);for(const i in own)if(i.startsWith('c_~')){delete own[i];takeGift(p,k,i);}}   // a gift that arrived while an older page was open
   if(isAdmin()){for(const o of OUTFITS)p.owned[o.id]=true;for(const g of GLIDERS)p.gOwned[g.id]=true;for(const x of PICKAXES)p.pOwned[x.id]=true;for(const e of EMOTES)p.eOwned[e.id]=true;}
   for(const k of ['petOwned','wOwned']){if(!p[k]||typeof p[k]!=='object')p[k]={};if(isAdmin())for(const o of k==='wOwned'?WRAPS:PETS)if(o.price)p[k][o.id]=true;}
   for(const kind of ['pet','wrap','victory']){const o=DEFS(kind).find(o=>o.id===equippedOf(p,kind));if(!o||!hasItem(p,kind,o))equipItem(p,kind,kind==='victory'?'v_champ':'default');}
@@ -9108,6 +9114,7 @@ function askMatches(){
 }
 setInterval(askMatches,5000);
 $('adGiftBtn').onclick=()=>{const n=$('adGiftName').value.trim(),c=Math.floor(+$('adGiftCoins').value);if(!n||!(c>0))return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,coins:Math.min(c,1e7)});};
+$('adSkinBtn').onclick=()=>{const n=$('adSkinName').value.trim(),[kind,id]=$('adSkinSel').value.split(':'),o=DEFS(kind).find(x=>x.id===id);if(!n){$('adMsg').textContent='Type who gets it';return;}if(!o)return;$('adMsg').textContent='Sending…';netSend({t:'adminGift',name:n,item:giftId(o),kind,itemName:o.name});};
 $('skPut').onclick=()=>{
   const d=skDraft(),dest=$('skDest').value,to=$('skTo').value.trim();if(!d.name.trim())return;if(dest==='one'&&!to){$('adMsg').textContent='Type who gets it';return;}
   const id='c_'+d.name.toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,20)+'_'+Date.now().toString(36);
@@ -9120,6 +9127,7 @@ $('adItems').addEventListener('click',e=>{const b=e.target.closest('button[data-
   if(o&&confirm('Remove "'+o.name+'"? Players who own it keep it in their save, but it stops showing until you make it again.'))netSend({t:'shopDel',id:o.id});});
 renderSkForm();
 function renderAdmin(){
+  if(isAdmin())setH('adSkinSel',[['outfit','Outfits'],['glider','Gliders'],['pickaxe','Pickaxes']].map(([k,t])=>`<optgroup label="${t}">${DEFS(k).filter(canGift).sort((a,b)=>a.name.localeCompare(b.name)).map(o=>`<option value="${k}:${esc(o.id)}">${esc(o.name)}</option>`).join('')}</optgroup>`).join(''));
   const staff=isAdmin()||!!ROLE;$('adminNav').classList.toggle('hidden',!staff);
   for(const e of document.querySelectorAll('#adminCard [data-need]'))e.classList.toggle('hidden',!(e.dataset.need?can(e.dataset.need):isAdmin()));renderStaff();
   if(!staff&&lobbyTab==='admin')document.querySelector('nav button[data-tab="play"]').click();
