@@ -264,6 +264,7 @@ nav button.on{background:linear-gradient(#ffe066,#ffb21e);color:#2a1600;box-shad
 .mat i{width:14px;height:14px;border-radius:3px;display:inline-block}
 .mat.on{border-color:#fff}
 #hotbar{display:flex;gap:6px}
+#hotbar.many{gap:4px}#hotbar.many .slot{width:50px;height:58px}#hotbar.many .slot img{width:46px}#hotbar.many .slot svg{width:36px;height:36px}
 .slot{width:66px;height:66px;border-radius:10px;background:var(--panel);border:2px solid #ffffff2a;position:relative;display:flex;align-items:center;justify-content:center;color:#fff}
 .slot svg{width:44px;height:44px}.slot img{width:60px;height:43px;object-fit:contain;margin-top:8px;filter:drop-shadow(0 2px 2px #0008)}
 .slot.sel{border-color:#fff;transform:translateY(-6px);box-shadow:0 6px 14px #0008}
@@ -1259,8 +1260,9 @@ const UP_MAX=3,UP_TEAM=4,UPS={
   p:{n:'Firepower',t:'+5% damage',c:'#ff6b4a',i:'M22 3L8 22h10l-3 15 17-21H21z'},
   s:{n:'Fast feet',t:'Move 3% faster',c:'#ffd23f',i:'M6 8l12 12L6 32h9l12-12L15 8zm13 0l12 12-12 12h5l11-12L24 8z'},
   r:{n:'Quick hands',t:'Reload 8% faster',c:'#c58bff',i:'M20 6a14 14 0 1 0 14 14h-5a9 9 0 1 1-9-9v6l10-8-10-8z'},
-  t:{n:'Tough',t:'Take 4% less damage from enemies',c:'#c9ced4',i:'M8 8h24v8H8zm0 10h11v7H8zm13 0h11v7H21zM8 27h24v7H8z'}};
-const upCount=(u,k)=>Math.min(UP_MAX,String(u||'').split(k).length-1),cleanUps=u=>typeof u==='string'&&u.length<=UP_MAX*6&&/^[ahpsrt]*$/.test(u)?u:'';
+  t:{n:'Tough',t:'Take 4% less damage from enemies',c:'#c9ced4',i:'M8 8h24v8H8zm0 10h11v7H8zm13 0h11v7H21zM8 27h24v7H8z'},
+  b:{n:'Bigger backpack',t:'Carry 1 more item',c:'#ff9a3d',i:'M14 9a6 6 0 0 1 12 0c5 1 7 5 7 9v14a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3V18c0-4 2-8 7-9zm3 0h6a3 3 0 0 0-6 0zm-5 12v9h16v-9h-6v4h-4v-4z'}};
+const upCount=(u,k)=>Math.min(UP_MAX,String(u||'').split(k).length-1),cleanUps=u=>typeof u==='string'&&u.length<=UP_MAX*7&&/^[ahpsrtb]*$/.test(u)?u:'';
 const upText=u=>Object.keys(UPS).filter(k=>upCount(u,k)).map(k=>UPS[k].n+(upCount(u,k)>1?' '+upCount(u,k):'')).join(', ');
 const upOf=(f,k)=>G&&G.ups&&f&&G.ups[f.team]?G.ups[f.team][k]||0:0;   // how many of them this fighter's team has
 // BOT is how bots fight each other (it sets how long a match lasts). Players get BOT_MIN, and every win in a row moves it towards BOT_TOP, at 10 wins.
@@ -1273,17 +1275,17 @@ const TEAM_NAMES=['','Solo','Duos','Trios','Squads'];
 const KEY_ACTIONS=[['forward','Move forward','KeyW'],['back','Move back','KeyS'],['left','Move left','KeyA'],['right','Move right','KeyD'],['jump','Jump / glider','Space'],
   ['interact','Open / pick up / revive','KeyE'],['reload','Reload','KeyR'],['wall','Build wall','KeyQ'],['floor','Build floor','KeyF'],['ramp','Build ramp','KeyC'],['build','Build mode on/off','KeyB'],
   ['material','Swap material','KeyG'],['map','Map','KeyM'],['inv','Inventory','Tab'],['emote','Emote','KeyV'],['ping','Ping (hold for more)','KeyZ'],['edit','Edit a wall','KeyX'],['crouch','Crouch (hold)','ShiftLeft'],['sprint','Sprint (or tap forward twice)','KeyN'],['prone','Lie down','KeyH'],['view','First / third person','KeyT'],['clip','Save the last 15 seconds as a video','KeyK'],['voice','Mute / unmute your microphone','KeyL'],
-  ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6']];
+  ['s1','Pickaxe','Digit1'],['s2','Slot 2','Digit2'],['s3','Slot 3','Digit3'],['s4','Slot 4','Digit4'],['s5','Slot 5','Digit5'],['s6','Slot 6','Digit6'],['s7','Slot 7 (upgrade)','Digit7'],['s8','Slot 8 (upgrade)','Digit8'],['s9','Slot 9 (upgrade)','Digit9']];
 const KEY_DEF=Object.fromEntries(KEY_ACTIONS.map(a=>[a[0],a[2]]));
 // keys added later: if a player already uses that key for something else, take a free one
-if(S.keys)for(const a of ['ping','edit','sprint','prone','voice'])if(!S.keys[a]&&Object.values(S.keys).includes(KEY_DEF[a]))S.keys[a]=['KeyJ','KeyY','KeyU','KeyK','KeyL'].find(k=>!Object.values(S.keys).includes(k));
+if(S.keys)for(const a of ['ping','edit','sprint','prone','voice','s7','s8','s9'])if(!S.keys[a]&&Object.values(S.keys).includes(KEY_DEF[a]))S.keys[a]=['KeyJ','KeyY','KeyU','KeyK','KeyL','KeyI','KeyO','KeyP'].find(k=>!Object.values(S.keys).includes(k));
 const KB=a=>(S.keys&&typeof S.keys[a]==='string'&&S.keys[a])||KEY_DEF[a];
 function keyName(c){
   const n={Space:'Space',ShiftLeft:'L-Shift',ShiftRight:'R-Shift',ControlLeft:'L-Ctrl',ControlRight:'R-Ctrl',AltLeft:'L-Alt',AltRight:'R-Alt',Tab:'Tab',CapsLock:'Caps',Backquote:'`',
     ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Enter:'Enter',Backspace:'Bksp',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\'}[c];
   return n||c.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ');
 }
-let padOn=false;const PAD_NAMES={jump:'A',crouch:'B',prone:'Hold B',sprint:'L3',interact:'X',reload:'X',build:'Y',map:'View',view:'D-pad ↑',emote:'D-pad ↓',ping:'L3',edit:'R3',inv:'D-pad ←',material:'D-pad →',s1:'1',s2:'2',s3:'3',s4:'4',s5:'5',s6:'6',wall:'RB',floor:'RB',ramp:'RB',forward:'Left stick',back:'',left:'',right:''};
+let padOn=false;const PAD_NAMES={jump:'A',crouch:'B',prone:'Hold B',sprint:'L3',interact:'X',reload:'X',build:'Y',map:'View',view:'D-pad ↑',emote:'D-pad ↓',ping:'L3',edit:'R3',inv:'D-pad ←',material:'D-pad →',s1:'1',s2:'2',s3:'3',s4:'4',s5:'5',s6:'6',s7:'7',s8:'8',s9:'9',wall:'RB',floor:'RB',ramp:'RB',forward:'Left stick',back:'',left:'',right:''};
 const KN=a=>padOn?(a==='reload'&&G&&G.player.car?'R3':PAD_NAMES[a]):TOUCH?({interact:'Use'}[a]||a[0].toUpperCase()+a.slice(1)):keyName(KB(a));
 const teamSize=()=>[1,2,3,4].includes(S.team)?S.team:1;
 // which team each bot joins: first the open spots on players' teams, then new teams of `size`
@@ -4074,7 +4076,7 @@ function eliminate(t,by,o){
   G.lastOut=t;if(backOn())t.lostKit=kitPack(t);t.down=false;t.alive=false;t.hp=0;t.shield=0;t.deathT=0;t.using=null;t.reload=null;t.buildMode=false;
   rayTargets=rayTargets.filter(m=>m!==t.hitbox);
   if(G.raid){if(t.spoils&&purse(t)&&(!t.isPlayer||G.online))dropItem({kind:'spoil',id:'sack',v:purse(t)},t.pos,1,t);if(t.boss)bossDown(t,by);}
-  if(!G.duel){for(let i=1;i<6;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
+  if(!G.duel){for(let i=1;i<t.slots.length;i++){const s=t.slots[i];if(s){dropItem(s,t.pos,1.4,t);if(!t.isPlayer&&s.kind==='weapon')dropItem(rollAmmo(WEAPONS[s.id].ammo),t.pos,1.4,t);}t.slots[i]=null;}
   for(;t.keys>0;t.keys--)dropItem({kind:'key'},t.pos,1.4,t);
   if(t.isPlayer)for(const k in t.ammo)if(t.ammo[k]>0)dropItem({kind:'ammo',type:k,count:t.ammo[k]},t.pos,1.4,t);
   for(const k of MATKEYS)if(t.mats[k]>=10)dropItem({kind:'mats',type:k,count:Math.min(t.mats[k],t.isPlayer?999:100)},t.pos,1.4,t);}
@@ -4272,7 +4274,7 @@ function loadout(n){const q=Array.isArray(S.loads)&&S.loads[n-1];return LOAD_DEF
 const loadKind=it=>it.kind==='heal'?(HEALS[it.id].hp?'heal':'shield'):it.id;
 // the order to try the slots in for a new item. If something else sits in its favourite slot, that moves to a free one first
 function slotOrder(f,item){
-  const all=[1,2,3,4,5];if(!f.isPlayer||!(S.load>0&&S.load<4))return all;
+  const all=f.slots.map((s,i)=>i).slice(1);if(!f.isPlayer||!(S.load>0&&S.load<4))return all;
   const L=loadout(S.load),want=it=>i=>L[i-1]===loadKind(it),mine=all.filter(want(item)),rest=all.filter(i=>!mine.includes(i)).sort((a,b)=>!!L[a-1]-!!L[b-1]),free=rest.find(i=>!f.slots[i]);
   if(free&&!mine.some(i=>!f.slots[i])){const i=mine.find(i=>!want(f.slots[i])(i));
     if(i){const old=f.slots[i],to=all.filter(want(old)).find(j=>!f.slots[j])||free;f.slots[to]=old;f.slots[i]=null;if(f.sel===i)f.sel=to;if(f.using&&f.using.slot===i)f.using.slot=to;hotbarSig='';}}
@@ -4284,7 +4286,7 @@ function pickupItemLocal(f,it){
   if(item.kind==='spoil'){(f.spoils=f.spoils||[]).push(item);removeItem(it);if(f.isPlayer){sfx('pickup',0.6,1.3);notify(spoilName(item)+' +'+item.v,1.4);}return true;}
   if(item.kind==='key'){f.keys=(f.keys||0)+1;removeItem(it);if(f.isPlayer){sfx('pickup',0.7,1.4);notify('Keycard! Take it to a vault: the lock on your map',3.5);}return true;}
   if(item.kind==='mats'){f.mats[item.type]=Math.min(999,f.mats[item.type]+item.count);removeItem(it);if(f.isPlayer)sfx('pickup',0.4);return true;}
-  if(item.kind==='heal'){const H=HEALS[item.id];for(let i=1;i<6;i++){const s=f.slots[i];if(s&&s.kind==='heal'&&s.id===item.id&&s.count<H.max){const a=Math.min(H.max-s.count,item.count);s.count+=a;item.count-=a;if(item.count<=0){removeItem(it);if(f.isPlayer)sfx('pickup',0.5);return true;}}}}
+  if(item.kind==='heal'){const H=HEALS[item.id];for(let i=1;i<f.slots.length;i++){const s=f.slots[i];if(s&&s.kind==='heal'&&s.id===item.id&&s.count<H.max){const a=Math.min(H.max-s.count,item.count);s.count+=a;item.count-=a;if(item.count<=0){removeItem(it);if(f.isPlayer)sfx('pickup',0.5);return true;}}}}
   for(const i of slotOrder(f,item))if(!f.slots[i]){f.slots[i]=item;removeItem(it);if(f.sel===i)updateHeld(f);if(f.isPlayer)sfx('pickup',0.5);return true;}
   if(f.sel>0){const old=f.slots[f.sel];f.slots[f.sel]=item;removeItem(it);dropItem(old,f.pos,1,f);f.reload=null;f.using=null;updateHeld(f);if(f.isPlayer)sfx('pickup',0.5);return true;}
   if(f.isPlayer)notify('Inventory full — select a slot to swap',1.6);
@@ -4700,7 +4702,6 @@ function startMatch(opts={}){
     if(R){G.replay=R;pl.alive=false;pl.team=-1;pl.state='ground';pl.deathT=9;rayTargets=rayTargets.filter(m=>m!==pl.hitbox);}   // the viewer isn't in the match
     pl.netId=G.me;pl.yaw=busMesh.rotation.y+Math.PI*0.75;pl.pitch=-0.25;G.player=pl;if(!R)G.fighters.push(pl);
     notifyT=0;   // don't carry a message over from the last match
-    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
     G.teamSize=cm||opts.raid&&!online?1:online||R?(opts.size||1):teamSize();
     if(!R)pl.team=online?(opts.players.find(p=>p.id===G.me)||{}).team||0:0;
     const used=new Set(online?opts.players.map(p=>p.name):[pl.name]);
@@ -4747,7 +4748,8 @@ function startMatch(opts={}){
     if(opts.raid)withSeed(seed^0x20ae,raidStart);
     G.teamCount=new Set(G.fighters.map(f=>f.team)).size;
     let mi=0;for(const f of G.fighters)if(f!==pl&&f.team===pl.team){f.mc=MATE_COLS[mi++%4];f.model.group.add(teamTag(f.name,f.mc));}   // teammates get a name over their head
-    buildTeamPanel();if(run)upStart();
+    buildTeamPanel();if(run)upStart();   // before the loadout: a bigger backpack has more slots to fill
+    if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
     for(const id in WEAPONS)for(let r=0;r<5;r++)gunPic(id,r);for(const t in AMMO)roundPic(t);outfitThumb(prog().outfit,'',true);for(const e of EMOTES)if(prog().eOwned[e.id])outfitThumb('default',e.id);   // drawn now, behind the loading screen, so picking up a gun never stutters
     $('loading').classList.add('hidden');document.body.classList.toggle('replaying',!!R);
     mode='game';renderNet();document.body.classList.remove('lobbyBg');
@@ -5128,8 +5130,8 @@ function updatePlayer(dt){
   if(rv&&keys[KB('interact')]){if(!p.reviving||p.reviving.f!==rv)p.reviving={f:rv,t:0,total:REVIVE_T};p.reviving.t+=dt;wx=wz=0;
     if(p.reviving.t>=REVIVE_T){reviveFighter(rv,p);p.reviving=null;}}
   else p.reviving=null;
-  for(let i=0;i<6;i++)if(pressed[KB('s'+(i+1))])selectSlot(p,i);
-  if(wheel){const n=((p.sel+(wheel>0?1:-1))%6+6)%6;selectSlot(p,n);wheel=0;}
+  for(let i=0;i<p.slots.length;i++)if(pressed[KB('s'+(i+1))])selectSlot(p,i);
+  if(wheel){const c=p.slots.length,n=(p.sel+(wheel>0?1:-1)+c)%c;selectSlot(p,n);wheel=0;}
   const enter=pc=>{if(riding)return;if(G.nb)return notify(G.lounge?'No building in the lounge':'No building in Zero Build',1.4);if(!p.buildMode){p.buildMode=true;p.reload=null;p.using=null;}p.piece=pc;updateHeld(p);};
   if(pressed[KB('wall')])enter('wall');if(pressed[KB('floor')])enter('floor');if(pressed[KB('ramp')])enter('ramp');
   if(pressed[KB('build')]){if(p.buildMode){p.buildMode=false;updateHeld(p);}else enter(p.piece);}
@@ -5576,7 +5578,7 @@ function renderHotbar(p){
     if(s){if(s.kind==='pickaxe'){icon=ICON.pickaxe;cls+=' r0';}else if(s.kind==='weapon'){icon=`<img src="${gunPic(s.id,s.rarity)}" alt="${WEAPONS[s.id].name}">`;cls+=' r'+s.rarity;}else if(s.kind==='heal'){icon=ICON[s.id];cls+=' r'+HEALS[s.id].rar;n=s.count;}}
     h+=`<div class="${cls}"><span class="k">${i+1}</span>${icon}<span class="n">${n}</span></div>`;
   });
-  hud.hotbar.innerHTML=h;
+  hud.hotbar.innerHTML=h;hud.hotbar.classList.toggle('many',p.slots.length>6);
 }
 let roundShown='';function showRound(t){if(t===roundShown)return;roundShown=t;const i=$('ammoPic');i.classList.toggle('hidden',!t);if(t)i.src=roundPic(t);}   // the kind of round your gun takes
 function updateHUD(dt){
@@ -8379,12 +8381,12 @@ const styleOf=id=>cleanStyle(prog().style[id]);
    prog().run = {o, b}: online and bot lobbies count apart, so nobody farms bots for a loadout to take online. n: wins in a row, kit: the loadout as text.
    A match takes the streak out when it starts and only a win puts it back, so closing the tab can't save it ---- */
 const STREAK_COLS=[[10,'#ff9d2a','#fffbe0'],[5,'#a02bff','#ff9af5'],[3,'#2f6bff','#8ff4ff'],[1,'#ff5a1f','#ffd84a']],flameMats={},FLAME=new THREE.CylinderGeometry(0.72,0.52,1,24,1,true).translate(0,0.5,0),has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
-function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:'',ups:cleanUps(r&&r.ups),offer:r&&typeof r.offer==='string'&&/^[ahpsrt]{1,3}(,[ahpsrt]{1,3}){0,20}$/.test(r.offer)?r.offer:''};}
+function myRun(k){const p=prog();if(!p.run||typeof p.run!=='object')p.run={};const r=p.run[k];return p.run[k]={n:clamp(Math.floor(Number(r&&r.n)||0),0,999),kit:r&&typeof r.kit==='string'?r.kit:'',ups:cleanUps(r&&r.ups),offer:r&&typeof r.offer==='string'&&/^[ahpsrtb]{1,3}(,[ahpsrtb]{1,3}){0,20}$/.test(r.offer)?r.offer:''};}
 const runKind=()=>S.mode==='online'||NET.social.party&&NET.social.party.members.length>1?'o':'b';
 const kitPack=p=>p.slots.some((s,i)=>i&&s)?JSON.stringify([p.slots.slice(1).map(s=>!s?0:s.kind==='weapon'?['w',s.id,s.rarity,s.ammoIn]:s.kind==='heal'?['h',s.id,s.count]:0),p.ammo]):'';
 function kitGive(p,kit){   // true when there was something to give. The text comes from the saved account, so every value is checked
   let d;try{d=JSON.parse(kit);}catch(e){return false;}if(!Array.isArray(d)||!Array.isArray(d[0]))return false;let got=false;const num=(v,a,b)=>clamp(Math.floor(Number(v)||0),a,b);
-  d[0].slice(0,5).forEach((q,i)=>{if(!Array.isArray(q))return;const it=q[0]==='w'&&has(WEAPONS,q[1])?{kind:'weapon',id:q[1],rarity:num(q[2],0,5),ammoIn:num(q[3],0,WEAPONS[q[1]].mag)}:q[0]==='h'&&has(HEALS,q[1])?{kind:'heal',id:q[1],count:num(q[2],1,HEALS[q[1]].max)}:null;if(it){p.slots[i+1]=it;got=true;}});
+  d[0].slice(0,p.slots.length-1).forEach((q,i)=>{if(!Array.isArray(q))return;const it=q[0]==='w'&&has(WEAPONS,q[1])?{kind:'weapon',id:q[1],rarity:num(q[2],0,5),ammoIn:num(q[3],0,WEAPONS[q[1]].mag)}:q[0]==='h'&&has(HEALS,q[1])?{kind:'heal',id:q[1],count:num(q[2],1,HEALS[q[1]].max)}:null;if(it){p.slots[i+1]=it;got=true;}});
   for(const t in p.ammo)p.ammo[t]=num(d[1]&&d[1][t],0,999);return got;
 }
 function takeRun(k){const r=myRun(k);prog().run[k]={n:0,kit:''};if(r.n||r.kit)saveProg();return Object.assign({k},r);}
@@ -8404,8 +8406,9 @@ function pickUp(c){
 }
 $('upCards').addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)pickUp(b.dataset.u);});
 function upStart(){   // adds up every real player's picks, team by team
-  G.ups={};for(const f of G.fighters){if(f.isBot)continue;const u=cleanUps(f.looks&&f.looks.ups);if(!u)continue;const t=G.ups[f.team]=G.ups[f.team]||{};for(const k in UPS)t[k]=Math.min(UP_TEAM,(t[k]||0)+upCount(u,k));}
+  G.ups={};for(const f of G.fighters){if(f.isBot)continue;const u=cleanUps(f.looks&&f.looks.ups);if(!u)continue;const t=G.ups[f.team]=G.ups[f.team]||{};for(const k in UPS)t[k]=Math.min(k==='b'?UP_MAX:UP_TEAM,(t[k]||0)+upCount(u,k));}
   for(const f of G.fighters)if(!f.isRemote&&upOf(f,'a'))f.shield=Math.max(f.shield,15*upOf(f,'a'));
+  for(const f of G.fighters)if(!f.isBot)for(let n=6+upOf(f,'b');f.slots.length<n;)f.slots.push(null);   // Bigger backpack: up to 9 slots
   const t=G.ups[G.player.team];if(t)feed('<b>Team upgrades:</b> '+Object.keys(t).filter(k=>t[k]).map(k=>UPS[k].n+(t[k]>1?' '+t[k]:'')).join(', '),true);
 }
 function upTick(dt){   // Medic
