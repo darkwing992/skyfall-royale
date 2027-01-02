@@ -1149,13 +1149,18 @@ const canvas=$('c');
 // loot, crate, car, far: how many metres away loot, crates, car details and players' skin details are still drawn
 const GFX={low:{pr:0.75,shadows:false,shadowSize:1024,view:280,grass:0.35,gear:30,aa:false,loot:45,crate:100,car:40,far:60},medium:{pr:1,shadows:true,shadowSize:1024,view:450,grass:0.7,gear:45,aa:true,loot:85,crate:1e9,car:70,far:1e9},high:{pr:1.5,shadows:true,shadowSize:2048,view:720,grass:1,gear:60,aa:true,loot:85,crate:1e9,car:70,far:1e9}};
 let WEAK=false;try{WEAK=+sessionStorage.getItem('bootTries')>0;}catch(e){}   // the last try to start failed: this one uses the lightest graphics
-const autoGfx=()=>TOUCH||/CrOS|Xbox/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high';
+const AUTO_GFX=TOUCH||/CrOS|Xbox/.test(navigator.userAgent)||(navigator.hardwareConcurrency||8)<=4?'low':'high',autoGfx=()=>AUTO_GFX;
 if(/Xbox/.test(navigator.userAgent))GFX.low.view=200;   // its browser gives a page little memory
 try{if(Date.now()-localStorage.getItem('skyfall_lost')<864e5)Object.assign(GFX.low,{view:130,pr:0.5,grass:0.15,loot:30,crate:60});}catch(e){}   // the graphics crashed here in the last day: Low is lighter still
 canvas.addEventListener('webglcontextcreationerror',e=>{bootErr=bootErr||'3D graphics refused. '+(e.statusMessage||'');});
 const gfx=()=>GFX[WEAK?'low':S.gfx in GFX?S.gfx:autoGfx()];
 const newGL=antialias=>new THREE.WebGLRenderer({canvas,antialias,alpha:true});let renderer;try{renderer=newGL(gfx().aa);}catch(e){renderer=newGL(false);}   // smoothing can only be chosen here: changing it needs a refresh
 const GRIT=gfx()!==GFX.low;   // the richer shaders, chosen when the page loads, like smoothing
+renderer.debug.checkShaderErrors=/^(localhost|127\.)/.test(location.hostname);   // asking if a shader is fine makes the whole game wait for it: only while testing
+// Low: the same light without the parts nobody sees. No reflections where there is nothing to reflect, and no shine on rough things
+if(!GRIT){const P=THREE.ShaderLib.physical,A='#include <lights_physical_pars_fragment>',c=THREE.ShaderChunk.lights_physical_pars_fragment;
+  P.fragmentShader=P.fragmentShader.replace(A,()=>c.replace(/reflectedLight\.directSpecular \+= [^;]*BRDF_Specular_GGX\( ?directLight, geometry\.viewDir, geometry\.normal,[^;]*;/,m=>`if(material.specularRoughness<0.8){${m}}`)
+    .replace(/#define RE_IndirectSpecular\s+RE_IndirectSpecular_Physical/,m=>`#ifdef USE_ENVMAP\n${m}\n#endif`));}
 if(GRIT){const P=THREE.ShaderLib.physical;P.fragmentShader=P.fragmentShader.replace('#include <tonemapping_fragment>',`{
   vec3 c=gl_FragColor.rgb;float l0=dot(c,vec3(0.3,0.59,0.11));
   c*=mix(0.78,1.0,smoothstep(-0.9,0.3,inverseTransformDirection(normal,viewMatrix).y));   // undersides are darker
@@ -1422,7 +1427,7 @@ function makeTex(name,size,draw){
     // rnd() is local so textures look the same every time, independent of the match seed
     let s=name.length*9973;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647;};
     draw(g,size,rnd);
-    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(gfx()===GFX.low?2:8,renderer.capabilities.getMaxAnisotropy());
+    const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(gfx()===GFX.low?1:8,renderer.capabilities.getMaxAnisotropy());
     return TEX['_'+name]=t;};
 }
 // draw something at x,y and again on the opposite edges so the texture tiles seamlessly
@@ -1495,7 +1500,7 @@ function TM(color,tex,opts={}){
       vTriN=normalize(mat3(modelMatrix)*triN);`);
     sh.fragmentShader=(opts.paint?'varying float vTex;\n':'')+'uniform sampler2D triTop;uniform sampler2D triSide;uniform float triScale;uniform float triTopScale;uniform float triStrength;\nvarying vec3 vTriPos;\nvarying vec3 vTriN;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec3 tb=pow(abs(vTriN),vec3(4.0));tb/=(tb.x+tb.y+tb.z+1e-5);
-      vec3 tcol=texture2D(triSide,vTriPos.zy*triScale).rgb*tb.x+texture2D(triTop,vTriPos.xz*triTopScale).rgb*tb.y+texture2D(triSide,vTriPos.xy*triScale).rgb*tb.z;
+      ${GRIT?'vec3 tcol=texture2D(triSide,vTriPos.zy*triScale).rgb*tb.x+texture2D(triTop,vTriPos.xz*triTopScale).rgb*tb.y+texture2D(triSide,vTriPos.xy*triScale).rgb*tb.z;':'vec3 tcol=tb.y>0.5?texture2D(triTop,vTriPos.xz*triTopScale).rgb:texture2D(triSide,(tb.x>tb.z?vTriPos.zy:vTriPos.xy)*triScale).rgb;'}   // reading a picture is the slowest part of a pixel: Low reads one, not three
       diffuseColor.rgb*=mix(vec3(1.0),tcol*1.12,triStrength${opts.paint?'*clamp(vTex,0.0,1.0)':''});${GRIT?`
       {float fine=texture2D(triSide,(tb.y>0.5?vTriPos.xz:vec2(vTriPos.x+vTriPos.z,vTriPos.y))*triScale*3.3).g,wear=texture2D(triSide,(vTriPos.xz+vTriPos.y*0.6)*triScale*0.13).g;
       diffuseColor.rgb*=mix(1.0,(0.5+0.6*fine)*(0.74+0.32*wear),triStrength*0.8${opts.paint?'*clamp(vTex,0.0,1.0)':''});}`:''}`);   // GRIT: fine grain up close, large worn patches from afar
@@ -2160,7 +2165,7 @@ function drawRoad(st){   // one tile: across the road, and 8 m along it. Two pic
     dots(3200,Q[1]?['#ffffff','#5a5040']:['#ffe0b8','#7a4426'],0.3,3);}
   // worn edges that fade into the ground
   g.globalCompositeOperation='destination-out';for(const sd of [0,1])for(let i=0;i<70;i++){const y=i/70*H,q=3+r()*9;for(const oy of [0,H,-H]){g.beginPath();g.arc(sd?W:0,y+oy,q,0,7);g.fill();}}g.globalCompositeOperation='source-over';
-  const T=c=>{const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
+  const T=c=>{const t=new THREE.CanvasTexture(c);t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(gfx()===GFX.low?4:8,renderer.capabilities.getMaxAnisotropy());return t;};   // less than 4 and the lines on the road vanish far away
   return roadTex[st.id]=new THREE.MeshStandardMaterial({vertexColors:true,map:T(A),emissive:st.id==='tar'||st.id==='reef'?'#000000':'#ffffff',emissiveMap:T(B),transparent:true,depthWrite:false,roughness:0.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});
 }
 // ground height, raised a little where a crease in the ground would poke through the flat pieces between points
@@ -4849,6 +4854,7 @@ function startMatch(opts={}){
     buildTeamPanel();if(run)upStart();   // before the loadout: a bigger backpack has more slots to fill
     if(run){const kit=kitGive(pl,run.kit);if(run.n)notify(`Win streak: ${run.n}${kit?' · Loadout kept':''} · Tougher bots`,6);}
     for(const id in WEAPONS)for(let r=0;r<5;r++)gunPic(id,r);for(const t in AMMO)roundPic(t);outfitThumb(prog().outfit,'',true);for(const e of EMOTES)if(prog().eOwned[e.id])outfitThumb('default',e.id);   // drawn now, behind the loading screen, so picking up a gun never stutters
+    try{renderer.compile(scene,camera);}catch(e){}   // get the shaders ready now: otherwise the game freezes when something is first seen
     $('loading').classList.add('hidden');document.body.classList.toggle('replaying',!!R);
     mode='game';renderNet();document.body.classList.remove('lobbyBg');
     $('lobby').classList.add('hidden');$('hud').classList.remove('hidden');
@@ -5746,7 +5752,7 @@ function updateHUD(dt){
   for(let i=dmgNums.length-1;i>=0;i--){const d=dmgNums[i];d.t+=dt;d.pos.y+=dt*0.8;if(d.t>0.9){d.el.remove();dmgNums.splice(i,1);continue;}const v=d.pos.clone().project(camera);if(v.z>1){d.el.style.display='none';continue;}d.el.style.display='block';d.el.style.left=((v.x+1)/2*innerWidth)+'px';d.el.style.top=((1-v.y)/2*innerHeight)+'px';d.el.style.opacity=1-Math.max(0,d.t-0.6)/0.3;}
   if(invOpen){if(!p.alive||p.down)openInv(false);else renderInv();}
   if(wheelOn&&(!p.alive||wheelKind!=='ping'&&(p.down||p.state!=='ground')))closeWheel();updatePings();
-  G.hudN=(G.hudN||0)+1;if(G.hudN%2)drawMini();else if(mapOpen())drawBigMap();drawCompass();
+  G.hudN=(G.hudN||0)+1;const lo=gfx()===GFX.low;if(G.hudN%(lo?4:2)===1)drawMini();else if(mapOpen()&&!(G.hudN%2))drawBigMap();if(!lo||!(G.hudN%2))drawCompass();   // Low: at most one small picture a frame
 }
 const miniCtx=$('mini').getContext('2d'),compCtx=$('compassC').getContext('2d'),bigCtx=$('bigmap').getContext('2d');
 function drawStormOnMap(ctx,W,tx,ts){
